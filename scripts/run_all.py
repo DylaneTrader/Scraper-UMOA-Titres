@@ -1,0 +1,36 @@
+# -*- coding: utf-8 -*-
+"""
+Exécute les 4 scrapers l'un après l'autre.
+Un échec sur une source n'empêche pas les autres de tourner ;
+le code de sortie est non nul si au moins une source a échoué.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPTS = [
+    "scrape_marche_secondaire.py",
+    "scrape_calendrier_emissions.py",
+    "scrape_courbes_taux.py",
+    "scrape_brvm_obligations.py",
+]
+
+
+def main() -> int:
+    dossier = Path(__file__).resolve().parent
+    echecs = []
+    for script in SCRIPTS:
+        print(f"\n{'=' * 60}\n>>> {script}\n{'=' * 60}", flush=True)
+        resultat = subprocess.run([sys.executable, str(dossier / script)])
+        if resultat.returncode != 0:
+            echecs.append(script)
+    print(f"\n{'=' * 60}", flush=True)
+    if echecs:
+        print(f"ÉCHECS : {', '.join(echecs)}", flush=True)
+        return 1
+    print("Toutes les sources ont été actualisées avec succès.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

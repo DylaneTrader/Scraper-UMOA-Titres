@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Fichiers temporaires Office / OneDrive
+~$*
+*.tmp
+
+# IDE
+.vscode/
+.idea/
