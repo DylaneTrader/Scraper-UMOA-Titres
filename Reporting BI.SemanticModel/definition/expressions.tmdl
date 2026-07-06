@@ -1,0 +1,5 @@
+/// URL de base des fichiers CSV « prêts pour la BI » publiés sur GitHub (dossier data/_bi).
+/// Modifier ici si le dépôt ou la branche change.
+expression BaseURL = "https://raw.githubusercontent.com/DylaneTrader/Scraper-UMOA-Titres/main/data/_bi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: e1000000-0000-0000-0000-000000000001
+	annotation PBI_ResultType = Text

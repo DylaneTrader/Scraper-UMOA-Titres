@@ -13,6 +13,7 @@ SCRIPTS = [
     "scrape_calendrier_emissions.py",
     "scrape_courbes_taux.py",
     "scrape_brvm_obligations.py",
+    "preparer_donnees_bi.py",  # consolide les CSV « prêts pour la BI » (data/_bi/)
 ]
 
 

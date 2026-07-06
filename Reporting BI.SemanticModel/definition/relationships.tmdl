@@ -1,0 +1,15 @@
+relationship b1000000-0000-0000-0000-000000000001
+	fromColumn: 'Marché secondaire'.'Date de transaction'
+	toColumn: Dates.Date
+
+relationship b1000000-0000-0000-0000-000000000002
+	fromColumn: Calendrier.Date
+	toColumn: Dates.Date
+
+relationship b1000000-0000-0000-0000-000000000003
+	fromColumn: 'Courbes de taux'.Date
+	toColumn: Dates.Date
+
+relationship b1000000-0000-0000-0000-000000000004
+	fromColumn: 'BRVM Obligations'.'Date de cotation'
+	toColumn: Dates.Date

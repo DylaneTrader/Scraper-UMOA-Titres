@@ -1,0 +1,155 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "name": "c1000000000000000005_tbl",
+  "position": {
+    "x": 16,
+    "y": 244,
+    "z": 0,
+    "width": 1248,
+    "height": 380,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Code obligation"
+                }
+              },
+              "queryRef": "BRVM Obligations.Code obligation",
+              "nativeQueryRef": "Code obligation"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Nom"
+                }
+              },
+              "queryRef": "BRVM Obligations.Nom",
+              "nativeQueryRef": "Nom"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Catégorie"
+                }
+              },
+              "queryRef": "BRVM Obligations.Catégorie",
+              "nativeQueryRef": "Catégorie"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Taux facial"
+                }
+              },
+              "queryRef": "BRVM Obligations.Taux facial",
+              "nativeQueryRef": "Taux facial"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Cours du jour"
+                }
+              },
+              "queryRef": "BRVM Obligations.Cours du jour",
+              "nativeQueryRef": "Cours du jour"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "BRVM Obligations"
+                    }
+                  },
+                  "Property": "Coupon couru"
+                }
+              },
+              "queryRef": "BRVM Obligations.Coupon couru",
+              "nativeQueryRef": "Coupon couru"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Obligations cotées'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

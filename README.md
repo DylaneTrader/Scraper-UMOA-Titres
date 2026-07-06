@@ -54,6 +54,34 @@ Il lance les 4 scrapers puis committe les fichiers de `data/` qui ont changé.
 Le scraper des courbes de taux est **incrémental** : seuls les fichiers
 hebdomadaires absents de l'historique consolidé sont téléchargés.
 
+## Rapport Power BI (CGF Gestion)
+
+Un rapport Power BI (`Reporting BI.pbip`, format PBIP/TMDL) destiné aux
+**gestionnaires de portefeuilles** est inclus, aux couleurs du logo CGF Gestion.
+
+- **Connexion aux données** : Power Query lit les CSV « prêts pour la BI »
+  (`data/_bi/`) directement depuis GitHub (URL `raw`). Le paramètre `BaseURL`
+  (modifiable dans *Transformer les données → Paramètres*) pointe vers
+  `https://raw.githubusercontent.com/DylaneTrader/Scraper-UMOA-Titres/main/data/_bi`.
+  Le dépôt doit donc être poussé et accessible (public, ou identifiants Web
+  renseignés dans Power BI si privé).
+- **Fichiers `data/_bi/`** : générés par [`scripts/preparer_donnees_bi.py`](scripts/preparer_donnees_bi.py)
+  (colonnes propres, numériques normalisés, dates ISO). Ce script est exécuté
+  automatiquement par `run_all.py`, donc le jeu de données BI se rafraîchit avec
+  le pipeline.
+- **Pages du rapport** :
+  1. **Accueil** — synthèse KPI (volume échangé, transactions, rendement, émissions à venir, obligations cotées) + volume par année/émetteur
+  2. **Marché secondaire** — évolution des volumes, rendement pondéré par émetteur, détail
+  3. **Courbes de taux** — courbe par pays (dernière publication), évolution des taux
+  4. **Calendrier des émissions** — émissions par pays/instrument, détail passé/à venir
+  5. **Cotations BRVM** — indicateurs et table des obligations cotées
+- **Thème** : `Reporting BI.Report/StaticResources/RegisteredResources/CGFGestion.json`
+  (palette bleue du logo CGF Gestion).
+
+> Ouvrir `Reporting BI.pbip` dans Power BI Desktop puis **Actualiser** pour
+> charger les données. Le modèle sémantique et les pages sont versionnés en TMDL
+> et JSON — modifiables directement ou dans l'éditeur.
+
 ## Exécution locale
 
 ```bash

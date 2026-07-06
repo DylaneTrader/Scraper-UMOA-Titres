@@ -1,0 +1,147 @@
+# -*- coding: utf-8 -*-
+"""
+Prépare des CSV « prêts pour la Business Intelligence » à partir des données
+scrapées. Objectif : fournir à Power BI des fichiers aux colonnes propres,
+valeurs numériques normalisées (séparateur décimal « . », sans espaces de
+milliers) et dates au format ISO — pour que le modèle Power Query reste trivial
+et robuste.
+
+Sortie : data/_bi/*.csv (UTF-8, encodage sans BOM pour Web.Contents).
+Ce script est appelé par run_all.py après les scrapers.
+"""
+import re
+
+import pandas as pd
+
+from utils import DATA, log, sortie_erreur
+
+BI = DATA / "_bi"
+
+SRC = {
+    "marche_secondaire": DATA / "umoa_titres" / "marche_secondaire" / "transactions_marche_secondaire.csv",
+    "calendrier": DATA / "umoa_titres" / "calendrier_emissions" / "calendrier_emissions.csv",
+    "courbes": DATA / "umoa_titres" / "courbes_taux" / "historique" / "courbes_taux_historique.csv",
+    "brvm": DATA / "brvm" / "obligations" / "obligations_brvm_latest.csv",
+}
+
+
+def nombre(serie: pd.Series) -> pd.Series:
+    """'241 767 670 014' ou '122,59' -> float. Gère espaces (dont insécables) et virgule décimale."""
+    texte = (serie.astype(str)
+             .str.replace(" ", "", regex=False)
+             .str.replace(" ", "", regex=False)
+             .str.replace(" ", "", regex=False))
+    # Si la valeur utilise la virgule comme séparateur décimal (pas de point présent)
+    a_virgule = texte.str.contains(",", regex=False) & ~texte.str.contains(".", regex=False)
+    texte = texte.mask(a_virgule, texte.str.replace(",", ".", regex=False))
+    texte = texte.str.replace(",", "", regex=False)  # virgules de milliers résiduelles
+    return pd.to_numeric(texte, errors="coerce")
+
+
+def preparer_marche_secondaire() -> pd.DataFrame:
+    df = pd.read_csv(SRC["marche_secondaire"])
+    df.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in df.columns]
+    renommage = {
+        "Date de Transaction": "Date de transaction",
+        "Emetteur": "Émetteur",
+        "Isin": "ISIN",
+        "Mode Amort.": "Mode amortissement",
+        "Durée Résiduelle": "Durée résiduelle",
+        "Ratio d'échange": "Ratio d'échange",
+        "Date d'échéance": "Date d'échéance",
+        "Prix Moyen": "Prix moyen",
+        "Spread [prix Max-Prix Min]": "Spread",
+        "Rendement Moyen": "Rendement moyen",
+        "Nombre de Transaction": "Nombre de transactions",
+        "Coupon Couru": "Coupon couru",
+        "Volume Nominal Echangé": "Volume nominal échangé",
+        "Intérêt Couru": "Intérêt couru",
+        "Volume Global Echangé": "Volume global échangé",
+    }
+    df = df.rename(columns=renommage)
+    for col in ["Encours", "Quantité", "Volume nominal échangé",
+                "Intérêt couru", "Volume global échangé", "Nombre de transactions"]:
+        df[col] = nombre(df[col])
+    for col in ["Ratio d'échange", "Coupon", "Prix moyen", "Spread",
+                "Rendement moyen", "Coupon couru"]:
+        df[col] = nombre(df[col])
+    df["Date de transaction"] = pd.to_datetime(df["Date de transaction"], errors="coerce")
+    df["Date d'échéance"] = pd.to_datetime(df["Date d'échéance"], errors="coerce")
+    df["Année"] = df["Date de transaction"].dt.year
+    df["Volume global (Mds FCFA)"] = df["Volume global échangé"] / 1e9
+    df = df.dropna(subset=["Date de transaction"])
+    df["Date de transaction"] = df["Date de transaction"].dt.strftime("%Y-%m-%d")
+    df["Date d'échéance"] = df["Date d'échéance"].dt.strftime("%Y-%m-%d")
+    return df
+
+
+def preparer_calendrier() -> pd.DataFrame:
+    df = pd.read_csv(SRC["calendrier"])
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df["Derniere_modification"] = pd.to_datetime(df["Derniere_modification"], errors="coerce")
+    df = df.rename(columns={"Derniere_modification": "Dernière modification"})
+    df["Année"] = df["Date"].dt.year
+    df = df.dropna(subset=["Date"])
+    df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+    df["Dernière modification"] = df["Dernière modification"].dt.strftime("%Y-%m-%d %H:%M")
+    return df
+
+
+def preparer_courbes() -> pd.DataFrame:
+    df = pd.read_csv(SRC["courbes"])
+    df = df.rename(columns={
+        "Maturite": "Maturité",
+        "Maturite_annees": "Maturité (années)",
+        "Taux_zero_coupon": "Taux zéro coupon",
+        "Taux_apres_lissage": "Taux après lissage",
+    })
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df = df.dropna(subset=["Date"])
+    date_max = df["Date"].max()
+    df["Dernière courbe"] = df["Date"].eq(date_max)
+    df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+    return df
+
+
+def preparer_brvm() -> pd.DataFrame:
+    df = pd.read_csv(SRC["brvm"])
+    df = df.rename(columns={
+        "Date émission": "Date d'émission",
+        "Date maturité": "Date de maturité",
+        "Cours du jour en valeur": "Cours du jour",
+        "Dernier paiement (Date/Valeur du coupon)": "Dernier paiement",
+    })
+    df["Cours du jour"] = nombre(df["Cours du jour"])
+    df["Coupon Couru"] = nombre(df.get("Coupon Couru", df.get("Coupon couru")))
+    df = df.rename(columns={"Coupon Couru": "Coupon couru"})
+    # Taux facial extrait du nom (ex. « ... 6,80% 2024-2029 »)
+    df["Taux facial"] = (df["Nom"].astype(str)
+                         .str.extract(r"(\d+[.,]\d+)\s*%")[0]
+                         .str.replace(",", ".", regex=False)
+                         .astype(float) / 100)
+    # Catégorie d'émetteur (heuristique)
+    nom = df["Nom"].astype(str).str.upper()
+    df["Catégorie"] = "Privé / Institutionnel"
+    df.loc[nom.str.contains(r"\bTPCI\b|\bETAT\b|\bTRESOR\b|\bSUKUK\b|\bOAT\b|\bTP[A-Z]{2}\b"),
+           "Catégorie"] = "État / Souverain"
+    return df
+
+
+def main() -> None:
+    BI.mkdir(parents=True, exist_ok=True)
+    sorties = {
+        "marche_secondaire.csv": preparer_marche_secondaire(),
+        "calendrier_emissions.csv": preparer_calendrier(),
+        "courbes_taux.csv": preparer_courbes(),
+        "brvm_obligations.csv": preparer_brvm(),
+    }
+    for nom_fichier, df in sorties.items():
+        df.to_csv(BI / nom_fichier, index=False, encoding="utf-8")
+        log(f"OK BI : {nom_fichier} ({len(df)} lignes, {len(df.columns)} colonnes)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        sortie_erreur("preparer_donnees_bi", exc)

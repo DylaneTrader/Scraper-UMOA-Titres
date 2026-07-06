@@ -11,3 +11,8 @@ venv/
 # IDE
 .vscode/
 .idea/
+
+# Power BI — caches et réglages locaux (spécifiques au poste)
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+**/*.pbix.tmp

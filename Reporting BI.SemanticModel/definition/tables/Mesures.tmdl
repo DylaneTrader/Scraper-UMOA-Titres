@@ -1,0 +1,94 @@
+table Mesures
+	lineageTag: a6000000-0000-0000-0000-000000000001
+
+	measure 'Volume global échangé' = SUM('Marché secondaire'[Volume global échangé])
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000002
+
+	measure 'Volume global (Mds FCFA)' = DIVIDE([Volume global échangé], 1000000000)
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000003
+
+	measure 'Volume nominal échangé' = SUM('Marché secondaire'[Volume nominal échangé])
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000004
+
+	measure 'Nb transactions' = SUM('Marché secondaire'[Nombre de transactions])
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000005
+
+	measure 'Nb lignes cotées' = COUNTROWS('Marché secondaire')
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000006
+
+	measure 'Rendement moyen' = AVERAGE('Marché secondaire'[Rendement moyen])
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000007
+
+	measure 'Rendement moyen pondéré' = DIVIDE(SUMX('Marché secondaire', 'Marché secondaire'[Volume nominal échangé] * 'Marché secondaire'[Rendement moyen]), SUM('Marché secondaire'[Volume nominal échangé]))
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000008
+
+	measure 'Encours total' = SUM('Marché secondaire'[Encours])
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000009
+
+	measure 'Nb émissions à venir' = CALCULATE(COUNTROWS(Calendrier), Calendrier[Statut] = "À venir")
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000010
+
+	measure 'Nb émissions total' = COUNTROWS(Calendrier)
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000011
+
+	measure 'Nb obligations cotées' = COUNTROWS('BRVM Obligations')
+		formatString: #,0
+		lineageTag: a6000000-0000-0000-0000-000000000012
+
+	measure 'Taux facial moyen (BRVM)' = AVERAGE('BRVM Obligations'[Taux facial])
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000013
+
+	measure 'Taux après lissage moyen' = AVERAGE('Courbes de taux'[Taux après lissage])
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000014
+
+	measure 'Dernière date transaction' = MAX('Marché secondaire'[Date de transaction])
+		formatString: dd/mm/yyyy
+		lineageTag: a6000000-0000-0000-0000-000000000015
+
+	measure 'Dernière cotation BRVM' = MAX('BRVM Obligations'[Date de cotation])
+		formatString: dd/mm/yyyy
+		lineageTag: a6000000-0000-0000-0000-000000000016
+
+	measure 'Dernière courbe (date)' = MAX('Courbes de taux'[Date])
+		formatString: dd/mm/yyyy
+		lineageTag: a6000000-0000-0000-0000-000000000017
+
+	measure 'Texte mise à jour' = "Données au " & FORMAT(MAX('BRVM Obligations'[Date de cotation]), "DD/MM/YYYY")
+		lineageTag: a6000000-0000-0000-0000-000000000018
+
+	measure 'Taux dernière courbe' = CALCULATE(AVERAGE('Courbes de taux'[Taux après lissage]), 'Courbes de taux'[Dernière courbe] = TRUE())
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000020
+
+	measure 'Taux zéro dernière courbe' = CALCULATE(AVERAGE('Courbes de taux'[Taux zéro coupon]), 'Courbes de taux'[Dernière courbe] = TRUE())
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000021
+
+	column Repère
+		dataType: string
+		isHidden
+		lineageTag: a6000000-0000-0000-0000-000000000019
+		summarizeBy: none
+		sourceColumn: Repère
+
+	partition Mesures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Repère = text], {{" "}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
