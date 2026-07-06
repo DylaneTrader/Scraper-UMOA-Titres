@@ -1,5 +1,13 @@
-/// URL de base des fichiers CSV « prêts pour la BI » publiés sur GitHub (dossier data/_bi).
-/// Modifier ici si le dépôt ou la branche change.
-expression BaseURL = "https://raw.githubusercontent.com/DylaneTrader/Scraper-UMOA-Titres/main/data/_bi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+/// Jeton d'accès GitHub (fine-grained PAT, lecture « Contents » sur ce dépôt privé).
+/// À renseigner dans Power BI : Transformer les données → Gérer les paramètres.
+/// Laisser vide dans le dépôt : la valeur réelle se saisit localement / dans le Service.
+expression GitHubToken = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: e1000000-0000-0000-0000-000000000001
 	annotation PBI_ResultType = Text
+
+/// Récupère un fichier du dossier data/_bi via l'API GitHub (dépôt privé),
+/// authentifié par l'en-tête Authorization. Base statique + RelativePath pour
+/// rester compatible avec l'actualisation planifiée du service Power BI.
+expression GitHubFichier = (nomFichier as text) as binary => Web.Contents("https://api.github.com", [RelativePath = "repos/DylaneTrader/Scraper-UMOA-Titres/contents/data/_bi/" & nomFichier, Query = [ref = "main"], Headers = [Authorization = "Bearer " & GitHubToken, Accept = "application/vnd.github.raw"]])
+	lineageTag: e1000000-0000-0000-0000-000000000002
+	annotation PBI_ResultType = Function

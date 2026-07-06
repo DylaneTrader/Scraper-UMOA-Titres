@@ -60,11 +60,24 @@ Un rapport Power BI (`Reporting BI.pbip`, format PBIP/TMDL) destiné aux
 **gestionnaires de portefeuilles** est inclus, aux couleurs du logo CGF Gestion.
 
 - **Connexion aux données** : Power Query lit les CSV « prêts pour la BI »
-  (`data/_bi/`) directement depuis GitHub (URL `raw`). Le paramètre `BaseURL`
-  (modifiable dans *Transformer les données → Paramètres*) pointe vers
-  `https://raw.githubusercontent.com/DylaneTrader/Scraper-UMOA-Titres/main/data/_bi`.
-  Le dépôt doit donc être poussé et accessible (public, ou identifiants Web
-  renseignés dans Power BI si privé).
+  (`data/_bi/`) depuis GitHub via l'**API authentifiée** (le dépôt est privé).
+  Les données proviennent donc toujours de GitHub (mises à jour par GitHub
+  Actions) — aucune dépendance aux fichiers locaux, et le rapport est
+  partageable à plusieurs personnes.
+- **Configuration du jeton (à faire une fois)** :
+  1. Créer un **fine-grained PAT** GitHub : *Settings → Developer settings →
+     Personal access tokens → Fine-grained tokens*. Portée : ce dépôt
+     uniquement ; permission **Repository → Contents : Read-only**.
+  2. Dans Power BI Desktop : *Transformer les données → Gérer les paramètres →*
+     `GitHubToken` → coller le jeton.
+  3. À la première actualisation, si Power BI demande des identifiants pour
+     `api.github.com`, choisir **Anonyme** (l'authentification passe par
+     l'en-tête, pas par les identifiants Power BI).
+  - Pour partager : **publier le rapport dans le service Power BI** et y définir
+    le paramètre `GitHubToken` + une actualisation planifiée. Les gestionnaires
+    consultent le rapport publié sans manipuler ni jeton ni fichiers locaux.
+  - Le dépôt et la branche cibles sont fixés dans la fonction `GitHubFichier`
+    (`Reporting BI.SemanticModel/definition/expressions.tmdl`).
 - **Fichiers `data/_bi/`** : générés par [`scripts/preparer_donnees_bi.py`](scripts/preparer_donnees_bi.py)
   (colonnes propres, numériques normalisés, dates ISO). Ce script est exécuté
   automatiquement par `run_all.py`, donc le jeu de données BI se rafraîchit avec
