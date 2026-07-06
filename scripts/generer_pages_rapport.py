@@ -167,6 +167,28 @@ def table(name, x, y, w, h, projections, title=None, tab=0):
         vis["objects"] = objects
     return container(name, x, y, w, h, vis, tab=tab)
 
+def scatter(name, x, y, w, h, details, x_field, y_field, size_field=None, title=None, tab=0):
+    """Nuage de points : X/Y/Size = mesures, Details = colonne (granularité)."""
+    roles = {
+        "Category": {"projections": [details]},
+        "X": {"projections": [x_field]},
+        "Y": {"projections": [y_field]},
+    }
+    if size_field:
+        roles["Size"] = {"projections": [size_field]}
+    objects = {}
+    if title:
+        objects.update(title_obj(title))
+    vis = {
+        "visualType": "scatterChart",
+        "query": {"queryState": roles},
+        "drillFilterOtherVisuals": True,
+    }
+    if objects:
+        vis["objects"] = objects
+    return container(name, x, y, w, h, vis, tab=tab)
+
+
 def header(page_id, titre, sous_titre):
     """Bandeau navy + sous-titre gris."""
     v = []
@@ -204,6 +226,7 @@ CT = "Courbes de taux"
 BR = "BRVM Obligations"
 M = "Mesures"
 D = "Dates"
+CP = "Courbes pente"
 
 # Les noms de visuels sont déterministes : le script écrase les fichiers en
 # place, sans rien supprimer (évite tout problème de verrou OneDrive/Power BI).
@@ -328,6 +351,73 @@ v.append(table(f"{pid}_tbl", 16, 244, 1248, 380,
                 pcol(BR, "Cours du jour"), pcol(BR, "Coupon couru")],
                title="Obligations cotées"))
 pages_order.append(write_page(pid, "Cotations BRVM", 4, v))
+
+# ===================== PAGE 6 — STRUCTURE PAR TERME & SPREADS =====================
+pid = "c1000000000000000006"
+v = header(pid, "Structure par terme & spreads de taux",
+           "Rendement par maturité et spreads (période paramétrable) — source UMOA-Titres")
+v.append(slicer(f"{pid}_slc_periode", 16, 112, 360, 74, D, "Date", title="Période (début / fin)"))
+v.append(slicer(f"{pid}_slc_pays", 392, 112, 300, 74, CT, "Pays", title="Pays"))
+# Courbe moyenne sur la période : taux par maturité, série = pays
+v.append(chart(f"{pid}_curve", 16, 196, 760, 250, "lineChart",
+               {"Category": {"projections": [pcol(CT, "Maturité (années)")]},
+                "Series": {"projections": [pcol(CT, "Pays")]},
+                "Y": {"projections": [pmeasure(M, "Taux après lissage moyen")]}},
+               title="Taux de rendement moyen par maturité (période sélectionnée)"))
+# Spread moyen vs UEMOA par pays
+v.append(chart(f"{pid}_spread_pays", 788, 196, 476, 250, "clusteredBarChart",
+               {"Category": {"projections": [pcol(CT, "Pays")]},
+                "Y": {"projections": [pmeasure(M, "Spread moyen vs UEMOA (pb)")]}},
+               title="Spread moyen vs moyenne UEMOA (pb)", color=BLEU_CLAIR))
+# Pente 2-10 ans dans le temps par pays
+v.append(chart(f"{pid}_pente", 16, 456, 760, 248, "lineChart",
+               {"Category": {"projections": [pcol(D, "Année-Mois")]},
+                "Series": {"projections": [pcol(CP, "Pays")]},
+                "Y": {"projections": [pmeasure(M, "Pente 2-10 ans moyenne (pb)")]}},
+               title="Pente de la courbe 2-10 ans (pb) dans le temps"))
+# Table détail spreads
+v.append(table(f"{pid}_tbl", 788, 456, 476, 248,
+               [pcol(CT, "Pays"), pcol(CT, "Maturité"),
+                pcol(CT, "Taux après lissage"), pcol(CT, "Spread vs moyenne (pb)"),
+                pcol(CT, "Spread vs Côte d'Ivoire (pb)")],
+               title="Détail des spreads par maturité"))
+pages_order.append(write_page(pid, "Structure par terme & spreads", 5, v))
+
+# ===================== PAGE 7 — DURATION, CONVEXITÉ & YTM =====================
+pid = "c1000000000000000007"
+v = header(pid, "Duration, convexité & YTM",
+           "Sensibilité obligataire (conventions actuarielles UMOA) — source marché secondaire")
+v.append(slicer(f"{pid}_slc_periode", 16, 112, 300, 74, D, "Date", title="Période (début / fin)"))
+v.append(slicer(f"{pid}_slc_emet", 324, 112, 220, 74, MS, "Émetteur", title="Émetteur"))
+v.append(slicer(f"{pid}_slc_instr", 552, 112, 180, 74, MS, "Instrument", title="Instrument"))
+v.append(slicer(f"{pid}_slc_meth", 740, 112, 236, 74, MS, "Méthode", title="Méthode de calcul"))
+# KPI
+kpis7 = [("YTM moyen pondéré", "k1"), ("Duration modifiée moyenne", "k2"),
+         ("Convexité moyenne", "k3"), ("Maturité résiduelle moyenne", "k4")]
+cx = 16
+for measure, key in kpis7:
+    v.append(card(f"{pid}_{key}", cx, 196, 300, 92, M, measure))
+    cx += 312
+# Nuage duration vs YTM (par ISIN, taille = volume)
+v.append(scatter(f"{pid}_scatter", 16, 300, 620, 244,
+                 pcol(MS, "ISIN"),
+                 pmeasure(M, "Duration modifiée moyenne"),
+                 pmeasure(M, "YTM moyen pondéré"),
+                 pmeasure(M, "Volume nominal échangé"),
+                 title="Duration modifiée vs YTM (taille = volume échangé)"))
+# Duration modifiée moyenne par émetteur
+v.append(chart(f"{pid}_dur_emet", 648, 300, 616, 244, "clusteredBarChart",
+               {"Category": {"projections": [pcol(MS, "Émetteur")]},
+                "Y": {"projections": [pmeasure(M, "Duration modifiée moyenne")]}},
+               title="Duration modifiée moyenne par émetteur", color=BLEU))
+# Table détail par ligne
+v.append(table(f"{pid}_tbl", 16, 548, 1248, 156,
+               [pcol(MS, "ISIN"), pcol(MS, "Émetteur"), pcol(MS, "Instrument"),
+                pcol(MS, "Méthode"), pcol(MS, "Maturité résiduelle (années)"),
+                pmeasure(M, "YTM moyen pondéré"), pmeasure(M, "Duration modifiée moyenne"),
+                pmeasure(M, "Convexité moyenne")],
+               title="Détail par ligne obligataire"))
+pages_order.append(write_page(pid, "Duration, convexité & YTM", 6, v))
 
 # ===================== pages.json =====================
 pages_meta = {"$schema": SCH_PAGES, "pageOrder": pages_order, "activePageName": pages_order[0]}

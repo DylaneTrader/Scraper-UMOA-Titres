@@ -8,6 +8,8 @@ table 'BRVM Obligations'
 		summarizeBy: none
 		sourceColumn: Date de cotation
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column 'Code obligation'
 		dataType: string
 		lineageTag: a4000000-0000-0000-0000-000000000003
@@ -59,7 +61,7 @@ table 'BRVM Obligations'
 		summarizeBy: none
 		sourceColumn: Taux facial
 
-	column 'Catégorie'
+	column Catégorie
 		dataType: string
 		lineageTag: a4000000-0000-0000-0000-000000000011
 		summarizeBy: none
@@ -86,4 +88,7 @@ table 'BRVM Obligations'
 				in
 				    Types
 
-	annotation PBI_ResultType = Table
+	annotation PBI_ResultType = Exception
+
+	annotation PBI_NavigationStepName = Navigation
+

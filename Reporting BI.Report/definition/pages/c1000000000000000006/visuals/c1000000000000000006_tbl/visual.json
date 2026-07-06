@@ -1,0 +1,141 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "name": "c1000000000000000006_tbl",
+  "position": {
+    "x": 788,
+    "y": 456,
+    "z": 0,
+    "width": 476,
+    "height": 248,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Courbes de taux"
+                    }
+                  },
+                  "Property": "Pays"
+                }
+              },
+              "queryRef": "Courbes de taux.Pays",
+              "nativeQueryRef": "Pays"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Courbes de taux"
+                    }
+                  },
+                  "Property": "Maturité"
+                }
+              },
+              "queryRef": "Courbes de taux.Maturité",
+              "nativeQueryRef": "Maturité"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Courbes de taux"
+                    }
+                  },
+                  "Property": "Taux après lissage"
+                }
+              },
+              "queryRef": "Courbes de taux.Taux après lissage",
+              "nativeQueryRef": "Taux après lissage"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Courbes de taux"
+                    }
+                  },
+                  "Property": "Spread vs moyenne (pb)"
+                }
+              },
+              "queryRef": "Courbes de taux.Spread vs moyenne (pb)",
+              "nativeQueryRef": "Spread vs moyenne (pb)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Courbes de taux"
+                    }
+                  },
+                  "Property": "Spread vs Côte d'Ivoire (pb)"
+                }
+              },
+              "queryRef": "Courbes de taux.Spread vs Côte d'Ivoire (pb)",
+              "nativeQueryRef": "Spread vs Côte d'Ivoire (pb)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Détail des spreads par maturité'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

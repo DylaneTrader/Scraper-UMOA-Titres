@@ -8,13 +8,15 @@ table 'Marché secondaire'
 		summarizeBy: none
 		sourceColumn: Date de transaction
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column Instrument
 		dataType: string
 		lineageTag: a1000000-0000-0000-0000-000000000003
 		summarizeBy: none
 		sourceColumn: Instrument
 
-	column 'Émetteur'
+	column Émetteur
 		dataType: string
 		lineageTag: a1000000-0000-0000-0000-000000000004
 		summarizeBy: none
@@ -49,15 +51,19 @@ table 'Marché secondaire'
 		dataType: double
 		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: a1000000-0000-0000-0000-000000000009
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Ratio d'échange
+
+		annotation SummarizationSetBy = Automatic
 
 	column Coupon
 		dataType: double
 		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: a1000000-0000-0000-0000-000000000010
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Coupon
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Date d''échéance'
 		dataType: dateTime
@@ -66,7 +72,14 @@ table 'Marché secondaire'
 		summarizeBy: none
 		sourceColumn: Date d'échéance
 
-	column 'Quantité'
+		variation Variation
+			isDefault
+			relationship: 9d0bd9ba-5075-4fdb-9510-6d0c60a317fd
+			defaultHierarchy: LocalDateTable_9db8bb93-85e7-4f78-a9e8-4f68a2fa8ba2.'Hiérarchie de dates'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Quantité
 		dataType: double
 		formatString: #,0
 		lineageTag: a1000000-0000-0000-0000-000000000012
@@ -77,21 +90,27 @@ table 'Marché secondaire'
 		dataType: double
 		formatString: 0.0000
 		lineageTag: a1000000-0000-0000-0000-000000000013
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Prix moyen
+
+		annotation SummarizationSetBy = Automatic
 
 	column Spread
 		dataType: double
 		lineageTag: a1000000-0000-0000-0000-000000000014
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Spread
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Rendement moyen'
 		dataType: double
 		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: a1000000-0000-0000-0000-000000000015
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Rendement moyen
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Nombre de transactions'
 		dataType: int64
@@ -103,8 +122,10 @@ table 'Marché secondaire'
 	column 'Coupon couru'
 		dataType: double
 		lineageTag: a1000000-0000-0000-0000-000000000017
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Coupon couru
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Volume nominal échangé'
 		dataType: double
@@ -127,12 +148,14 @@ table 'Marché secondaire'
 		summarizeBy: sum
 		sourceColumn: Volume global échangé
 
-	column 'Année'
+	column Année
 		dataType: int64
 		formatString: 0
 		lineageTag: a1000000-0000-0000-0000-000000000021
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: Année
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Volume global (Mds FCFA)'
 		dataType: double
@@ -140,6 +163,61 @@ table 'Marché secondaire'
 		lineageTag: a1000000-0000-0000-0000-000000000022
 		summarizeBy: sum
 		sourceColumn: Volume global (Mds FCFA)
+
+	column 'Maturité résiduelle (années)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: a1000000-0000-0000-0000-000000000023
+		summarizeBy: none
+		sourceColumn: Maturité résiduelle (années)
+
+	column YTM
+		dataType: double
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a1000000-0000-0000-0000-000000000024
+		summarizeBy: none
+		sourceColumn: YTM
+
+	column 'Duration Macaulay'
+		dataType: double
+		formatString: 0.00
+		lineageTag: a1000000-0000-0000-0000-000000000025
+		summarizeBy: none
+		sourceColumn: Duration Macaulay
+
+	column 'Duration modifiée'
+		dataType: double
+		formatString: 0.00
+		lineageTag: a1000000-0000-0000-0000-000000000026
+		summarizeBy: none
+		sourceColumn: Duration modifiée
+
+	column 'Convexité'
+		dataType: double
+		formatString: 0.00
+		lineageTag: a1000000-0000-0000-0000-000000000027
+		summarizeBy: none
+		sourceColumn: Convexité
+
+	column 'DV01 (FCFA / M nominal)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: a1000000-0000-0000-0000-000000000028
+		summarizeBy: none
+		sourceColumn: DV01 (FCFA / M nominal)
+
+	column 'Sensibilité +100pb'
+		dataType: double
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a1000000-0000-0000-0000-000000000029
+		summarizeBy: none
+		sourceColumn: Sensibilité +100pb
+
+	column 'Méthode'
+		dataType: string
+		lineageTag: a1000000-0000-0000-0000-000000000030
+		summarizeBy: none
+		sourceColumn: Méthode
 
 	partition 'Marché secondaire' = m
 		mode: import
@@ -168,9 +246,18 @@ table 'Marché secondaire'
 				        {"Intérêt couru", type number},
 				        {"Volume global échangé", type number},
 				        {"Année", Int64.Type},
-				        {"Volume global (Mds FCFA)", type number}
+				        {"Volume global (Mds FCFA)", type number},
+				        {"Maturité résiduelle (années)", type number},
+				        {"YTM", type number},
+				        {"Duration Macaulay", type number},
+				        {"Duration modifiée", type number},
+				        {"Convexité", type number},
+				        {"DV01 (FCFA / M nominal)", type number},
+				        {"Sensibilité +100pb", type number},
+				        {"Méthode", type text}
 				    }, "en-US")
 				in
 				    Types
 
 	annotation PBI_ResultType = Table
+

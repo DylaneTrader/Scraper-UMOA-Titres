@@ -11,8 +11,10 @@ Ce script est appelé par run_all.py après les scrapers.
 """
 import re
 
+import numpy as np
 import pandas as pd
 
+import finance
 from utils import DATA, log, sortie_erreur
 
 BI = DATA / "_bi"
@@ -69,7 +71,24 @@ def preparer_marche_secondaire() -> pd.DataFrame:
     df["Date d'échéance"] = pd.to_datetime(df["Date d'échéance"], errors="coerce")
     df["Année"] = df["Date de transaction"].dt.year
     df["Volume global (Mds FCFA)"] = df["Volume global échangé"] / 1e9
-    df = df.dropna(subset=["Date de transaction"])
+    df = df.dropna(subset=["Date de transaction"]).reset_index(drop=True)
+
+    # --- Analytics obligataires (conventions de marché, cf. finance.py) ---
+    T = (df["Date d'échéance"] - df["Date de transaction"]).dt.days / 365.0
+    df["Maturité résiduelle (années)"] = T.round(4)
+    df["YTM"] = df["Rendement moyen"]  # rendement actuariel traité = YTM
+    met = pd.DataFrame([
+        finance.metriques(t, c, y, m)
+        for t, c, y, m in zip(T, df["Coupon"], df["Rendement moyen"], df["Mode amortissement"])
+    ])
+    df["Duration Macaulay"] = met["macaulay"].round(4)
+    df["Duration modifiée"] = met["modifiee"].round(4)
+    df["Convexité"] = met["convexite"].round(4)
+    df["DV01 (FCFA / M nominal)"] = (met["dv01"] * 1e6).round(2)
+    df["Sensibilité +100pb"] = (-met["modifiee"] * 0.01).round(6)
+    df["Méthode"] = [finance.methode(c, m)
+                     for c, m in zip(df["Coupon"], df["Mode amortissement"])]
+
     df["Date de transaction"] = df["Date de transaction"].dt.strftime("%Y-%m-%d")
     df["Date d'échéance"] = df["Date d'échéance"].dt.strftime("%Y-%m-%d")
     return df
@@ -99,8 +118,36 @@ def preparer_courbes() -> pd.DataFrame:
     df = df.dropna(subset=["Date"])
     date_max = df["Date"].max()
     df["Dernière courbe"] = df["Date"].eq(date_max)
+
+    # --- Spreads inter-pays par (Date, Maturité) ---
+    grp = df.groupby(["Date", "Maturité (années)"])["Taux après lissage"]
+    df["Taux moyen UEMOA"] = grp.transform("mean")
+    df["Spread vs moyenne (pb)"] = ((df["Taux après lissage"] - df["Taux moyen UEMOA"]) * 10000).round(1)
+    ci = (df[df["Pays"] == "Côte d'Ivoire"][["Date", "Maturité (années)", "Taux après lissage"]]
+          .rename(columns={"Taux après lissage": "_ci"}))
+    df = df.merge(ci, on=["Date", "Maturité (années)"], how="left")
+    df["Spread vs Côte d'Ivoire (pb)"] = ((df["Taux après lissage"] - df["_ci"]) * 10000).round(1)
+    df = df.drop(columns=["_ci"])
+
     df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
     return df
+
+
+def preparer_courbes_pente(courbes: pd.DataFrame) -> pd.DataFrame:
+    """Pente de la courbe (spreads de maturité) par (Date, Pays)."""
+    piv = courbes.pivot_table(index=["Date", "Pays"], columns="Maturité (années)",
+                              values="Taux après lissage")
+
+    def taux(mat):
+        return piv[mat] if mat in piv.columns else np.nan
+
+    out = pd.DataFrame(index=piv.index)
+    out["Taux 2 ans"] = taux(2.0)
+    out["Taux 5 ans"] = taux(5.0)
+    out["Taux 10 ans"] = taux(10.0)
+    out["Pente 2-10 ans (pb)"] = ((out["Taux 10 ans"] - out["Taux 2 ans"]) * 10000).round(1)
+    out["Pente 2-5 ans (pb)"] = ((out["Taux 5 ans"] - out["Taux 2 ans"]) * 10000).round(1)
+    return out.reset_index()
 
 
 def preparer_brvm() -> pd.DataFrame:
@@ -129,10 +176,12 @@ def preparer_brvm() -> pd.DataFrame:
 
 def main() -> None:
     BI.mkdir(parents=True, exist_ok=True)
+    courbes = preparer_courbes()
     sorties = {
         "marche_secondaire.csv": preparer_marche_secondaire(),
         "calendrier_emissions.csv": preparer_calendrier(),
-        "courbes_taux.csv": preparer_courbes(),
+        "courbes_taux.csv": courbes,
+        "courbes_pente.csv": preparer_courbes_pente(courbes),
         "brvm_obligations.csv": preparer_brvm(),
     }
     for nom_fichier, df in sorties.items():

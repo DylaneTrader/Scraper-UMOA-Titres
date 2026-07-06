@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""
+Calculs obligataires selon les conventions du marché UMOA / actuariel.
+
+Conventions retenues (documentées et vérifiables) :
+- Rendement = taux actuariel annuel (Rendement moyen des transactions), en base
+  annuelle composée : prix = Σ flux / (1 + y)^t.
+- Coupons ANNUELS (m = 1) pour les OAT — convention UMOA-Titres du taux de
+  rendement actuariel.
+- Base de calcul du temps : Exact/365 (t = jours / 365).
+- BAT (coupon = 0) : zéro-coupon (flux unique à l'échéance).
+- Obligations « In Fine » (IF) : remboursement du principal in fine (bullet).
+- Obligations amortissables (ACD, AnC, AC…) : approximation par amortissement
+  constant du principal sur les échéances restantes (étiquetée « approximatif »),
+  faute de connaître le calendrier exact d'amortissement / différé.
+
+Références des formules (standard marché) :
+  Duration de Macaulay   D  = (1/P) · Σ t·CFt·(1+y)^(-t)
+  Duration modifiée      D* = D / (1 + y)
+  Convexité              C  = (1/P) · Σ t·(t+1)·CFt·(1+y)^(-t-2)
+  DV01 (PVBP)            = D* · P · 1e-4        (variation de prix pour -1 pb)
+  Sensibilité +100 pb    ≈ -D* · 0,01          (variation relative de prix)
+"""
+import math
+
+
+def _temps_flux(T: float):
+    """Temps (en années) des coupons annuels jusqu'à l'échéance T (>0)."""
+    if T <= 0:
+        return []
+    frac = T - math.floor(T)
+    if frac < 1e-9:  # échéance sur un anniversaire entier : coupons à 1, 2, …, T
+        return [float(k) for k in range(1, int(round(T)) + 1)]
+    return [frac + k for k in range(0, int(math.floor(T)) + 1)]  # frac … T
+
+
+def flux(T: float, coupon: float, mode: str):
+    """Renvoie (temps, flux) pour un nominal de 1."""
+    temps = _temps_flux(T)
+    if not temps:
+        return [], []
+    if coupon == 0:  # BAT / zéro-coupon
+        return [T], [1.0]
+    n = len(temps)
+    mode = ("" if mode is None else str(mode)).strip().upper()
+    if mode in ("IF", "0", ""):  # in fine (bullet)
+        cf = [coupon] * n
+        cf[-1] += 1.0
+        return temps, cf
+    # amortissable : amortissement constant du principal, intérêt sur l'encours
+    cf, encours, amort = [], 1.0, 1.0 / n
+    for _ in range(n):
+        cf.append(coupon * encours + amort)
+        encours -= amort
+    return temps, cf
+
+
+def methode(coupon: float, mode: str) -> str:
+    if coupon == 0:
+        return "Zéro-coupon"
+    mode = ("" if mode is None else str(mode)).strip().upper()
+    return "Exacte (in fine)" if mode in ("IF", "0", "") else "Approx. (amortissable)"
+
+
+def metriques(T: float, coupon: float, y: float, mode: str) -> dict:
+    """Duration de Macaulay, duration modifiée, convexité, DV01 (nominal = 1)."""
+    temps, cf = flux(T, coupon, mode)
+    vide = {"macaulay": math.nan, "modifiee": math.nan,
+            "convexite": math.nan, "dv01": math.nan, "prix_theorique": math.nan}
+    if not temps or y is None or math.isnan(y) or y <= -0.999:
+        return vide
+    actualises = [c * (1 + y) ** (-t) for t, c in zip(temps, cf)]
+    prix = sum(actualises)
+    if prix <= 0:
+        return vide
+    macaulay = sum(t * a for t, a in zip(temps, actualises)) / prix
+    modifiee = macaulay / (1 + y)
+    convexite = sum(t * (t + 1) * c * (1 + y) ** (-t - 2)
+                    for t, c in zip(temps, cf)) / prix
+    return {"macaulay": macaulay, "modifiee": modifiee, "convexite": convexite,
+            "dv01": modifiee * prix * 1e-4, "prix_theorique": prix}

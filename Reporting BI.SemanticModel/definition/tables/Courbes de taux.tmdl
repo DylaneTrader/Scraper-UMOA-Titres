@@ -8,13 +8,15 @@ table 'Courbes de taux'
 		summarizeBy: none
 		sourceColumn: Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column Pays
 		dataType: string
 		lineageTag: a3000000-0000-0000-0000-000000000003
 		summarizeBy: none
 		sourceColumn: Pays
 
-	column 'Maturité'
+	column Maturité
 		dataType: string
 		lineageTag: a3000000-0000-0000-0000-000000000004
 		summarizeBy: none
@@ -47,6 +49,27 @@ table 'Courbes de taux'
 		summarizeBy: none
 		sourceColumn: Dernière courbe
 
+	column 'Taux moyen UEMOA'
+		dataType: double
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a3000000-0000-0000-0000-000000000009
+		summarizeBy: none
+		sourceColumn: Taux moyen UEMOA
+
+	column 'Spread vs moyenne (pb)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: a3000000-0000-0000-0000-000000000010
+		summarizeBy: none
+		sourceColumn: Spread vs moyenne (pb)
+
+	column 'Spread vs Côte d''Ivoire (pb)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: a3000000-0000-0000-0000-000000000011
+		summarizeBy: none
+		sourceColumn: Spread vs Côte d'Ivoire (pb)
+
 	partition 'Courbes de taux' = m
 		mode: import
 		source =
@@ -59,10 +82,14 @@ table 'Courbes de taux'
 				        {"Maturité", type text},
 				        {"Maturité (années)", type number},
 				        {"Taux zéro coupon", type number},
-				        {"Taux après lissage", type number}
+				        {"Taux après lissage", type number},
+				        {"Taux moyen UEMOA", type number},
+				        {"Spread vs moyenne (pb)", type number},
+				        {"Spread vs Côte d'Ivoire (pb)", type number}
 				    }, "en-US"),
 				    Booleen = Table.TransformColumns(Types, {{"Dernière courbe", each Text.Upper(Text.From(_)) = "TRUE", type logical}})
 				in
 				    Booleen
 
 	annotation PBI_ResultType = Table
+

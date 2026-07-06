@@ -1,16 +1,18 @@
 table Dates
-	dataCategory: Time
 	lineageTag: a5000000-0000-0000-0000-000000000001
+	dataCategory: Time
 
 	column Date
-		isKey
 		dataType: dateTime
+		isKey
 		formatString: dd/mm/yyyy
 		lineageTag: a5000000-0000-0000-0000-000000000002
 		summarizeBy: none
 		sourceColumn: Date
 
-	column 'Année'
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Année
 		dataType: int64
 		formatString: 0
 		lineageTag: a5000000-0000-0000-0000-000000000003
@@ -37,7 +39,7 @@ table Dates
 		sourceColumn: Mois
 		sortByColumn: 'Mois (n°)'
 
-	column 'Année-Mois'
+	column Année-Mois
 		dataType: string
 		lineageTag: a5000000-0000-0000-0000-000000000007
 		summarizeBy: none
@@ -62,3 +64,4 @@ table Dates
 				    A5
 
 	annotation PBI_ResultType = Table
+

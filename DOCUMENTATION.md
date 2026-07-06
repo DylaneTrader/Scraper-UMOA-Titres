@@ -408,6 +408,60 @@ relancer.
 
 ---
 
+## 10 bis. Analyses obligataires (duration, convexité, YTM, spreads)
+
+Ces analyses « métier » sont calculées **en Python** (module
+[`scripts/finance.py`](scripts/finance.py)), pas en DAX, pour respecter
+rigoureusement les conventions de marché. Les résultats sont ajoutés au jeu de
+données par `preparer_donnees_bi.py`, puis visualisés dans le rapport.
+
+### Conventions retenues (vérifiables dans `finance.py`)
+
+- **Rendement (YTM)** = taux actuariel annuel traité (`Rendement moyen`), en base
+  annuelle composée : `Prix = Σ flux / (1 + y)^t`.
+- **Coupons annuels** (m = 1) pour les OAT — convention UMOA du taux de rendement
+  actuariel. **BAT** = zéro-coupon (flux unique à l'échéance).
+- **Base temps** : Exact/365 (`t = jours / 365`).
+- **In Fine (IF)** : remboursement du principal in fine (bullet) → calcul **exact**.
+- **Amortissables (ACD, AnC, AC)** : approximation par amortissement constant,
+  **étiquetée** « Approx. (amortissable) » dans la colonne `Méthode` (~9 % des lignes).
+
+### Formules (standard marché)
+
+| Indicateur | Formule |
+|---|---|
+| Duration de Macaulay `D` | `(1/P) · Σ t·CFt·(1+y)^(-t)` |
+| Duration modifiée `D*` | `D / (1 + y)` |
+| Convexité `C` | `(1/P) · Σ t·(t+1)·CFt·(1+y)^(-t-2)` |
+| DV01 (PVBP) | `D* · P · 1e-4` (par unité de nominal) |
+| Sensibilité +100 pb | `≈ -D* · 0,01` (variation relative de prix) |
+
+Contrôles de cohérence passés à 100 % : duration < maturité pour les coupons,
+duration = maturité pour les zéro-coupons, convexité > 0.
+
+### Agrégats de portefeuille
+
+Les mesures d'agrégation (table `Mesures`) sont **pondérées par le volume nominal
+échangé** — la bonne convention pour une sensibilité de portefeuille :
+`YTM moyen pondéré`, `Duration modifiée moyenne`, `Duration Macaulay moyenne`,
+`Convexité moyenne`, `Maturité résiduelle moyenne`.
+
+### Spreads de courbe
+
+Dans `Courbes de taux` : `Spread vs moyenne (pb)` (écart de chaque pays à la
+moyenne UEMOA, à maturité et date données) et `Spread vs Côte d'Ivoire (pb)`
+(vs l'émetteur de référence le plus liquide). La table `Courbes pente` fournit la
+**pente 2-10 ans** et **2-5 ans** (en points de base) par date et par pays.
+
+### Pages du rapport ajoutées
+
+- **6. Structure par terme & spreads** — taux de rendement moyen par maturité
+  (avec **slicer de période début/fin**), spread moyen vs UEMOA par pays, pente
+  2-10 ans dans le temps, table des spreads.
+- **7. Duration, convexité & YTM** — KPI pondérés, nuage duration × YTM (taille =
+  volume), duration par émetteur, table par ligne obligataire ; slicers période /
+  émetteur / instrument / méthode.
+
 ## 11. Problèmes rencontrés et solutions (mémo)
 
 Ces obstacles reviendront si vous refaites un projet similaire :
