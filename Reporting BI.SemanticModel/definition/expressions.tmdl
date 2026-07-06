@@ -5,9 +5,20 @@ expression GitHubToken = "" meta [IsParameterQuery=true, Type="Text", IsParamete
 	lineageTag: e1000000-0000-0000-0000-000000000001
 	annotation PBI_ResultType = Text
 
-/// Récupère un fichier du dossier data/_bi via l'API GitHub (dépôt privé),
-/// authentifié par l'en-tête Authorization. Base statique + RelativePath pour
-/// rester compatible avec l'actualisation planifiée du service Power BI.
-expression GitHubFichier = (nomFichier as text) as binary => Web.Contents("https://api.github.com", [RelativePath = "repos/DylaneTrader/Scraper-UMOA-Titres/contents/data/_bi/" & nomFichier, Query = [ref = "main"], Headers = [Authorization = "Bearer " & GitHubToken, Accept = "application/vnd.github.raw"]])
+/// Récupère un fichier de data/_bi sur le dépôt privé via l'API Git de GitHub.
+/// Passe par l'arbre (trees) pour obtenir le SHA, puis par les blobs (base64
+/// renvoyé en JSON, sans redirection) — fiable jusqu'à 100 Mo, contrairement à
+/// l'API Contents limitée à 1 Mo. Reste sur api.github.com (base statique).
+expression GitHubFichier =
+		(nomFichier as text) as binary =>
+			let
+			    Racine = "repos/DylaneTrader/Scraper-UMOA-Titres/git/",
+			    EnTetes = [Authorization = "Bearer " & GitHubToken, Accept = "application/vnd.github+json"],
+			    Arbre = Json.Document(Web.Contents("https://api.github.com", [RelativePath = Racine & "trees/main:data/_bi", Headers = EnTetes, Timeout = #duration(0, 0, 5, 0)])),
+			    Cible = List.First(List.Select(Arbre[tree], each [path] = nomFichier)),
+			    Blob = Json.Document(Web.Contents("https://api.github.com", [RelativePath = Racine & "blobs/" & Cible[sha], Headers = EnTetes, Timeout = #duration(0, 0, 5, 0)])),
+			    Contenu = Binary.FromText(Text.Remove(Blob[content], {"#(cr)", "#(lf)"}), BinaryEncoding.Base64)
+			in
+			    Contenu
 	lineageTag: e1000000-0000-0000-0000-000000000002
 	annotation PBI_ResultType = Function
