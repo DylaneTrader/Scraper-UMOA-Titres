@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000004_slc_annee",
   "position": {
-    "x": 16,
-    "y": 472,
-    "z": 0,
-    "width": 200,
-    "height": 152,
-    "tabOrder": 0
+    "x": 0,
+    "y": 567.76119402985069,
+    "z": 3000,
+    "height": 152.23880597014926,
+    "width": 161.19402985074626,
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "slicer",
@@ -27,59 +27,20 @@
                 }
               },
               "queryRef": "Calendrier.Année",
-              "nativeQueryRef": "Année"
+              "nativeQueryRef": "Année",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "objects": {
-      "title": [
+      "general": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Année'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

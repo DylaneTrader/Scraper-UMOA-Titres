@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000007_scatter",
   "position": {
-    "x": 16,
-    "y": 300,
-    "z": 0,
-    "width": 620,
-    "height": 244,
-    "tabOrder": 0
+    "x": 240.8955223880597,
+    "y": 111.94029850746269,
+    "z": 6000,
+    "height": 452.23880597014926,
+    "width": 423.58208955223881,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -27,43 +27,8 @@
                 }
               },
               "queryRef": "Marché secondaire.ISIN",
-              "nativeQueryRef": "ISIN"
-            }
-          ]
-        },
-        "X": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Duration modifiée moyenne"
-                }
-              },
-              "queryRef": "Mesures.Duration modifiée moyenne",
-              "nativeQueryRef": "Duration modifiée moyenne"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "YTM moyen pondéré"
-                }
-              },
-              "queryRef": "Mesures.YTM moyen pondéré",
-              "nativeQueryRef": "YTM moyen pondéré"
+              "nativeQueryRef": "ISIN",
+              "active": true
             }
           ]
         },
@@ -84,56 +49,46 @@
               "nativeQueryRef": "Volume nominal échangé"
             }
           ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Duration modifiée moyenne"
+                }
+              },
+              "queryRef": "Mesures.Duration modifiée moyenne",
+              "nativeQueryRef": "Duration modifiée moyenne",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "YTM moyen pondéré"
+                }
+              },
+              "queryRef": "Mesures.YTM moyen pondéré",
+              "nativeQueryRef": "YTM moyen pondéré"
+            }
+          ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
-    "objects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Duration modifiée vs YTM (taille = volume échangé)'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ]
-    }
+    "drillFilterOtherVisuals": true
   }
 }

@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000006_spread_pays",
   "position": {
-    "x": 788,
-    "y": 196,
-    "z": 0,
-    "width": 476,
-    "height": 250,
-    "tabOrder": 0
+    "x": 880.29850746268653,
+    "y": 102.98507462686567,
+    "z": 5000,
+    "height": 342.98507462686564,
+    "width": 399.40298507462688,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Courbes de taux.Pays",
-              "nativeQueryRef": "Pays"
+              "nativeQueryRef": "Pays",
+              "active": true
             }
           ]
         },
@@ -51,53 +52,7 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "objects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Spread moyen vs moyenne UEMOA (pb)'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
       "dataPoint": [
         {
           "properties": {
@@ -115,6 +70,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

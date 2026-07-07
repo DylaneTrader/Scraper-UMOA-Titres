@@ -192,7 +192,7 @@ table 'Marché secondaire'
 		summarizeBy: none
 		sourceColumn: Duration modifiée
 
-	column 'Convexité'
+	column Convexité
 		dataType: double
 		formatString: 0.00
 		lineageTag: a1000000-0000-0000-0000-000000000027
@@ -213,7 +213,7 @@ table 'Marché secondaire'
 		summarizeBy: none
 		sourceColumn: Sensibilité +100pb
 
-	column 'Méthode'
+	column Méthode
 		dataType: string
 		lineageTag: a1000000-0000-0000-0000-000000000030
 		summarizeBy: none

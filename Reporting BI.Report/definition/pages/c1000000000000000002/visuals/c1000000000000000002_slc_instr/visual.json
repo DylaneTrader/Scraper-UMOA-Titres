@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000002_slc_instr",
   "position": {
-    "x": 16,
-    "y": 472,
-    "z": 0,
-    "width": 200,
-    "height": 160,
-    "tabOrder": 0
+    "x": 0,
+    "y": 602.68656716417911,
+    "z": 4000,
+    "height": 117.31343283582089,
+    "width": 162.98507462686567,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "slicer",
@@ -27,59 +27,20 @@
                 }
               },
               "queryRef": "Marché secondaire.Instrument",
-              "nativeQueryRef": "Instrument"
+              "nativeQueryRef": "Instrument",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "objects": {
-      "title": [
+      "general": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Instrument'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

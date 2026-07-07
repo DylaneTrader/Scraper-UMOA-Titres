@@ -8,6 +8,8 @@ table 'Courbes pente'
 		summarizeBy: none
 		sourceColumn: Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column Pays
 		dataType: string
 		lineageTag: a7000000-0000-0000-0000-000000000003
@@ -68,3 +70,4 @@ table 'Courbes pente'
 				    Types
 
 	annotation PBI_ResultType = Table
+

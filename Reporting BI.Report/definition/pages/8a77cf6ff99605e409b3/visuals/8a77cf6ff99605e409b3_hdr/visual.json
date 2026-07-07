@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "8a77cf6ff99605e409b3_hdr",
   "position": {
-    "x": 16,
-    "y": 16,
-    "z": 0,
-    "width": 1248,
-    "height": 56,
-    "tabOrder": 0
+    "x": 0,
+    "y": 15.562310030395137,
+    "z": 3000,
+    "height": 56.413373860182375,
+    "width": 1280,
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "textbox",
@@ -21,21 +21,19 @@
                   {
                     "value": "Rapport de marché — Titres publics UEMOA & BRVM",
                     "textStyle": {
+                      "fontWeight": "bold",
+                      "fontFamily": "Segoe UI",
                       "fontSize": "24px",
-                      "color": "#FFFFFF",
-                      "fontFamily": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
-                      "fontWeight": "bold"
+                      "color": "#ffffff"
                     }
                   }
-                ],
-                "horizontalTextAlignment": "left"
+                ]
               }
             ]
           }
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "background": [
         {
@@ -68,6 +66,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

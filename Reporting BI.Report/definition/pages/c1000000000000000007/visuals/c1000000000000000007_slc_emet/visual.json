@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000007_slc_emet",
   "position": {
-    "x": 324,
-    "y": 112,
-    "z": 0,
-    "width": 220,
-    "height": 74,
-    "tabOrder": 0
+    "x": 0,
+    "y": 329.55223880597015,
+    "z": 7000,
+    "height": 271.34328358208955,
+    "width": 236.41791044776119,
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "slicer",
@@ -27,59 +27,20 @@
                 }
               },
               "queryRef": "Marché secondaire.Émetteur",
-              "nativeQueryRef": "Émetteur"
+              "nativeQueryRef": "Émetteur",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "objects": {
-      "title": [
+      "general": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Émetteur'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000004_slc_statut",
   "position": {
-    "x": 16,
-    "y": 116,
-    "z": 0,
-    "width": 200,
-    "height": 120,
-    "tabOrder": 0
+    "x": 0,
+    "y": 140.59701492537312,
+    "z": 5000,
+    "height": 95.820895522388057,
+    "width": 161.19402985074626,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "slicer",
@@ -27,59 +27,20 @@
                 }
               },
               "queryRef": "Calendrier.Statut",
-              "nativeQueryRef": "Statut"
+              "nativeQueryRef": "Statut",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "objects": {
-      "title": [
+      "general": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Statut'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
