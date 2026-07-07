@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000002_tbl",
   "position": {
-    "x": 756,
-    "y": 364,
+    "x": 724.47761194029852,
+    "y": 459.40298507462683,
     "z": 0,
-    "width": 508,
-    "height": 260,
+    "height": 260.59701492537312,
+    "width": 539.1044776119403,
     "tabOrder": 0
   },
   "visual": {
@@ -70,72 +70,11 @@
               },
               "queryRef": "Mesures.Rendement moyen pondéré",
               "nativeQueryRef": "Rendement moyen pondéré"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Nb transactions"
-                }
-              },
-              "queryRef": "Mesures.Nb transactions",
-              "nativeQueryRef": "Nb transactions"
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
-    "objects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Détail par émetteur / instrument'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ]
-    }
+    "drillFilterOtherVisuals": true
   }
 }

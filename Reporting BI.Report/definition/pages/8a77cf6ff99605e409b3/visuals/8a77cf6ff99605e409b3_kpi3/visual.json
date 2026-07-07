@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "8a77cf6ff99605e409b3_kpi3",
   "position": {
-    "x": 516,
-    "y": 116,
+    "x": 520.36474164133745,
+    "y": 100.18237082066869,
     "z": 0,
-    "width": 240,
-    "height": 110,
+    "height": 109.90881458966565,
+    "width": 239.27051671732525,
     "tabOrder": 0
   },
   "visual": {
@@ -98,5 +98,23 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "51e04452978a34c24bb2",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Rendement moyen pondéré"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000005_tbl",
   "position": {
-    "x": 16,
-    "y": 244,
+    "x": 16.119402985074625,
+    "y": 360,
     "z": 0,
-    "width": 1248,
-    "height": 380,
+    "height": 360,
+    "width": 840.8955223880597,
     "tabOrder": 0
   },
   "visual": {
@@ -103,53 +103,94 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true,
-    "objects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "c42e4b29ad7636df3b13",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
               }
             },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Obligations cotées'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
+            "Property": "Code obligation"
           }
-        }
-      ]
-    }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "4b786a773dbf56e57e3f",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
+              }
+            },
+            "Property": "Nom"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "87989fcbfd9c8f6283e6",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
+              }
+            },
+            "Property": "Catégorie"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "7d3e3196913c40716fca",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
+              }
+            },
+            "Property": "Taux facial"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ecdbe27f9090ae29a2e7",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
+              }
+            },
+            "Property": "Cours du jour"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "d9e0670c9736504d175d",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "BRVM Obligations"
+              }
+            },
+            "Property": "Coupon couru"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

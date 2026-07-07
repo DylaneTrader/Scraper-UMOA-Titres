@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000002_slc_instr",
   "position": {
-    "x": 16,
-    "y": 472,
+    "x": 16.119402985074625,
+    "y": 600.8955223880597,
     "z": 0,
-    "width": 200,
-    "height": 160,
+    "height": 119.1044776119403,
+    "width": 156.71641791044775,
     "tabOrder": 0
   },
   "visual": {
@@ -27,59 +27,13 @@
                 }
               },
               "queryRef": "Marché secondaire.Instrument",
-              "nativeQueryRef": "Instrument"
+              "nativeQueryRef": "Instrument",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
-    "objects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Instrument'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#08306B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ]
-    }
+    "drillFilterOtherVisuals": true
   }
 }
