@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000007_dur_emet",
   "position": {
-    "x": 664.47761194029852,
-    "y": 288.35820895522386,
+    "x": 648,
+    "y": 300,
     "z": 0,
-    "height": 275.82089552238807,
-    "width": 615.223880597015,
+    "width": 616,
+    "height": 244,
     "tabOrder": 0
   },
   "visual": {
@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Marché secondaire.Émetteur",
-              "nativeQueryRef": "Émetteur",
-              "active": true
+              "nativeQueryRef": "Émetteur"
             }
           ]
         },
@@ -52,7 +51,53 @@
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Duration modifiée moyenne par émetteur'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
       "dataPoint": [
         {
           "properties": {
@@ -70,7 +115,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

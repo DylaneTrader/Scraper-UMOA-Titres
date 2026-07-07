@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000006_curve",
   "position": {
-    "x": 0,
-    "y": 102.98507462686567,
+    "x": 16,
+    "y": 196,
     "z": 0,
-    "height": 342.98507462686564,
-    "width": 698.50746268656712,
+    "width": 760,
+    "height": 250,
     "tabOrder": 0
   },
   "visual": {
@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Courbes de taux.Maturité (années)",
-              "nativeQueryRef": "Maturité (années)",
-              "active": true
+              "nativeQueryRef": "Maturité (années)"
             }
           ]
         },
@@ -39,14 +38,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Courbes de taux"
+                      "Entity": "Dates"
                     }
                   },
-                  "Property": "Pays"
+                  "Property": "Année"
                 }
               },
-              "queryRef": "Courbes de taux.Pays",
-              "nativeQueryRef": "Pays"
+              "queryRef": "Dates.Année",
+              "nativeQueryRef": "Année"
             }
           ]
         },
@@ -60,16 +59,63 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Taux après lissage moyen"
+                  "Property": "Taux courbe de réf."
                 }
               },
-              "queryRef": "Mesures.Taux après lissage moyen",
-              "nativeQueryRef": "Taux après lissage moyen"
+              "queryRef": "Mesures.Taux courbe de réf.",
+              "nativeQueryRef": "Taux courbe de réf."
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Courbe des taux UEMOA par année de référence'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

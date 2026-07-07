@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000004_bar_pays",
   "position": {
-    "x": 161.19402985074626,
-    "y": 116.41791044776119,
-    "z": 1000,
-    "height": 342.98507462686564,
-    "width": 610.74626865671644,
-    "tabOrder": 1000
+    "x": 232,
+    "y": 116,
+    "z": 0,
+    "width": 508,
+    "height": 240,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Calendrier.Pays",
-              "nativeQueryRef": "Pays",
-              "active": true
+              "nativeQueryRef": "Pays"
             }
           ]
         },
@@ -52,7 +51,53 @@
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Nombre d''émissions par pays'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
       "dataPoint": [
         {
           "properties": {
@@ -70,7 +115,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

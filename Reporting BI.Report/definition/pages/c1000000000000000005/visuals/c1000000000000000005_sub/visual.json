@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000005_sub",
   "position": {
-    "x": 16.119402985074625,
-    "y": 76.119402985074629,
-    "z": 5000,
-    "height": 32.238805970149251,
-    "width": 1247.4626865671642,
-    "tabOrder": 5000
+    "x": 16,
+    "y": 76,
+    "z": 0,
+    "width": 1248,
+    "height": 24,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "textbox",
@@ -21,12 +21,13 @@
                   {
                     "value": "Journée de cotation des obligations (cours différés) — source BRVM",
                     "textStyle": {
-                      "fontFamily": "Segoe UI",
                       "fontSize": "12px",
-                      "color": "#5b6b8c"
+                      "color": "#5B6B8C",
+                      "fontFamily": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "left"
               }
             ]
           }

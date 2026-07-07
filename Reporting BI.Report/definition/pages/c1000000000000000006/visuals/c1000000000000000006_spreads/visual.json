@@ -1,0 +1,145 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "name": "c1000000000000000006_spreads",
+  "position": {
+    "x": 788,
+    "y": 456,
+    "z": 0,
+    "width": 476,
+    "height": 248,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dates"
+                    }
+                  },
+                  "Property": "Année"
+                }
+              },
+              "queryRef": "Dates.Année",
+              "nativeQueryRef": "Année"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Pente 1-3 ans réf. (pb)"
+                }
+              },
+              "queryRef": "Mesures.Pente 1-3 ans réf. (pb)",
+              "nativeQueryRef": "Pente 1-3 ans réf. (pb)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Pente 5-7 ans réf. (pb)"
+                }
+              },
+              "queryRef": "Mesures.Pente 5-7 ans réf. (pb)",
+              "nativeQueryRef": "Pente 5-7 ans réf. (pb)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Pente 7-10 ans réf. (pb)"
+                }
+              },
+              "queryRef": "Mesures.Pente 7-10 ans réf. (pb)",
+              "nativeQueryRef": "Pente 7-10 ans réf. (pb)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Pente 2-10 ans réf. (pb)"
+                }
+              },
+              "queryRef": "Mesures.Pente 2-10 ans réf. (pb)",
+              "nativeQueryRef": "Pente 2-10 ans réf. (pb)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Spreads entre maturités par année (pb)'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

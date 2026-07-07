@@ -107,6 +107,88 @@ table Mesures
 		formatString: #,0.0
 		lineageTag: a6000000-0000-0000-0000-000000000028
 
+	/// Taux au dernier point de courbe de l'année en contexte. Agrégat UEMOA par défaut ; bascule sur le taux du pays si un seul pays est sélectionné.
+	measure 'Taux courbe de réf.' = ```
+			VAR d =
+			    CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Maturité] ) )
+			RETURN
+			    IF (
+			        HASONEVALUE ( 'Courbes de taux'[Pays] ),
+			        CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux après lissage] ), 'Courbes de taux'[Date] = d ),
+			        CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d )
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000029
+
+	/// Variation du taux de référence par rapport à l'année précédente (points de base), par maturité.
+	measure 'Écart taux a/a (pb)' = ```
+			VAR anc = SELECTEDVALUE ( Dates[Année] )
+			VAR tN = [Taux courbe de réf.]
+			VAR tN1 =
+			    CALCULATE ( [Taux courbe de réf.], REMOVEFILTERS ( Dates ), Dates[Année] = anc - 1 )
+			RETURN
+			    IF ( NOT ISBLANK ( tN1 ), ( tN - tN1 ) * 10000 )
+			```
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000030
+
+	/// Spread de maturité 1 an → 3 ans au point de courbe de référence de l'année (pb).
+	measure 'Pente 1-3 ans réf. (pb)' = ```
+			VAR d =
+			    CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Maturité] ) )
+			VAR t1 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "1 an" )
+			VAR t3 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "3 ans" )
+			RETURN
+			    ( t3 - t1 ) * 10000
+			```
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000031
+
+	/// Spread de maturité 5 ans → 7 ans au point de courbe de référence de l'année (pb).
+	measure 'Pente 5-7 ans réf. (pb)' = ```
+			VAR d =
+			    CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Maturité] ) )
+			VAR t5 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "5 ans" )
+			VAR t7 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "7 ans" )
+			RETURN
+			    ( t7 - t5 ) * 10000
+			```
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000032
+
+	/// Spread de maturité 7 ans → 10 ans au point de courbe de référence de l'année (pb).
+	measure 'Pente 7-10 ans réf. (pb)' = ```
+			VAR d =
+			    CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Maturité] ) )
+			VAR t7 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "7 ans" )
+			VAR t10 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "10 ans" )
+			RETURN
+			    ( t10 - t7 ) * 10000
+			```
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000033
+
+	/// Pente globale 2 ans → 10 ans au point de courbe de référence de l'année (pb).
+	measure 'Pente 2-10 ans réf. (pb)' = ```
+			VAR d =
+			    CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Maturité] ) )
+			VAR t2 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "2 ans" )
+			VAR t10 =
+			    CALCULATE ( AVERAGE ( 'Courbes de taux'[Taux moyen UEMOA] ), 'Courbes de taux'[Date] = d, 'Courbes de taux'[Maturité] = "10 ans" )
+			RETURN
+			    ( t10 - t2 ) * 10000
+			```
+		formatString: #,0.0
+		lineageTag: a6000000-0000-0000-0000-000000000034
+
 	column Repère
 		dataType: string
 		isHidden

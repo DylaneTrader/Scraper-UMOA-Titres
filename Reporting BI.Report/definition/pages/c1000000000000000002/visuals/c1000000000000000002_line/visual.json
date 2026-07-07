@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000002_line",
   "position": {
-    "x": 162.98507462686567,
-    "y": 116.41791044776119,
-    "z": 2000,
-    "height": 325.07462686567163,
-    "width": 1100.5970149253731,
-    "tabOrder": 2000
+    "x": 232,
+    "y": 116,
+    "z": 0,
+    "width": 1032,
+    "height": 240,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "lineChart",
@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Dates.Année-Mois",
-              "nativeQueryRef": "Année-Mois",
-              "active": true
+              "nativeQueryRef": "Année-Mois"
             }
           ]
         },
@@ -52,7 +51,53 @@
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Évolution du volume échangé (Mds FCFA)'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
       "dataPoint": [
         {
           "properties": {
@@ -70,7 +115,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

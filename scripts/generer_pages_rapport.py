@@ -353,34 +353,40 @@ v.append(table(f"{pid}_tbl", 16, 244, 1248, 380,
 pages_order.append(write_page(pid, "Cotations BRVM", 4, v))
 
 # ===================== PAGE 6 — STRUCTURE PAR TERME & SPREADS =====================
+# Approche : comparaison de courbes par ANNÉE DE RÉFÉRENCE (dernière courbe de chaque
+# année) au lieu d'une courbe moyenne sur une période. Périmètre agrégat UEMOA
+# (mesures basées sur « Taux moyen UEMOA »), le slicer Pays permet de drill sur un émetteur.
 pid = "c1000000000000000006"
 v = header(pid, "Structure par terme & spreads de taux",
-           "Rendement par maturité et spreads (période paramétrable) — source UMOA-Titres")
-v.append(slicer(f"{pid}_slc_periode", 16, 112, 360, 74, D, "Date", title="Période (début / fin)"))
-v.append(slicer(f"{pid}_slc_pays", 392, 112, 300, 74, CT, "Pays", title="Pays"))
-# Courbe moyenne sur la période : taux par maturité, série = pays
+           "Comparaison des courbes de rendement UEMOA par année de référence — source UMOA-Titres")
+v.append(slicer(f"{pid}_slc_annee", 16, 112, 200, 74, D, "Année", title="Année(s) de référence"))
+v.append(slicer(f"{pid}_slc_pays", 232, 112, 300, 74, CT, "Pays", title="Pays (défaut : UEMOA)"))
+# Courbe superposée : taux par maturité, une série par année de référence
 v.append(chart(f"{pid}_curve", 16, 196, 760, 250, "lineChart",
                {"Category": {"projections": [pcol(CT, "Maturité (années)")]},
-                "Series": {"projections": [pcol(CT, "Pays")]},
-                "Y": {"projections": [pmeasure(M, "Taux après lissage moyen")]}},
-               title="Taux de rendement moyen par maturité (période sélectionnée)"))
-# Spread moyen vs UEMOA par pays
-v.append(chart(f"{pid}_spread_pays", 788, 196, 476, 250, "clusteredBarChart",
-               {"Category": {"projections": [pcol(CT, "Pays")]},
-                "Y": {"projections": [pmeasure(M, "Spread moyen vs UEMOA (pb)")]}},
-               title="Spread moyen vs moyenne UEMOA (pb)", color=BLEU_CLAIR))
-# Pente 2-10 ans dans le temps par pays
-v.append(chart(f"{pid}_pente", 16, 456, 760, 248, "lineChart",
-               {"Category": {"projections": [pcol(D, "Année-Mois")]},
-                "Series": {"projections": [pcol(CP, "Pays")]},
-                "Y": {"projections": [pmeasure(M, "Pente 2-10 ans moyenne (pb)")]}},
-               title="Pente de la courbe 2-10 ans (pb) dans le temps"))
-# Table détail spreads
-v.append(table(f"{pid}_tbl", 788, 456, 476, 248,
-               [pcol(CT, "Pays"), pcol(CT, "Maturité"),
-                pcol(CT, "Taux après lissage"), pcol(CT, "Spread vs moyenne (pb)"),
-                pcol(CT, "Spread vs Côte d'Ivoire (pb)")],
-               title="Détail des spreads par maturité"))
+                "Series": {"projections": [pcol(D, "Année")]},
+                "Y": {"projections": [pmeasure(M, "Taux courbe de réf.")]}},
+               title="Courbe des taux UEMOA par année de référence"))
+# Matrice : niveaux de taux par maturité × année + écart annuel (pb)
+v.append(chart(f"{pid}_matrix", 788, 196, 476, 250, "pivotTable",
+               {"Rows": {"projections": [pcol(CT, "Maturité")]},
+                "Columns": {"projections": [pcol(D, "Année")]},
+                "Values": {"projections": [pmeasure(M, "Taux courbe de réf."),
+                                           pmeasure(M, "Écart taux a/a (pb)")]}},
+               title="Taux par maturité et écart annuel"))
+# Variation de taux vs année précédente, sur toute la courbe (généralise « Ecart 2026-2025 »)
+v.append(chart(f"{pid}_ecart", 16, 456, 760, 248, "clusteredBarChart",
+               {"Category": {"projections": [pcol(CT, "Maturité (années)")]},
+                "Y": {"projections": [pmeasure(M, "Écart taux a/a (pb)")]}},
+               title="Variation de taux vs année précédente (pb)", color=BLEU_CLAIR))
+# Spreads entre maturités par année de référence (table de l'image)
+v.append(chart(f"{pid}_spreads", 788, 456, 476, 248, "pivotTable",
+               {"Rows": {"projections": [pcol(D, "Année")]},
+                "Values": {"projections": [pmeasure(M, "Pente 1-3 ans réf. (pb)"),
+                                           pmeasure(M, "Pente 5-7 ans réf. (pb)"),
+                                           pmeasure(M, "Pente 7-10 ans réf. (pb)"),
+                                           pmeasure(M, "Pente 2-10 ans réf. (pb)")]}},
+               title="Spreads entre maturités par année (pb)"))
 pages_order.append(write_page(pid, "Structure par terme & spreads", 5, v))
 
 # ===================== PAGE 7 — DURATION, CONVEXITÉ & YTM =====================

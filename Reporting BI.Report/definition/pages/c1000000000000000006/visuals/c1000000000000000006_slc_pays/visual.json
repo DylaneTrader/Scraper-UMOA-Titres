@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000006_slc_pays",
   "position": {
-    "x": 698.50746268656712,
-    "y": 102.98507462686567,
-    "z": 3000,
-    "height": 342.98507462686564,
-    "width": 181.79104477611941,
-    "tabOrder": 3000
+    "x": 232,
+    "y": 112,
+    "z": 0,
+    "width": 300,
+    "height": 74,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "slicer",
@@ -27,20 +27,59 @@
                 }
               },
               "queryRef": "Courbes de taux.Pays",
-              "nativeQueryRef": "Pays",
-              "active": true
+              "nativeQueryRef": "Pays"
             }
           ]
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "objects": {
-      "general": [
+      "title": [
         {
-          "properties": {}
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pays (défaut : UEMOA)'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#08306B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

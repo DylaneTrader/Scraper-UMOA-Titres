@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
   "name": "c1000000000000000007_hdr",
   "position": {
-    "x": 0,
-    "y": 16.119402985074625,
-    "z": 1000,
-    "height": 55.522388059701491,
-    "width": 1279.7014925373135,
-    "tabOrder": 1000
+    "x": 16,
+    "y": 16,
+    "z": 0,
+    "width": 1248,
+    "height": 56,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "textbox",
@@ -21,19 +21,21 @@
                   {
                     "value": "Duration, convexité & YTM",
                     "textStyle": {
-                      "fontWeight": "bold",
-                      "fontFamily": "Segoe UI",
                       "fontSize": "24px",
-                      "color": "#ffffff"
+                      "color": "#FFFFFF",
+                      "fontFamily": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
+                      "fontWeight": "bold"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "left"
               }
             ]
           }
         }
       ]
     },
+    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "background": [
         {
@@ -66,7 +68,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

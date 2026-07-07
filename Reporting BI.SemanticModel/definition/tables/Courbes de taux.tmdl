@@ -21,6 +21,7 @@ table 'Courbes de taux'
 		lineageTag: a3000000-0000-0000-0000-000000000004
 		summarizeBy: none
 		sourceColumn: Maturité
+		sortByColumn: 'Maturité (années)'
 
 	column 'Maturité (années)'
 		dataType: double
