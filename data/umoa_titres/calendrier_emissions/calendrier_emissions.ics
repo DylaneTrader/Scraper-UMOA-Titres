@@ -6,12 +6,11 @@ TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:47441-emission@www.umoatitres.org
-DTSTART;VALUE=DATE:20260714
-DTEND;VALUE=DATE:20260714
+DTSTART;VALUE=DATE:20260706
+DTEND;VALUE=DATE:20260706
 DTSTAMP;TZID=Africa/Dakar:20260703T214940
 SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
  inée-Bissau du 06.07.2026
-RDATE;TZID=Africa/Dakar;VALUE=PERIOD:20260706T000000/20260706T000000
 URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
  obligations-du-tresor-de-la-guinee-bissau-du-06-07-2026/
 END:VEVENT
@@ -127,8 +126,8 @@ URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
 END:VEVENT
 BEGIN:VEVENT
 UID:47103-emission@www.umoatitres.org
-DTSTART;VALUE=DATE:20260714
-DTEND;VALUE=DATE:20260714
+DTSTART;VALUE=DATE:20260715
+DTEND;VALUE=DATE:20260715
 DTSTAMP;TZID=Africa/Dakar:20260602T153736
 SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
  na Faso du 15.07.2026
