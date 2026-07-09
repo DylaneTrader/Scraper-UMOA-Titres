@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "8a77cf6ff99605e409b3_hdr",
   "position": {
     "x": 16,
     "y": 16,
-    "z": 0,
-    "width": 1248,
+    "z": 3000,
     "height": 56,
-    "tabOrder": 0
+    "width": 1248,
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "textbox",
@@ -35,7 +35,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "background": [
         {
@@ -68,6 +67,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

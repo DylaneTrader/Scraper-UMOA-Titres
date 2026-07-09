@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "8a77cf6ff99605e409b3_bar",
   "position": {
-    "x": 663.5820895522388,
+    "x": 663.58208955223881,
     "y": 210.44776119402985,
     "z": 0,
     "height": 288.35820895522386,
@@ -71,7 +71,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -100,38 +99,7 @@
           }
         }
       ]
-    }
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "4363e364dc19cc8d08aa",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Marché secondaire"
-              }
-            },
-            "Property": "Émetteur"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "7418d13cd1e4db880c5a",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Mesures"
-              }
-            },
-            "Property": "Volume global (Mds FCFA)"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "8a77cf6ff99605e409b3_maj",
   "position": {
-    "x": 901.64133738601822,
-    "y": 20.425531914893618,
-    "z": 0,
-    "height": 47.659574468085111,
-    "width": 362.79635258358667,
-    "tabOrder": 0
+    "x": 901.77339901477831,
+    "y": 18.620689655172413,
+    "z": 10000,
+    "height": 49.6551724137931,
+    "width": 362.66009852216752,
+    "tabOrder": 10000
   },
   "visual": {
     "visualType": "card",
@@ -51,7 +51,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "10D"
                 }
               }
             },
@@ -98,23 +98,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "7f5c9b4028f373783392",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Mesures"
-              }
-            },
-            "Property": "Texte mise à jour"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

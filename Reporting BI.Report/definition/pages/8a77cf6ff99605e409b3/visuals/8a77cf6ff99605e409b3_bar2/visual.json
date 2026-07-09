@@ -3,11 +3,11 @@
   "name": "8a77cf6ff99605e409b3_bar2",
   "position": {
     "x": 0,
-    "y": 498.9665653495441,
-    "z": 0,
+    "y": 498.96656534954411,
+    "z": 1000,
     "height": 220.790273556231,
-    "width": 663.3434650455928,
-    "tabOrder": 0
+    "width": 663.34346504559278,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -71,7 +71,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -100,38 +99,7 @@
           }
         }
       ]
-    }
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "b9e0b5d5b3bde3bc2ca4",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Marché secondaire"
-              }
-            },
-            "Property": "Émetteur"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "75e16dc1f6ec2cecc020",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Mesures"
-              }
-            },
-            "Property": "Rendement moyen pondéré"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
+    },
+    "drillFilterOtherVisuals": true
   }
 }

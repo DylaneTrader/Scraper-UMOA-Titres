@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000002_tbl",
   "position": {
-    "x": 724.4776119402985,
-    "y": 459.4029850746268,
-    "z": 0,
-    "height": 260.5970149253731,
+    "x": 724.47761194029852,
+    "y": 459.40298507462683,
+    "z": 7000,
+    "height": 260.59701492537312,
     "width": 539.1044776119403,
-    "tabOrder": 0
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "tableEx",
@@ -75,7 +75,6 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -104,6 +103,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

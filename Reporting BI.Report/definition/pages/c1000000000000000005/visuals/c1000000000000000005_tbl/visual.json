@@ -4,10 +4,10 @@
   "position": {
     "x": 16.119402985074625,
     "y": 360,
-    "z": 0,
+    "z": 6000,
     "height": 360,
     "width": 840.8955223880597,
-    "tabOrder": 0
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "tableEx",
@@ -110,7 +110,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -139,94 +138,7 @@
           }
         }
       ]
-    }
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "c42e4b29ad7636df3b13",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Code obligation"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "4b786a773dbf56e57e3f",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Nom"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "87989fcbfd9c8f6283e6",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Catégorie"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "7d3e3196913c40716fca",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Taux facial"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "ecdbe27f9090ae29a2e7",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Cours du jour"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "d9e0670c9736504d175d",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "BRVM Obligations"
-              }
-            },
-            "Property": "Coupon couru"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
+    },
+    "drillFilterOtherVisuals": true
   }
 }

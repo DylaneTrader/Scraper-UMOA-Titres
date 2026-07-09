@@ -4,10 +4,10 @@
   "position": {
     "x": 16.119402985074625,
     "y": 384.17910447761193,
-    "z": 0,
+    "z": 3000,
     "height": 240,
     "width": 164.77611940298507,
-    "tabOrder": 0
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "slicer",
@@ -41,7 +41,7 @@
             "startDate": {
               "expr": {
                 "Literal": {
-                  "Value": "datetime'2026-01-01T00:00:00'"
+                  "Value": "datetime'2025-01-01T00:00:00'"
                 }
               }
             }
@@ -78,7 +78,7 @@
                         },
                         "Right": {
                           "Literal": {
-                            "Value": "datetime'2026-01-01T00:00:00'"
+                            "Value": "datetime'2025-01-01T00:00:00'"
                           }
                         }
                       }

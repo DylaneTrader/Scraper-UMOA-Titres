@@ -4,10 +4,10 @@
   "position": {
     "x": 0,
     "y": 210.44776119402985,
-    "z": 0,
+    "z": 9000,
     "height": 288.35820895522386,
-    "width": 663.5820895522388,
-    "tabOrder": 0
+    "width": 663.58208955223881,
+    "tabOrder": 9000
   },
   "visual": {
     "visualType": "lineChart",
@@ -71,7 +71,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -100,38 +99,7 @@
           }
         }
       ]
-    }
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "3942220ee0be1135c870",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Dates"
-              }
-            },
-            "Property": "Année"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "826b99d69176cda2c082",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Mesures"
-              }
-            },
-            "Property": "Volume global (Mds FCFA)"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
+    },
+    "drillFilterOtherVisuals": true
   }
 }

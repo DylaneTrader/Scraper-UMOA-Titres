@@ -4,10 +4,10 @@
   "position": {
     "x": 16,
     "y": 300,
-    "z": 0,
+    "z": 6000,
     "height": 244,
     "width": 620,
-    "tabOrder": 0
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -89,7 +89,6 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -118,6 +117,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

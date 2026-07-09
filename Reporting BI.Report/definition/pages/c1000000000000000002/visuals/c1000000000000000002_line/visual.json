@@ -4,10 +4,10 @@
   "position": {
     "x": 231.94029850746267,
     "y": 102.98507462686567,
-    "z": 0,
-    "height": 356.4179104477612,
+    "z": 2000,
+    "height": 356.41791044776119,
     "width": 1031.641791044776,
-    "tabOrder": 0
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "lineChart",
@@ -71,7 +71,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -100,6 +99,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

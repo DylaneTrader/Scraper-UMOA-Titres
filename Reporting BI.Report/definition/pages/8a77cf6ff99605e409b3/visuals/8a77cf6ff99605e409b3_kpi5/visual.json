@@ -4,10 +4,10 @@
   "position": {
     "x": 1024.19452887538,
     "y": 100.18237082066869,
-    "z": 0,
+    "z": 8000,
     "height": 109.90881458966565,
     "width": 239.27051671732525,
-    "tabOrder": 0
+    "tabOrder": 8000
   },
   "visual": {
     "visualType": "card",
@@ -98,23 +98,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "8cdc94d307a287a2cf97",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Mesures"
-              }
-            },
-            "Property": "Nb obligations cotées"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

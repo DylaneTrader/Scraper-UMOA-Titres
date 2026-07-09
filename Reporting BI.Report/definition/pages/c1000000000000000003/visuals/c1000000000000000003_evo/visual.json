@@ -3,11 +3,11 @@
   "name": "c1000000000000000003_evo",
   "position": {
     "x": 231.94029850746267,
-    "y": 427.1641791044776,
-    "z": 0,
-    "height": 292.8358208955224,
-    "width": 669.8507462686567,
-    "tabOrder": 0
+    "y": 427.16417910447763,
+    "z": 1000,
+    "height": 292.83582089552237,
+    "width": 669.85074626865674,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "lineChart",
@@ -70,7 +70,6 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -99,6 +98,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
