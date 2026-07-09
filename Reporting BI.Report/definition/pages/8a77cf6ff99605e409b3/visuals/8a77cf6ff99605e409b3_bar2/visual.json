@@ -3,10 +3,10 @@
   "name": "8a77cf6ff99605e409b3_bar2",
   "position": {
     "x": 0,
-    "y": 498.96656534954411,
+    "y": 498.9665653495441,
     "z": 0,
     "height": 220.790273556231,
-    "width": 663.34346504559278,
+    "width": 663.3434650455928,
     "tabOrder": 0
   },
   "visual": {
@@ -64,6 +64,26 @@
                       "Value": "'#1C86D1'"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Rendement moyen pondéré par émetteur'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

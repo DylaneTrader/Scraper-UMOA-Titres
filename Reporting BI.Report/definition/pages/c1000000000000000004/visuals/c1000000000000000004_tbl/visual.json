@@ -3,9 +3,9 @@
   "name": "c1000000000000000004_tbl",
   "position": {
     "x": 231.94029850746267,
-    "y": 459.40298507462683,
+    "y": 459.4029850746268,
     "z": 0,
-    "height": 260.59701492537312,
+    "height": 260.5970149253731,
     "width": 1031.641791044776,
     "tabOrder": 0
   },
@@ -89,6 +89,41 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Détail des émissions (passées et à venir)'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

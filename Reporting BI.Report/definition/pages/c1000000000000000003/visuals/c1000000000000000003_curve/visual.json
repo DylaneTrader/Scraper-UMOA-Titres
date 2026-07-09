@@ -5,7 +5,7 @@
     "x": 180.8955223880597,
     "y": 116.41791044776119,
     "z": 0,
-    "height": 310.74626865671638,
+    "height": 310.7462686567164,
     "width": 1082.686567164179,
     "tabOrder": 0
   },
@@ -60,16 +60,38 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Taux dernière courbe"
+                  "Property": "Taux courbe (date sélectionnée)"
                 }
               },
-              "queryRef": "Mesures.Taux dernière courbe",
-              "nativeQueryRef": "Taux dernière courbe"
+              "queryRef": "Mesures.Taux courbe (date sélectionnée)",
+              "nativeQueryRef": "Taux courbe (date sélectionnée)"
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Courbe des taux à la date sélectionnée (défaut : dernière courbe)'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

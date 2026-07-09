@@ -3,7 +3,7 @@
   "name": "c1000000000000000007_tbl",
   "position": {
     "x": 16.119402985074625,
-    "y": 564.17910447761187,
+    "y": 564.1791044776119,
     "z": 0,
     "height": 155.82089552238804,
     "width": 1247.4626865671642,
@@ -131,6 +131,41 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Détail de sensibilité par titre (ISIN)'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

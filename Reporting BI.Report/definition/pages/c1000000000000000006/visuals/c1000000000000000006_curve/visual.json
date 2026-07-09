@@ -5,8 +5,8 @@
     "x": 16.119402985074625,
     "y": 196.11940298507463,
     "z": 0,
-    "height": 249.85074626865671,
-    "width": 603.58208955223881,
+    "height": 249.8507462686567,
+    "width": 603.5820895522388,
     "tabOrder": 0
   },
   "visual": {
@@ -70,6 +70,28 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Courbes de taux de référence, par année'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }
