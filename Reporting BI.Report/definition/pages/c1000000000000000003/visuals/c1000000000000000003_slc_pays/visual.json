@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000003_slc_pays",
   "position": {
-    "x": 16.119402985074625,
-    "y": 116.41791044776119,
+    "x": 16.388140161725065,
+    "y": 116.44204851752021,
     "z": 4000,
-    "height": 259.7014925373134,
-    "width": 164.77611940298507,
+    "height": 310.51212938005392,
+    "width": 164.74393530997304,
     "tabOrder": 4000
   },
   "visual": {
@@ -90,7 +90,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "background": [
         {
@@ -174,6 +173,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json",
   "name": "c1000000000000000003_slc_date",
   "position": {
-    "x": 16.119402985074625,
-    "y": 384.17910447761193,
+    "x": 16.388140161725065,
+    "y": 432.9919137466307,
     "z": 3000,
-    "height": 240,
-    "width": 164.77611940298507,
+    "height": 240.64690026954176,
+    "width": 202.69541778975741,
     "tabOrder": 3000
   },
   "visual": {
@@ -91,7 +91,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "background": [
         {
@@ -175,6 +174,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
