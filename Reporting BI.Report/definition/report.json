@@ -59,6 +59,22 @@
           "type": "BaseTheme"
         }
       ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "CGFGestion",
+          "path": "CGFGestion.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "cgfLogoPill.png",
+          "path": "cgfLogoPill.png",
+          "type": "Image"
+        }
+      ]
     }
   ],
   "settings": {

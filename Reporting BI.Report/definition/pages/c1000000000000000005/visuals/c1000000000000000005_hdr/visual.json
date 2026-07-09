@@ -21,7 +21,7 @@
                   {
                     "value": "Cotations obligataires — BRVM",
                     "textStyle": {
-                      "fontSize": "24px",
+                      "fontSize": "20px",
                       "color": "#FFFFFF",
                       "fontFamily": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
                       "fontWeight": "bold"

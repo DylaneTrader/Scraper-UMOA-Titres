@@ -76,22 +76,6 @@ table Mesures
 		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: a6000000-0000-0000-0000-000000000021
 
-	/// Taux après lissage à la date sélectionnée dans le slicer ; à défaut de
-	/// sélection, retombe sur la dernière courbe disponible. Permet à la courbe
-	/// de rester lisible quelle que soit la date choisie (contrairement à
-	/// [Taux dernière courbe] qui se vide sur une date ancienne).
-	measure 'Taux courbe (date sélectionnée)' =
-			VAR d =
-			    SELECTEDVALUE ( 'Courbes de taux'[Date], CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Date] ) ) )
-			RETURN
-			    CALCULATE (
-			        AVERAGE ( 'Courbes de taux'[Taux après lissage] ),
-			        'Courbes de taux'[Date] = d,
-			        REMOVEFILTERS ( 'Courbes de taux'[Date] )
-			    )
-		formatString: 0.00%;-0.00%;0.00%
-		lineageTag: a6000000-0000-0000-0000-000000000035
-
 	/// YTM moyen pondéré par le volume nominal échangé (rendement actuariel).
 	measure 'YTM moyen pondéré' = DIVIDE(SUMX('Marché secondaire', 'Marché secondaire'[Volume nominal échangé] * 'Marché secondaire'[YTM]), SUM('Marché secondaire'[Volume nominal échangé]))
 		formatString: 0.00%;-0.00%;0.00%
@@ -122,6 +106,22 @@ table Mesures
 	measure 'Spread moyen vs UEMOA (pb)' = AVERAGE('Courbes de taux'[Spread vs moyenne (pb)])
 		formatString: #,0.0
 		lineageTag: a6000000-0000-0000-0000-000000000028
+
+	/// Taux après lissage à la date sélectionnée dans le slicer ; à défaut de
+	/// sélection, retombe sur la dernière courbe disponible. Permet à la courbe
+	/// de rester lisible quelle que soit la date choisie (contrairement à
+	/// [Taux dernière courbe] qui se vide sur une date ancienne).
+	measure 'Taux courbe (date sélectionnée)' =
+			VAR d =
+			    SELECTEDVALUE ( 'Courbes de taux'[Date], CALCULATE ( MAX ( 'Courbes de taux'[Date] ), REMOVEFILTERS ( 'Courbes de taux'[Date] ) ) )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Courbes de taux'[Taux après lissage] ),
+			        'Courbes de taux'[Date] = d,
+			        REMOVEFILTERS ( 'Courbes de taux'[Date] )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a6000000-0000-0000-0000-000000000035
 
 	/// Taux au dernier point de courbe de l'année en contexte. Agrégat UEMOA par défaut ; bascule sur le taux du pays si un seul pays est sélectionné.
 	measure 'Taux courbe de réf.' =
