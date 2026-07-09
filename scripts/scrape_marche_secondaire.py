@@ -14,7 +14,7 @@ import io
 
 import pandas as pd
 
-from utils import DATA, log, session_http, sortie_erreur
+from utils import DATA, alerte_fraicheur, log, session_http, sortie_erreur
 
 URL_EXPORT = (
     "https://docs.google.com/spreadsheets/d/"
@@ -57,6 +57,9 @@ def main() -> None:
     log(f"OK marché secondaire : {len(df)} transactions "
         f"({df['Date de Transaction'].min():%d/%m/%Y} -> "
         f"{df['Date de Transaction'].max():%d/%m/%Y})")
+    # Saisie manuelle décalée côté UMOA-Titres : on tolère 10 j de latence.
+    alerte_fraicheur("Marché secondaire", df["Date de Transaction"].max(),
+                     seuil_jours=10)
 
 
 if __name__ == "__main__":

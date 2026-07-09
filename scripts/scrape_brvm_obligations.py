@@ -18,7 +18,7 @@ import re
 import pandas as pd
 from bs4 import BeautifulSoup
 
-from utils import DATA, log, session_http, sortie_erreur
+from utils import DATA, alerte_fraicheur, log, session_http, sortie_erreur
 
 URL = "https://www.brvm.org/fr/cours-obligations/0"
 DOSSIER = DATA / "brvm" / "obligations"
@@ -95,6 +95,8 @@ def main() -> None:
             activite.to_excel(writer, sheet_name="Activite_marche", index=False)
 
     log(f"OK BRVM : {len(df)} obligations cotées au {date_cotation}")
+    # Cotation quotidienne : tolère week-ends et jours fériés (4 j).
+    alerte_fraicheur("BRVM obligations", date_cotation, seuil_jours=4)
 
 
 if __name__ == "__main__":

@@ -24,8 +24,9 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import pandas as pd
 
-from utils import (DATA, detecter_pays, log, maturite_en_annees, sans_accents,
-                   session_http, sortie_erreur)
+from utils import (DATA, alerte_fraicheur, detecter_pays, log,
+                   maturite_en_annees, sans_accents, session_http,
+                   sortie_erreur)
 
 URL_PAGE = "https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/"
 DOSSIER = DATA / "umoa_titres" / "courbes_taux"
@@ -249,6 +250,8 @@ def main() -> None:
     generer_graphiques(historique)
     log(f"OK courbes de taux : {len(historique)} points, "
         f"{historique['Date'].nunique()} dates, dernière au {derniere_date:%d/%m/%Y}")
+    # Fichier hebdomadaire publié le vendredi : on tolère 10 j.
+    alerte_fraicheur("Courbes de taux", derniere_date, seuil_jours=10)
 
 
 if __name__ == "__main__":

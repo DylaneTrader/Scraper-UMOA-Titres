@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Fonctions et constantes partagées par tous les scrapers."""
+import datetime as dt
 import re
 import sys
 import unicodedata
@@ -94,3 +95,64 @@ def log(message: str) -> None:
 def sortie_erreur(nom_script: str, exc: Exception) -> None:
     log(f"[ERREUR] {nom_script}: {exc!r}")
     sys.exit(1)
+
+
+def _en_date(valeur) -> "dt.date | None":
+    """Normalise str / date / datetime / pandas.Timestamp en datetime.date."""
+    if valeur is None:
+        return None
+    # NaT / NaN : seule valeur différente d'elle-même.
+    try:
+        if valeur != valeur:
+            return None
+    except (TypeError, ValueError):
+        pass
+    # datetime.datetime et pandas.Timestamp (sous-classe de datetime) -> .date().
+    # Ce test précède datetime.date car datetime hérite de date.
+    if isinstance(valeur, dt.datetime):
+        return valeur.date()
+    if isinstance(valeur, dt.date):
+        return valeur
+    # Objet exposant .date() sans hériter de datetime (selon versions de pandas).
+    methode = getattr(valeur, "date", None)
+    if callable(methode):
+        try:
+            resultat = methode()
+            if isinstance(resultat, dt.date):
+                return resultat
+        except Exception:
+            pass
+    texte = str(valeur).strip()[:10]
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return dt.datetime.strptime(texte, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def alerte_fraicheur(source: str, date_donnee, seuil_jours: int,
+                     aujourdhui: "dt.date | None" = None) -> bool:
+    """Compare la date de la donnée la plus récente à aujourd'hui.
+
+    Émet un avertissement — visible dans GitHub Actions via l'annotation
+    ``::warning::`` — lorsque l'écart dépasse ``seuil_jours``, signe que la
+    *source amont* n'a probablement pas été rafraîchie. Ne fait jamais échouer
+    le run (c'est une alerte, pas une erreur). Retourne True si la donnée est
+    fraîche, False sinon.
+    """
+    date_donnee = _en_date(date_donnee)
+    if date_donnee is None:
+        log(f"::warning::[fraîcheur] {source} : aucune date exploitable "
+            f"pour évaluer la fraîcheur des données.")
+        return False
+    aujourdhui = aujourdhui or dt.date.today()
+    age = (aujourdhui - date_donnee).days
+    if age > seuil_jours:
+        log(f"::warning::[fraîcheur] {source} : donnée la plus récente au "
+            f"{date_donnee:%d/%m/%Y} ({age} j, seuil {seuil_jours} j). "
+            f"La source amont n'a vraisemblablement pas encore été actualisée.")
+        return False
+    log(f"[fraîcheur] {source} : à jour "
+        f"({date_donnee:%d/%m/%Y}, {age} j <= {seuil_jours} j).")
+    return True
