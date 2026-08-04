@@ -5,6 +5,15 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:47800-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20260806T000000
+DTEND;TZID=Africa/Dakar:20260806T000000
+DTSTAMP;TZID=Africa/Dakar:20260804T174716
+SUMMARY:Emission simultanée de Bons du Trésor du Sénégal du 06.08.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-du-t
+ resor-du-senegal-du-06-08-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:47641-emission@www.umoatitres.org
 DTSTART;VALUE=DATE:20260731
 DTEND;VALUE=DATE:20260731
