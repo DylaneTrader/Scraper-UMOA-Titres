@@ -5,6 +5,16 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:47826-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20260810T090000
+DTEND;TZID=Africa/Dakar:20260810T103000
+DTSTAMP;TZID=Africa/Dakar:20260811T084637
+SUMMARY:Rachat simultanée d’Obligations du Trésor de la Côte d’Ivoir
+ e du 10.08.2026
+URL:https://www.umoatitres.org/fr/emission/rachat-simultanee-dobligations-d
+ u-tresor-de-la-cote-divoire-du-10-08-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:47800-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20260806T000000
 DTEND;TZID=Africa/Dakar:20260806T000000
@@ -138,10 +148,9 @@ UID:47616-emission@www.umoatitres.org
 DTSTART;VALUE=DATE:20260813
 DTEND;VALUE=DATE:20260813
 DTSTAMP;TZID=Africa/Dakar:20260714T141913
-SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Niger
- du 13.08.2026
+SUMMARY:Emission de Bons du Trésor du Bénin du 13.08.2026
 URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
- obligations-du-tresor-du-niger-du-13-08-2026/
+ obligations-du-tresor-du-benin-du-13-08-2026/
 END:VEVENT
 BEGIN:VEVENT
 UID:47613-emission@www.umoatitres.org
