@@ -72,6 +72,19 @@ def preparer_marche_secondaire() -> pd.DataFrame:
         df[col] = nombre(df[col])
     df["Date de transaction"] = pd.to_datetime(df["Date de transaction"], errors="coerce")
     df["Date d'échéance"] = pd.to_datetime(df["Date d'échéance"], errors="coerce")
+
+    # Le fichier amont encode certaines échéances sur deux chiffres d'année :
+    # elles ressortent un siècle trop tôt (1930-03-06 pour 2030-03-06, alors que
+    # la colonne « Durée résiduelle » de la source indique bien 9 ans). Sans
+    # correction, ces lignes donnent des maturités résiduelles de -90 ans qui
+    # faussent duration, convexité et toutes les moyennes pondérées.
+    decalees = df["Date d'échéance"].notna() & (
+        df["Date d'échéance"] < df["Date de transaction"])
+    if decalees.any():
+        df.loc[decalees, "Date d'échéance"] += pd.DateOffset(years=100)
+        log(f"[marché secondaire] {int(decalees.sum())} échéances antérieures à "
+            f"la transaction corrigées de +100 ans (année sur 2 chiffres).")
+
     df["Année"] = df["Date de transaction"].dt.year
     df["Volume global (Mds FCFA)"] = df["Volume global échangé"] / 1e9
     df = df.dropna(subset=["Date de transaction"]).reset_index(drop=True)

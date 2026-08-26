@@ -75,8 +75,12 @@ Scraper UMOA Titres/
 │   ├── scrape_courbes_taux.py        # 3) Courbes de taux (+ graphiques)
 │   ├── scrape_brvm_obligations.py    # 4) Cotations obligataires BRVM
 │   ├── scrape_emissions_primaire.py  # 5) Résultats des adjudications (marché primaire)
-│   ├── preparer_donnees_bi.py        # 6) CSV « prêts pour la BI » → data/_bi/
-│   ├── run_all.py                    # Orchestrateur (lance 1→6)
+│   ├── nettoyer_historique_brvm.py   # 6) Archive BRVM 2018-2025 (import manuel)
+│   ├── preparer_donnees_bi.py        # 7) CSV « prêts pour la BI » → data/_bi/
+│   ├── resume_technique_marches.py   # 8) Synthèse xlsx des deux marchés
+│   ├── construire_benchmark.py       # 9) Indice obligataire base 100 (31/12/2019)
+│   ├── test_benchmark.py             # Contrôles (hors pipeline)
+│   ├── run_all.py                    # Orchestrateur (lance 1→9)
 │   └── generer_pages_rapport.py      # Génère les pages/visuels PBIR du rapport
 ├── data/
 │   ├── _bi/                          # CSV épurés lus par Power BI
@@ -261,9 +265,144 @@ règle le problème en agrégeant par opération (clé `Opération` + date) :
 
 ---
 
+## 5 bis. Livrables analytiques (synthèse et benchmark)
+
+Deux scripts d'agrégation tournent après `preparer_donnees_bi.py` et produisent
+des classeurs Excel autonomes, régénérés à chaque exécution du pipeline.
+
+### 5 bis.1 Résumé technique des marchés — [`resume_technique_marches.py`](scripts/resume_technique_marches.py)
+
+Sortie : `data/synthese/resume_technique_marches.xlsx` (9 feuilles).
+
+| Feuille | Contenu |
+|---|---|
+| Synthèse | Indicateurs clés des deux marchés sur 12 mois glissants |
+| Primaire — annuel | Opérations, montants, couverture, taux de sortie, maturité moyenne |
+| Primaire — pays | Ventilation par émetteur souverain sur 12 mois |
+| Primaire — courbe adjudication | Taux moyen pondéré par classe de maturité (entrée du benchmark) |
+| Secondaire — annuel | Volumes, transactions, rendement et duration moyens |
+| Secondaire — émetteur | Ventilation par émetteur sur 12 mois |
+| Courbes de taux | Dernière courbe publiée par pays + pente 2-10 ans |
+| Coté BRVM | Statistiques de la dernière cotation par catégorie d'émetteur |
+| Qualité des données | Profondeur d'historique et fraîcheur de chaque source |
+
+Toutes les moyennes de taux, maturités et durations sont **pondérées par les
+montants** (retenus au primaire, échangés au secondaire) : une moyenne simple
+donnerait le même poids à une adjudication de 5 Mds et à une de 200 Mds.
+
+### 5 bis.2 Benchmark obligataire — [`construire_benchmark.py`](scripts/construire_benchmark.py)
+
+Sortie : `data/benchmark/benchmark_obligataire.xlsx` (+ CSV), série **mensuelle**
+base 100 au 31/12/2019 — l'indice vaut donc 100 à l'ouverture de 2020, et le
+§ II.1 du mode opératoire ancre lui-même ses rendements au 31 décembre N-1. Le
+pas est mensuel parce que c'est celui des bulletins de cours BRVM disponibles et
+celui du rééquilibrage de l'indice non coté ; le détail quotidien de l'indice non
+coté reste publié dans une feuille à part.
+
+Implémente le § II.2 du *Mode opératoire de construction des indices*
+(S. KABORE, 10/05/2024) :
+
+- **Sous-indice non coté (70 %)** — univers des titres publics UMOA découpé en
+  29 classes de maturité résiduelle. Chaque classe reçoit le rendement moyen
+  pondéré des adjudications du marché primaire sur une **année glissante**,
+  figé au 1er jour ouvré du mois. Indice équipondéré (1/29), rendement
+  d'intérêt uniquement.
+- **Sous-indice coté (30 %)** — obligations cotées à la BRVM, indice
+  équipondéré, rendement total :
+
+  ```
+  r = [ΔCours + capital remboursé + intérêt] / (cours + coupon couru) de la veille
+  ```
+
+  L'intérêt est l'incrément de coupon couru ; la période où le coupon est
+  détaché, cet incrément devient négatif et cède la place à l'accrual analytique
+  (nominal × taux × jours / 365), qui est la vraie rémunération de la période —
+  le détachement lui-même est neutre en rendement total.
+- **Composite** — 30 % coté / 70 % non coté.
+
+#### Les deux sources du sous-indice coté
+
+**La BRVM ne publie pas d'historique de cours obligataires** : le site n'expose
+que le tableau du jour (ni filtre de date, ni export, ni vue AJAX sur
+`/fr/cours-obligations/0`). Le sous-indice coté s'appuie donc sur deux sources
+chaînées :
+
+| Période | Source | Pas |
+|---|---|---|
+| 2018-01 → 2025-12 | Import manuel des bulletins BRVM (`docs/archives_manuelles/cours_obligations_BRVM_2018_2025.xlsx`), nettoyé par [`nettoyer_historique_brvm.py`](scripts/nettoyer_historique_brvm.py) | Mensuel (fin de mois) |
+| 2026-07 → | Archives quotidiennes constituées par ce dépôt | Quotidien |
+
+Il en résulte **9 mois sans bulletin** sur la période publiée : quelques mois de
+2021 absents de l'import manuel, et janvier à juin 2026 (l'import s'arrête fin
+2025, le dépôt n'archivait pas encore). Sur ces mois, le composite se replie sur
+le seul indice non coté plutôt que d'interrompre la série ; la colonne
+« Couverture » les signale. Les 71 autres mois disposent des deux sous-indices.
+
+#### Nettoyage de l'archive manuelle
+
+Le fichier importé est exploitable mais brut, et
+[`nettoyer_historique_brvm.py`](scripts/nettoyer_historique_brvm.py) traite cinq
+difficultés :
+
+1. **Chaque date y figure deux fois.** Un premier bloc porte les neuf colonnes
+   du bulletin ; un second ne remplit que le symbole, le titre et un nombre logé
+   dans la dernière colonne — le même cours de référence, réécrit sans le reste.
+   Le second bloc est écarté (redondant à 95 % au centime près). Les lignes
+   alignées se reconnaissent à leur code d'amortissement (`ACD`, `AC`, `IF`) en
+   dernière colonne, là où le bloc redondant y loge un nombre.
+2. Les dates de coupon sont au format français abrégé (`27-nov.-18`), illisible
+   pour `pandas` hors locale FR.
+3. `NC` (non coté) sert de valeur manquante : **87 % des lignes** n'ont fait
+   l'objet d'aucune transaction dans la séance. C'est le `cours_reference`, qui
+   reporte le dernier cours traité, qui alimente l'indice.
+4. Le taux facial et les années d'émission / échéance ne figurent que dans le
+   libellé du titre (« TPCI 6.55% 2014-2022 »). Seul un titre à taux variable
+   (« TAUX DE BASE + SPREAD ») reste sans taux.
+5. **Le coupon couru est absent du bulletin.** Il est reconstitué —
+   nominal × taux facial × jours écoulés depuis le dernier coupon / 365 — avec
+   une périodicité déduite de la suite des dates de coupon de chaque titre
+   (annuelle, semestrielle ou trimestrielle). La date de coupon publiée étant
+   parfois périmée, elle est ramenée dans la période en cours.
+
+#### Contrôles
+
+[`scripts/test_benchmark.py`](scripts/test_benchmark.py) exécute 32 vérifications :
+rendements calculés à la main (carry pur, amortissement au pair, détachement de
+coupon, entrée de ligne en cours de route), parsing des dates françaises, bornes
+du coupon couru, cohérence de chaînage de chaque indice, recomposition exacte du
+30/70, absence de date future, et égalité entre la performance annuelle de
+l'indice non coté et le taux moyen de ses classes.
+
+#### Autres écarts au mode opératoire (feuille « Méthodologie »)
+
+| Écart | Raison |
+|---|---|
+| Classes de maturité vides interpolées linéairement | Seules ~14 des 29 classes sont alimentées sur une année glissante (les émissions se concentrent sur les ténors standards : 3 mois, 6 mois, 1 an, 3 ans, 5 ans, 7 ans). La note ne dit pas quoi en faire. |
+| Composite pondérant les **rendements** et non les niveaux | Traduction exacte du rééquilibrage périodique du § I.3 ; reste défini quand les deux sous-indices n'ont pas la même date de base. |
+| Coupon couru accru en **jours calendaires** (base 365) | La note définit le rendement d'intérêt comme un incrément de coupon couru. Sur une année complète, la performance de l'indice égale ainsi le taux moyen des classes. |
+| **Capital remboursé** intégré au rendement du coté | Sans lui, la baisse de nominal d'un titre amortissable (ACD, AC) serait comptée comme une perte de cours alors qu'il s'agit d'un remboursement au pair. |
+| Maturité des adjudications **recalculée** (échéance − date de valeur) | La colonne « Maturité (mois) » de la source contient des saisies erronées (364 « mois » pour 364 jours, valeurs négatives). |
+| Lignes BRVM échues exclues | La BRVM laisse au tableau des obligations remboursées, cours et coupon couru figés. Le § II.2 prévoit leur sortie au rééquilibrage. |
+| Variations de plus de 10 % sur une période écartées | Pour des titres cotant au pair, une telle variation traduit un événement de capital non capté (amortissement absent des archives quotidiennes, qui ne publient pas le nominal) plutôt qu'un mouvement de marché. L'indice étant équipondéré, l'exclusion est sans biais. |
+
+> **Correction amont au passage** : le fichier source du marché secondaire encode
+> certaines échéances sur deux chiffres d'année, qui ressortaient un siècle trop
+> tôt (1930 pour 2030). Ces 74 lignes donnaient des maturités résiduelles de
+> −90 ans et faussaient duration, convexité et moyennes pondérées. Elles sont
+> désormais corrigées dans `preparer_donnees_bi.py`.
+
+Les indices de référence **par fonds** (§ I.3 de la note, 21 FCP) ne sont pas
+calculés ici : ils combinent l'indice obligataire avec l'indice action BRVM
+Composite, que ce dépôt ne collecte pas encore.
+
+---
+
 ## 6. Étape 4 — Orchestrer
 
-[`scripts/run_all.py`](scripts/run_all.py) lance les 6 scripts dans l'ordre. Un
+[`scripts/run_all.py`](scripts/run_all.py) lance les 9 scripts dans l'ordre — les
+5 scrapers, le nettoyage de l'archive BRVM, puis la préparation BI, le résumé
+technique et le benchmark, qui consomment `data/_bi/` et doivent donc passer
+après elle. Un
 échec sur une source **n'empêche pas** les autres de tourner ; le code de sortie
 global est non nul si au moins une source a échoué (pour que GitHub Actions le
 signale).

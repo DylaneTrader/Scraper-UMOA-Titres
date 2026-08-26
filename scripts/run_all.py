@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Exécute les 5 scrapers l'un après l'autre.
+Exécute les 5 scrapers l'un après l'autre, puis les 3 étapes d'agrégation
+(préparation BI, résumé technique des marchés, benchmark obligataire).
 Un échec sur une source n'empêche pas les autres de tourner ;
-le code de sortie est non nul si au moins une source a échoué.
+le code de sortie est non nul si au moins une étape a échoué.
 """
 import subprocess
 import sys
@@ -14,7 +15,10 @@ SCRIPTS = [
     "scrape_emissions_primaire.py",
     "scrape_courbes_taux.py",
     "scrape_brvm_obligations.py",
-    "preparer_donnees_bi.py",  # consolide les CSV « prêts pour la BI » (data/_bi/)
+    "nettoyer_historique_brvm.py",  # archive BRVM 2018-2025 nettoyée (import manuel)
+    "preparer_donnees_bi.py",       # consolide les CSV « prêts pour la BI » (data/_bi/)
+    "resume_technique_marches.py",  # synthèse xlsx des deux marchés (data/synthese/)
+    "construire_benchmark.py",      # indice obligataire base 100 (data/benchmark/)
 ]
 
 

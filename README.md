@@ -25,6 +25,10 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 │   ├── scrape_emissions_primaire.py
 │   ├── scrape_courbes_taux.py
 │   ├── scrape_brvm_obligations.py
+│   ├── nettoyer_historique_brvm.py  # Archive BRVM 2018-2025 (import manuel)
+│   ├── resume_technique_marches.py  # Synthèse xlsx des deux marchés
+│   ├── construire_benchmark.py      # Indice obligataire base 100 (31/12/2019)
+│   ├── test_benchmark.py            # Contrôles du benchmark et de l'archive
 │   └── utils.py                     # Fonctions partagées
 ├── data/
 │   ├── umoa_titres/
@@ -38,10 +42,15 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 │   │           ├── dernieres_courbes/   # 1 image par pays (dernière courbe)
 │   │           ├── comparaison/         # Tous les pays sur un même graphique
 │   │           └── evolution/           # Évolution des taux 1/5/10 ans par pays
-│   └── brvm/
-│       └── obligations/
-│           ├── obligations_brvm_latest.xlsx|csv   # Dernière cotation
-│           └── archives/                          # 1 fichier par jour de cotation
+│   ├── brvm/
+│   │   └── obligations/
+│   │       ├── obligations_brvm_latest.xlsx|csv   # Dernière cotation
+│   │       ├── archives/                          # 1 fichier par jour de cotation
+│   │       └── historique/                        # Bulletins mensuels 2018-2025 nettoyés
+│   ├── synthese/
+│   │   └── resume_technique_marches.xlsx          # Synthèse des deux marchés (9 feuilles)
+│   └── benchmark/
+│       └── benchmark_obligataire.xlsx|csv         # Indice base 100 au 01/01/2020
 └── docs/
     ├── documents_officiels/         # Réglementation et guides (PDF)
     ├── listes_acteurs/              # SVT, SGI, établissements de crédit (xlsx)
@@ -105,6 +114,42 @@ pip install -r requirements.txt
 python scripts/run_all.py          # tout actualiser
 python scripts/scrape_courbes_taux.py   # ou une source en particulier
 ```
+
+## Livrables analytiques
+
+Deux fichiers Excel sont régénérés à chaque exécution du pipeline (donc à chaque
+actualisation automatique) :
+
+- **`data/synthese/resume_technique_marches.xlsx`** — résumé technique des deux
+  marchés en 9 feuilles : indicateurs clés, séries annuelles du primaire et du
+  secondaire, ventilations par pays et par émetteur sur 12 mois glissants,
+  courbe d'adjudication par classe de maturité, dernières courbes de taux,
+  cotations BRVM et contrôle de fraîcheur des sources.
+- **`data/benchmark/benchmark_obligataire.xlsx`** — indice obligataire mensuel
+  base 100 au 31/12/2019 (l'indice vaut donc 100 à l'ouverture de 2020),
+  construit selon le *Mode opératoire de construction des indices*
+  (S. KABORE, 10/05/2024) : sous-indice non coté (70 %, titres publics UMOA,
+  29 classes de maturité, rééquilibrage mensuel) et sous-indice coté (30 %,
+  obligations BRVM, rendement total avec capital remboursé et coupon couru).
+
+| Année | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---|---|---|---|---|---|
+| Indice coté | +7,22 % | +8,00 % | +5,97 % | +4,28 % | +6,21 % | +6,81 % |
+| Indice non coté | +6,20 % | +5,58 % | +4,70 % | +6,01 % | +7,80 % | +7,85 % |
+| **Obligataire 30/70** | **+6,51 %** | **+6,75 %** | **+5,08 %** | **+5,49 %** | **+7,32 %** | **+7,54 %** |
+
+> **Couverture** : 71 des 80 mois publiés disposent des deux sous-indices. Neuf
+> mois sont sans bulletin de cours BRVM (quelques mois de 2021, et janvier à
+> juin 2026) ; le composite s'y replie sur le seul indice non coté plutôt que
+> d'interrompre la série, et la colonne « Couverture » les signale. La feuille
+> « Méthodologie » détaille les écarts au mode opératoire.
+
+Le sous-indice coté s'appuie sur deux sources : l'archive manuelle des bulletins
+BRVM 2018-2025 (`docs/archives_manuelles/`, nettoyée par
+[`scripts/nettoyer_historique_brvm.py`](scripts/nettoyer_historique_brvm.py) vers
+`data/brvm/obligations/historique/`) puis les archives quotidiennes constituées
+par ce dépôt. [`scripts/test_benchmark.py`](scripts/test_benchmark.py) contrôle
+les calculs (32 vérifications, dont des rendements calculés à la main).
 
 ## Notes
 
