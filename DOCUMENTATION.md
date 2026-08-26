@@ -79,7 +79,8 @@ Scraper UMOA Titres/
 │   ├── preparer_donnees_bi.py        # 7) CSV « prêts pour la BI » → data/_bi/
 │   ├── resume_technique_marches.py   # 8) Synthèse xlsx des deux marchés
 │   ├── construire_benchmark.py       # 9) Indice obligataire base 100 (31/12/2019)
-│   ├── test_benchmark.py             # Contrôles (hors pipeline)
+│   ├── test_benchmark.py             # Contrôles du benchmark (hors pipeline)
+│   ├── test_simulateur.py            # Contrôles du moteur obligataire de l'app
 │   ├── run_all.py                    # Orchestrateur (lance 1→9)
 │   └── generer_pages_rapport.py      # Génère les pages/visuels PBIR du rapport
 ├── data/
@@ -372,6 +373,15 @@ coupon, entrée de ligne en cours de route), parsing des dates françaises, born
 du coupon couru, cohérence de chaînage de chaque indice, recomposition exacte du
 30/70, absence de date future, et égalité entre la performance annuelle de
 l'indice non coté et le taux moyen de ses classes.
+
+[`scripts/test_simulateur.py`](scripts/test_simulateur.py) exécute 42
+vérifications du moteur obligataire de l'app (`app/lib/simulateur.py`) : prix au
+pair quand coupon et rendement coïncident, aller-retour prix ↔ rendement,
+échéanciers des trois régimes d'amortissement et de leur différé, coupon couru
+Exact/365, prédiction de prix par la duration modifiée, additivité de la
+décomposition d'un gain d'horizon, nullité du rendement total au choc
+d'indifférence, et égalité des branches « conserver » et « vendre » au taux de
+replacement d'indifférence.
 
 #### Autres écarts au mode opératoire (feuille « Méthodologie »)
 
