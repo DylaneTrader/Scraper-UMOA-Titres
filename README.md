@@ -9,6 +9,7 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 |---|---|---|---|
 | UMOA-Titres | [Données du marché secondaire](https://www.umoatitres.org/fr/donnees-du-marche-secondaire/) | Transactions du marché secondaire des titres publics depuis 2014 | Hebdomadaire |
 | UMOA-Titres | [Calendrier des émissions](https://www.umoatitres.org/fr/calendrier-des-emissions-2/) | Émissions passées et à venir (BAT, OAT, émissions simultanées) | Continue |
+| UMOA-Titres | [Avis, données et résultats](https://www.umoatitres.org/fr/notices-data-results/) | Résultats détaillés des adjudications du marché primaire depuis 2014 (montants soumis/retenus, taux, ISIN) | Après chaque adjudication |
 | UMOA-Titres | [Courbe des taux](https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/) | Courbes des taux zéro coupon et lissés par pays émetteur, depuis 2018 | Hebdomadaire (vendredi) |
 | BRVM | [Cours des obligations](https://www.brvm.org/fr/cours-obligations/0) | Journée de cotation des obligations (cours différés de 15 min) | Quotidienne (jours ouvrés) |
 
@@ -18,9 +19,10 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 ├── .github/workflows/
 │   └── actualisation-donnees.yml    # Actualisation automatique (GitHub Actions)
 ├── scripts/
-│   ├── run_all.py                   # Lance les 4 scrapers
+│   ├── run_all.py                   # Lance les 5 scrapers
 │   ├── scrape_marche_secondaire.py
 │   ├── scrape_calendrier_emissions.py
+│   ├── scrape_emissions_primaire.py
 │   ├── scrape_courbes_taux.py
 │   ├── scrape_brvm_obligations.py
 │   └── utils.py                     # Fonctions partagées
@@ -28,6 +30,7 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 │   ├── umoa_titres/
 │   │   ├── marche_secondaire/       # Transactions (xlsx + csv)
 │   │   ├── calendrier_emissions/    # Calendrier (xlsx + csv + ics)
+│   │   ├── emissions_primaire/      # Adjudications passées, à venir, planifiées (xlsx + 3 csv)
 │   │   └── courbes_taux/
 │   │       ├── historique/          # Historique consolidé toutes dates (xlsx + csv)
 │   │       ├── fichiers_bruts/      # Dernier fichier hebdomadaire publié tel quel
@@ -110,3 +113,9 @@ python scripts/scrape_courbes_taux.py   # ou une source en particulier
   exposé par UMOA-Titres (export xlsx direct).
 - Le calendrier des émissions est extrait du flux JSON du plugin calendrier
   du site UMOA-Titres ; le flux iCal complet est archivé en parallèle.
+- Marché primaire : la page « Avis, données et résultats » rend ses trois
+  tableaux côté serveur (~4,5 Mo de HTML), sans appel AJAX. Le montant annoncé
+  est **celui de l'opération entière**, répété sur chaque titre d'une émission
+  simultanée : ne jamais le sommer ligne à ligne. `data/_bi/emissions_primaire.csv`
+  fournit pour cela les agrégats `… opération (Mds FCFA)` et l'indicateur
+  `Premier titre de l'opération`.

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Exécute les 4 scrapers l'un après l'autre.
+Exécute les 5 scrapers l'un après l'autre.
 Un échec sur une source n'empêche pas les autres de tourner ;
 le code de sortie est non nul si au moins une source a échoué.
 """
@@ -11,6 +11,7 @@ from pathlib import Path
 SCRIPTS = [
     "scrape_marche_secondaire.py",
     "scrape_calendrier_emissions.py",
+    "scrape_emissions_primaire.py",
     "scrape_courbes_taux.py",
     "scrape_brvm_obligations.py",
     "preparer_donnees_bi.py",  # consolide les CSV « prêts pour la BI » (data/_bi/)

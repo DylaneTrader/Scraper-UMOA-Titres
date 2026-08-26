@@ -24,6 +24,9 @@ SRC = {
     "calendrier": DATA / "umoa_titres" / "calendrier_emissions" / "calendrier_emissions.csv",
     "courbes": DATA / "umoa_titres" / "courbes_taux" / "historique" / "courbes_taux_historique.csv",
     "brvm": DATA / "brvm" / "obligations" / "obligations_brvm_latest.csv",
+    "emissions_passees": DATA / "umoa_titres" / "emissions_primaire" / "emissions_primaire.csv",
+    "emissions_avenir": DATA / "umoa_titres" / "emissions_primaire" / "emissions_a_venir.csv",
+    "emissions_planifiees": DATA / "umoa_titres" / "emissions_primaire" / "emissions_planifiees.csv",
 }
 
 
@@ -174,6 +177,65 @@ def preparer_brvm() -> pd.DataFrame:
     return df
 
 
+def preparer_emissions_primaire() -> pd.DataFrame:
+    """Réunit les trois tableaux du marché primaire en une table unique.
+
+    Le scraper produit déjà des dates ISO et des nombres normalisés ; on n'ajoute
+    ici que les colonnes calculées attendues par les visuels Power BI.
+    """
+    sources = {
+        "Passée": SRC["emissions_passees"],
+        "À venir": SRC["emissions_avenir"],
+        "Planifiée": SRC["emissions_planifiees"],
+    }
+    morceaux = []
+    for categorie, chemin in sources.items():
+        part = pd.read_csv(chemin)
+        part.insert(0, "Catégorie", categorie)
+        morceaux.append(part)
+    df = pd.concat(morceaux, ignore_index=True)
+
+    date = pd.to_datetime(df["Date de l'opération"], errors="coerce")
+    df["Année"] = date.dt.year
+    df["Mois"] = date.dt.to_period("M").astype(str).replace("NaT", "")
+    df["Maturité (années)"] = (df["Maturité (mois)"] / 12).round(4)
+
+    montant = df["Montant (millions FCFA)"]
+    soumis = df["Montant soumis (millions FCFA)"]
+    retenu = df["Montant retenu (millions FCFA)"]
+    # Un rachat / échange est saisi en montant négatif dans la source.
+    df["Opération de rachat"] = montant.lt(0).fillna(False)
+    for libelle, serie in (("mis en adjudication", montant),
+                           ("soumis", soumis), ("retenu", retenu)):
+        df[f"Montant {libelle} (Mds FCFA)"] = (serie / 1e3).round(3)
+    # Ratio par titre : montants soumis et retenus sont tous deux par titre.
+    df["Taux de service"] = (retenu.abs() / soumis.abs().replace(0, np.nan)).round(4)
+
+    # ATTENTION : « Montant » est le montant annoncé de l'OPÉRATION, répété à
+    # l'identique sur chaque titre d'une émission simultanée (ES). Le sommer
+    # ligne à ligne le multiplierait par le nombre de titres — d'où les agrégats
+    # au niveau opération ci-dessous et l'indicateur « Premier titre ».
+    cle = ["Opération", "Date de l'opération"]
+    groupe = df.groupby(cle, dropna=False)
+    annonce = groupe["Montant (millions FCFA)"].transform("max")
+    soumis_op = groupe["Montant soumis (millions FCFA)"].transform("sum")
+    retenu_op = groupe["Montant retenu (millions FCFA)"].transform("sum")
+    df["Nombre de titres"] = groupe["Émetteur"].transform("size")
+    df["Premier titre de l'opération"] = ~df.duplicated(subset=cle)
+    df["Montant annoncé opération (Mds FCFA)"] = (annonce / 1e3).round(3)
+    df["Montant soumis opération (Mds FCFA)"] = (soumis_op / 1e3).round(3)
+    df["Montant retenu opération (Mds FCFA)"] = (retenu_op / 1e3).round(3)
+    # Valeurs absolues : garde les ratios lisibles sur les rachats (montants < 0).
+    df["Taux de couverture"] = (soumis_op.abs()
+                                / annonce.abs().replace(0, np.nan)).round(4)
+
+    # Les BAT sortent en rendement, les OAT en taux moyen pondéré : une seule
+    # colonne de « taux de sortie » évite un DAX conditionnel côté rapport.
+    df["Taux de sortie (%)"] = df["Taux moyen pondéré (%)"].fillna(
+        df["Rendement moyen pondéré (%)"])
+    return df
+
+
 def main() -> None:
     BI.mkdir(parents=True, exist_ok=True)
     courbes = preparer_courbes()
@@ -183,6 +245,7 @@ def main() -> None:
         "courbes_taux.csv": courbes,
         "courbes_pente.csv": preparer_courbes_pente(courbes),
         "brvm_obligations.csv": preparer_brvm(),
+        "emissions_primaire.csv": preparer_emissions_primaire(),
     }
     for nom_fichier, df in sorties.items():
         df.to_csv(BI / nom_fichier, index=False, encoding="utf-8")

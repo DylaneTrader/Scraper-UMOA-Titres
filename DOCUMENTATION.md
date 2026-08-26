@@ -74,8 +74,9 @@ Scraper UMOA Titres/
 │   ├── scrape_calendrier_emissions.py# 2) Calendrier des émissions
 │   ├── scrape_courbes_taux.py        # 3) Courbes de taux (+ graphiques)
 │   ├── scrape_brvm_obligations.py    # 4) Cotations obligataires BRVM
-│   ├── preparer_donnees_bi.py        # 5) CSV « prêts pour la BI » → data/_bi/
-│   ├── run_all.py                    # Orchestrateur (lance 1→5)
+│   ├── scrape_emissions_primaire.py  # 5) Résultats des adjudications (marché primaire)
+│   ├── preparer_donnees_bi.py        # 6) CSV « prêts pour la BI » → data/_bi/
+│   ├── run_all.py                    # Orchestrateur (lance 1→6)
 │   └── generer_pages_rapport.py      # Génère les pages/visuels PBIR du rapport
 ├── data/
 │   ├── _bi/                          # CSV épurés lus par Power BI
@@ -183,6 +184,26 @@ sorties sous `data/`.
 - Écrit un fichier `latest` (écrasé à chaque exécution) **et** une **archive
   datée** par jour de cotation, plus l'encart « Activités du marché ».
 
+### 4.5 Émissions du marché primaire — [`scrape_emissions_primaire.py`](scripts/scrape_emissions_primaire.py)
+
+- Source : [Avis, données et résultats](https://www.umoatitres.org/fr/notices-data-results/).
+  La page rend **côté serveur** ses trois tableaux (DataTables ne fait que la
+  pagination côté client) : un seul GET suffit, mais le HTML pèse ~4,5 Mo.
+- Trois tableaux repérés par leur `id` : `emission-hub-passees` (~4 000
+  adjudications depuis 2014), `emission-hub-avenir` (avis publiés) et
+  `emission-hub-planifie` (calendrier prévisionnel).
+- Les colonnes sont repérées par leur **classe CSS** (`tb-isin`, `tb-montant`…)
+  plutôt que par leur position, pour résister à un réordonnancement de la source.
+- Plusieurs colonnes utiles sont en `display:none` mais bien présentes dans le
+  HTML : taux d'intérêt facial, précisions (rachat, échange, OdR, BSR…), état de
+  l'opération et clé de regroupement des émissions simultanées.
+- Le HTML contient un commentaire mal fermé (`--!>`) qui fait dérailler
+  `html.parser` : **lxml est indispensable** (d'où son ajout à `requirements.txt`).
+- Pièges de lecture : `--` signale une valeur absente ; un rachat ou un échange
+  est saisi en **montant négatif** ; une ligne fantôme (sans aucune donnée) est
+  écartée. Surtout, le **montant annoncé est celui de l'opération entière**,
+  répété à l'identique sur chaque titre d'une émission simultanée — cf. § 5.
+
 ---
 
 ## 5. Étape 3 — Préparer les données pour Power BI
@@ -206,14 +227,43 @@ Ce que fait le script :
   `Taux facial` et une `Catégorie` (État / Privé) extraits du nom des obligations.
 - Écrit en **UTF-8 sans BOM** (important pour la lecture via l'API GitHub).
 
-Résultat : 4 fichiers dans `data/_bi/` (marché secondaire, calendrier, courbes,
-BRVM), régénérés à chaque exécution du pipeline.
+Résultat : 6 fichiers dans `data/_bi/` (marché secondaire, calendrier, courbes,
+pente des courbes, BRVM, émissions primaire), régénérés à chaque exécution du
+pipeline.
+
+### 5.1 Le piège du montant annoncé (émissions primaire)
+
+Dans une **émission simultanée** (ES), un même appel d'offres porte plusieurs
+titres. La source répète le *montant annoncé de l'opération* sur chaque ligne,
+alors que les montants *soumis* et *retenus* sont propres à chaque titre :
+
+| Titre | Montant annoncé | Montant soumis | Montant retenu |
+|---|---|---|---|
+| 1 (BAT) | 55 000 | 15 500,00 | 4 500,00 |
+| 2 (OAT) | 55 000 | 53 720,73 | 44 598,63 |
+| 3 (OAT) | 55 000 | 6 257,29 | 4 257,29 |
+
+Sommer le montant annoncé ligne à ligne le **triplerait** ici, et un taux de
+couverture calculé par ligne n'a aucun sens. `preparer_emissions_primaire()`
+règle le problème en agrégeant par opération (clé `Opération` + date) :
+
+- `Montant annoncé / soumis / retenu opération (Mds FCFA)` — valeurs de
+  l'opération entière, recopiées sur chaque titre ;
+- `Taux de couverture` = soumis de l'opération ÷ montant annoncé ;
+- `Taux de service` = retenu ÷ soumis, celui-ci **par titre** (les deux montants
+  sont propres au titre) ;
+- `Premier titre de l'opération` (booléen) et `Nombre de titres` — filtrer sur le
+  premier titre permet de sommer les montants d'opération sans double compte ;
+- `Opération de rachat` (booléen) — les rachats et échanges sont saisis en
+  montant négatif et faussent les moyennes s'ils ne sont pas exclus ;
+- `Taux de sortie (%)` — les BAT sortent en rendement, les OAT en taux moyen
+  pondéré : une colonne unique évite un DAX conditionnel côté rapport.
 
 ---
 
 ## 6. Étape 4 — Orchestrer
 
-[`scripts/run_all.py`](scripts/run_all.py) lance les 5 scripts dans l'ordre. Un
+[`scripts/run_all.py`](scripts/run_all.py) lance les 6 scripts dans l'ordre. Un
 échec sur une source **n'empêche pas** les autres de tourner ; le code de sortie
 global est non nul si au moins une source a échoué (pour que GitHub Actions le
 signale).
