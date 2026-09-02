@@ -5,6 +5,15 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48047-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20260902T000000
+DTEND;TZID=Africa/Dakar:20260902T000000
+DTSTAMP;TZID=Africa/Dakar:20260902T181934
+SUMMARY:Rachat de d’Obligations du Trésor du Mali du 02.09.2026
+URL:https://www.umoatitres.org/fr/emission/rachat-de-dobligations-du-tresor
+ -du-mali-du-02-09-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:47826-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20260810T090000
 DTEND;TZID=Africa/Dakar:20260810T103000
