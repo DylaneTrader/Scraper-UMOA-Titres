@@ -5,6 +5,26 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48232-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20260929T090000
+DTEND;TZID=Africa/Dakar:20260929T103000
+DTSTAMP;TZID=Africa/Dakar:20260929T180141
+SUMMARY:Emission simultanée d’Obligations du Trésor du Niger du 29.09.2
+ 026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-dobligations
+ -du-tresor-du-niger-du-29-09-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48229-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261007T090000
+DTEND;TZID=Africa/Dakar:20261007T103000
+DTSTAMP;TZID=Africa/Dakar:20260929T171810
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
+ na du 07.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-burkina-du-07-10-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:48047-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20260902T000000
 DTEND;TZID=Africa/Dakar:20260902T000000
