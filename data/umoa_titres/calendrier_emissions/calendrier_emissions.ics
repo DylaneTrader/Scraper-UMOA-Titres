@@ -5,6 +5,16 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48251-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261001T090000
+DTEND;TZID=Africa/Dakar:20261001T103000
+DTSTAMP;TZID=Africa/Dakar:20261001T190301
+SUMMARY:Emission simultanée d’Obligations du Trésor du Niger du 01.10.2
+ 026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-dobligations
+ -du-tresor-du-niger-du-01-10-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:48232-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20260929T090000
 DTEND;TZID=Africa/Dakar:20260929T103000
