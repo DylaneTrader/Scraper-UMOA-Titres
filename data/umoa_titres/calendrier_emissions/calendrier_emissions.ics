@@ -5,6 +5,16 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48297-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261012T090000
+DTEND;TZID=Africa/Dakar:20261012T103000
+DTSTAMP;TZID=Africa/Dakar:20261006T091625
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 12.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-12-10-2026-2/
+END:VEVENT
+BEGIN:VEVENT
 UID:48274-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20261014T090000
 DTEND;TZID=Africa/Dakar:20261014T103000
