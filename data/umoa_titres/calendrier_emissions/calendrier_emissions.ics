@@ -5,6 +5,356 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48411-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261229T090000
+DTEND;TZID=Africa/Dakar:20261229T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T151918
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 29.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-29-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48409-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261223T090000
+DTEND;TZID=Africa/Dakar:20261223T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T151657
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Mali 
+ du 23.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-mali-du-23-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48407-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261222T090000
+DTEND;TZID=Africa/Dakar:20261222T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T151459
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 22.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-22-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48405-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261221T090000
+DTEND;TZID=Africa/Dakar:20261221T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T151305
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 21.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-21-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48403-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261218T090000
+DTEND;TZID=Africa/Dakar:20261218T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T150905
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Sén�
+ �gal du 18.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-senegal-du-18-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48401-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261216T090000
+DTEND;TZID=Africa/Dakar:20261216T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T150621
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
+ na du 16.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-burkina-du-16-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48399-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261215T090000
+DTEND;TZID=Africa/Dakar:20261215T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T150423
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 15.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-15-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48397-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261209T090000
+DTEND;TZID=Africa/Dakar:20261209T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T150154
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Mali 
+ du 09.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-mali-du-09-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48395-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261208T090000
+DTEND;TZID=Africa/Dakar:20261208T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T145905
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 08.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-08-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48393-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261204T090000
+DTEND;TZID=Africa/Dakar:20261204T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T145626
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Sén�
+ �gal du 04.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-senegal-du-04-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48391-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261203T090000
+DTEND;TZID=Africa/Dakar:20261203T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T145218
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Niger
+ du 03.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-niger-du-03-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48389-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261202T090000
+DTEND;TZID=Africa/Dakar:20261202T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T144827
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
+ na du 02.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-burkina-du-02-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48387-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261201T090000
+DTEND;TZID=Africa/Dakar:20261201T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T144554
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 01.12.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-01-12-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48385-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261125T090000
+DTEND;TZID=Africa/Dakar:20261125T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T144234
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Mali 
+ du 25.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-mali-du-25-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48383-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261124T090000
+DTEND;TZID=Africa/Dakar:20261124T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T143824
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 24.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-24-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48381-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261120T090000
+DTEND;TZID=Africa/Dakar:20261120T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T143506
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Sén�
+ �gal du 20.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-senegal-du-20-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48379-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261119T090000
+DTEND;TZID=Africa/Dakar:20261119T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T143237
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Niger
+ du 19.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-niger-du-19-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48377-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261118T090000
+DTEND;TZID=Africa/Dakar:20261118T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T142723
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
+ na du 18.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-burkina-du-18-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48375-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261117T090000
+DTEND;TZID=Africa/Dakar:20261117T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T142447
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 17.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-17-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48373-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261116T090000
+DTEND;TZID=Africa/Dakar:20261116T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T142229
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 16.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-16-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48371-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261113T090000
+DTEND;TZID=Africa/Dakar:20261113T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T141934
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Togo 
+ du 13.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-togo-du-13-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48369-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261111T090000
+DTEND;TZID=Africa/Dakar:20261111T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T141416
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Mali 
+ du 11.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-mali-du-11-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48367-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261106T090000
+DTEND;TZID=Africa/Dakar:20261106T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T141100
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Sén�
+ �gal du 06.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-senegal-du-06-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48365-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261105T090000
+DTEND;TZID=Africa/Dakar:20261105T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T140802
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Niger
+ du 05.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-niger-du-05-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48363-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261104T090000
+DTEND;TZID=Africa/Dakar:20261104T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T132205
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Burki
+ na du 04.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-burkina-du-04-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48360-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261103T090000
+DTEND;TZID=Africa/Dakar:20261103T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T130707
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 03.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-03-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48358-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261102T090000
+DTEND;TZID=Africa/Dakar:20261102T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T125904
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 02.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-02-11-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48356-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261030T090000
+DTEND;TZID=Africa/Dakar:20261030T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T125616
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Togo 
+ du 30.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-togo-du-30-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48354-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261028T090000
+DTEND;TZID=Africa/Dakar:20261028T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T125328
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Mali 
+ du 28.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-mali-du-28-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48352-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261027T090000
+DTEND;TZID=Africa/Dakar:20261027T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T124543
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 27.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-27-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48350-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261023T090000
+DTEND;TZID=Africa/Dakar:20261023T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T124003
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Sén�
+ �gal du 23.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-senegal-du-23-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48346-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261022T090000
+DTEND;TZID=Africa/Dakar:20261022T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T123229
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Niger
+ du 22.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-dobligations
+ -du-tresor-du-niger-du-22-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48344-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261020T090000
+DTEND;TZID=Africa/Dakar:20261020T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T122228
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la C�
+ �te d’Ivoire du 20.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-cote-divoire-du-20-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48342-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261019T090000
+DTEND;TZID=Africa/Dakar:20261019T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T121735
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor de la Gu
+ inée-Bissau du 19.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-de-la-guinee-bissau-du-19-10-2026/
+END:VEVENT
+BEGIN:VEVENT
+UID:48340-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261016T090000
+DTEND;TZID=Africa/Dakar:20261016T103000
+DTSTAMP;TZID=Africa/Dakar:20261009T121050
+SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Togo 
+ du 16.10.2026
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
+ obligations-du-tresor-du-togo-du-16-10-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:48312-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20261009T090000
 DTEND;TZID=Africa/Dakar:20261009T103000
