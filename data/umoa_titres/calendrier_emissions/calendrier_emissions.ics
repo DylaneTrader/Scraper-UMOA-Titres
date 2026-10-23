@@ -9666,6 +9666,16 @@ URL:https://www.umoatitres.org/fr/emission/emission-dobligations-assimilabl
  es-du-tresor-du-senegal-du-25-03-2022/
 END:VEVENT
 BEGIN:VEVENT
+UID:28909-emission@www.umoatitres.org
+DTSTART;VALUE=DATE:20220324
+DTEND;VALUE=DATE:20220324
+DTSTAMP;TZID=Africa/Dakar:20220131T175422
+SUMMARY:Émission d’Obligations  Assimilables du Trésor du Niger du 24.0
+ 3.2022
+URL:https://www.umoatitres.org/fr/emission/emission-dobligations-assimilabl
+ es-du-tresor-du-niger-du-24-03-2022/
+END:VEVENT
+BEGIN:VEVENT
 UID:28908-emission@www.umoatitres.org
 DTSTART;VALUE=DATE:20220322
 DTEND;VALUE=DATE:20220322
