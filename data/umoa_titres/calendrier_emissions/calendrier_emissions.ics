@@ -5,6 +5,15 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:48961-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20250722T090000
+DTEND;TZID=Africa/Dakar:20250722T103000
+DTSTAMP;TZID=Africa/Dakar:20261027T160504
+SUMMARY:Émission Simultanée du Trésor du Mali du 22.05.2025
+URL:https://www.umoatitres.org/fr/emission/emission-simultanee-du-tresor-du
+ -mali-du-22-05-2025/
+END:VEVENT
+BEGIN:VEVENT
 UID:48411-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20261229T090000
 DTEND;TZID=Africa/Dakar:20261229T103000
@@ -2527,7 +2536,7 @@ UID:43908-emission@www.umoatitres.org
 DTSTART;VALUE=DATE:20230623
 DTEND;VALUE=DATE:20230623
 DTSTAMP;TZID=Africa/Dakar:20251008T082143
-SUMMARY:Rachat de bons assimilables du Trésor du Sénégal du 23.06.2022
+SUMMARY:Rachat de bons assimilables du Trésor du Sénégal du 23.06.2023
 URL:https://www.umoatitres.org/fr/emission/rachat-de-bons-assimilables-du-t
  resor-du-senegal-du-23-06-2022/
 END:VEVENT
@@ -2753,7 +2762,7 @@ DTSTART;VALUE=DATE:20250318
 DTEND;VALUE=DATE:20250318
 DTSTAMP;TZID=Africa/Dakar:20251006T155622
 SUMMARY:Rachat des bons assimilables du Trésor de la Côte d’Ivoire du 1
- 8/03/2025
+ 8.03.2025
 URL:https://www.umoatitres.org/fr/emission/rachat-des-bons-assimilables-du-
  tresor-de-la-cote-divoire-du-18-03-2025/
 END:VEVENT
@@ -3755,7 +3764,7 @@ UID:41354-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20250425T090000
 DTEND;TZID=Africa/Dakar:20250425T103000
 DTSTAMP;TZID=Africa/Dakar:20250425T185925
-SUMMARY:Rachat et Émission Simultanée du Trésor du Niger du 24.04.2025
+SUMMARY:Rachat et Émission Simultanée du Trésor du Niger du 25.04.2025
 URL:https://www.umoatitres.org/fr/emission/rachat-et-emission-simultanee-du
  -tresor-du-niger-du-25-04-2025/
 END:VEVENT
@@ -3764,7 +3773,7 @@ UID:41337-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20250424T090000
 DTEND;TZID=Africa/Dakar:20250424T103000
 DTSTAMP;TZID=Africa/Dakar:20250425T090142
-SUMMARY:Émission Simultanée du Trésor du Niger du 24.04.2025
+SUMMARY:Rachat et Émission Simultanée du Trésor du Niger du 24.04.2025
 URL:https://www.umoatitres.org/fr/emission/rachat-et-emission-simultanee-du
  -tresor-du-niger-du-24-04-2025/
 END:VEVENT
