@@ -2771,7 +2771,7 @@ UID:43723-emission@www.umoatitres.org
 DTSTART;VALUE=DATE:20241023
 DTEND;VALUE=DATE:20241023
 DTSTAMP;TZID=Africa/Dakar:20251006T100053
-SUMMARY:Rachat de bons assimilables du Trésor de la Côte d’Ivoire du 23
+SUMMARY:Rachat de bons assimilables du Trésor de la Côte d’Ivoire du 22
  .10.2024
 URL:https://www.umoatitres.org/fr/emission/rachat-de-bons-assimilables-du-t
  resor-de-la-cote-divoire-du-23-10-2024/
@@ -2850,15 +2850,6 @@ DTSTAMP;TZID=Africa/Dakar:20251003T124653
 SUMMARY:Rachat du tresor de la Côte d’Ivoire du 16.05.2023
 URL:https://www.umoatitres.org/fr/emission/rachat-du-tresor-de-la-cote-divo
  ire-du-16-05-2023/
-END:VEVENT
-BEGIN:VEVENT
-UID:43652-emission@www.umoatitres.org
-DTSTART;VALUE=DATE:20240802
-DTEND;VALUE=DATE:20240802
-DTSTAMP;TZID=Africa/Dakar:20251003T123844
-SUMMARY:Rachat du Trésor du Burkina du 02.08.2024
-URL:https://www.umoatitres.org/fr/emission/rachat-du-tresor-du-burkina-du-0
- 2-08-2024/
 END:VEVENT
 BEGIN:VEVENT
 UID:43637-emission@www.umoatitres.org
@@ -17341,7 +17332,7 @@ UID:16463-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20200324T000000
 DTEND;TZID=Africa/Dakar:20200324T000000
 DTSTAMP;TZID=Africa/Dakar:20200525T113651
-SUMMARY:Emission Simultanée de la Guinée Bissau du 03/24/2020
+SUMMARY:Emission Simultanée de la Guinée Bissau du 24.03.2020
 URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-la-guinee
  -bissau-du-03-24-2020/
 END:VEVENT
