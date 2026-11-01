@@ -27,7 +27,7 @@ DOSSIER = DATA / "synthese"
 BI = DATA / "_bi"
 FENETRE_MOIS = 12
 
-# Classes de maturité du mode opératoire benchmark (§ II.2), reprises ici pour
+# Classes de maturité du benchmark obligataire, reprises ici pour
 # publier la courbe d'adjudication sous la forme exacte qu'attend l'indice.
 BORNES = [0.0] + [0.25 * k for k in range(1, 29)] + [15.0]
 EQUIVALENTES = [0.25 * k for k in range(1, 29)] + [10.0]

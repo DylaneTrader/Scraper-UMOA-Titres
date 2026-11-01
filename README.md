@@ -116,8 +116,7 @@ actualisation automatique) :
   cotations BRVM et contrôle de fraîcheur des sources.
 - **`data/benchmark/benchmark_obligataire.xlsx`** — indice obligataire mensuel
   base 100 au 31/12/2019 (l'indice vaut donc 100 à l'ouverture de 2020),
-  construit selon le *Mode opératoire de construction des indices*
-  (S. KABORE, 10/05/2024) : sous-indice non coté (70 %, titres publics UMOA,
+  composé d'un sous-indice non coté (70 %, titres publics UMOA,
   29 classes de maturité, rééquilibrage mensuel) et sous-indice coté (30 %,
   obligations BRVM, rendement total avec capital remboursé et coupon couru).
 
@@ -131,7 +130,7 @@ actualisation automatique) :
 > mois sont sans bulletin de cours BRVM (quelques mois de 2021, et janvier à
 > juin 2026) ; le composite s'y replie sur le seul indice non coté plutôt que
 > d'interrompre la série, et la colonne « Couverture » les signale. La feuille
-> « Méthodologie » détaille les écarts au mode opératoire.
+> « Méthodologie » détaille les choix de construction.
 
 Le sous-indice coté s'appuie sur deux sources : l'archive manuelle des bulletins
 BRVM 2018-2025 (`docs/archives_manuelles/`, nettoyée par

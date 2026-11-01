@@ -324,14 +324,13 @@ donnerait le même poids à une adjudication de 5 Mds et à une de 200 Mds.
 ### 5 bis.2 Benchmark obligataire — [`construire_benchmark.py`](scripts/construire_benchmark.py)
 
 Sortie : `data/benchmark/benchmark_obligataire.xlsx` (+ CSV), série **mensuelle**
-base 100 au 31/12/2019 — l'indice vaut donc 100 à l'ouverture de 2020, et le
-§ II.1 du mode opératoire ancre lui-même ses rendements au 31 décembre N-1. Le
+base 100 au 31/12/2019 — l'indice vaut donc 100 à l'ouverture de 2020, et les
+performances annuelles s'ancrent au 31 décembre N-1. Le
 pas est mensuel parce que c'est celui des bulletins de cours BRVM disponibles et
 celui du rééquilibrage de l'indice non coté ; le détail quotidien de l'indice non
 coté reste publié dans une feuille à part.
 
-Implémente le § II.2 du *Mode opératoire de construction des indices*
-(S. KABORE, 10/05/2024) :
+Méthode :
 
 - **Sous-indice non coté (70 %)** — univers des titres publics UMOA découpé en
   29 classes de maturité résiduelle. Chaque classe reçoit le rendement moyen
@@ -423,16 +422,16 @@ actualisation ; le classeur publie le composite 30/70, et
 coté (0 : non coté seul, 1 : coté seul), en pondérant les rendements mensuels. Un mois sans
 bulletin BRVM, un composite mixte se replie sur le non coté ; le coté seul reste à son niveau.
 
-#### Autres écarts au mode opératoire (feuille « Méthodologie »)
+#### Autres choix de construction (feuille « Méthodologie »)
 
 | Écart | Raison |
 |---|---|
-| Classes de maturité vides interpolées linéairement | Seules ~14 des 29 classes sont alimentées sur une année glissante (les émissions se concentrent sur les ténors standards : 3 mois, 6 mois, 1 an, 3 ans, 5 ans, 7 ans). La note ne dit pas quoi en faire. |
-| Composite pondérant les **rendements** et non les niveaux | Traduction exacte du rééquilibrage périodique du § I.3 ; reste défini quand les deux sous-indices n'ont pas la même date de base. |
-| Coupon couru accru en **jours calendaires** (base 365) | La note définit le rendement d'intérêt comme un incrément de coupon couru. Sur une année complète, la performance de l'indice égale ainsi le taux moyen des classes. |
+| Classes de maturité vides interpolées linéairement | Seules ~14 des 29 classes sont alimentées sur une année glissante (les émissions se concentrent sur les ténors standards : 3 mois, 6 mois, 1 an, 3 ans, 5 ans, 7 ans). Aucune règle ne fixe ce cas a priori. |
+| Composite pondérant les **rendements** et non les niveaux | Traduction exacte d'un rééquilibrage périodique ; reste défini quand les deux sous-indices n'ont pas la même date de base. |
+| Coupon couru accru en **jours calendaires** (base 365) | Le rendement d'intérêt se définit comme un incrément de coupon couru. Sur une année complète, la performance de l'indice égale ainsi le taux moyen des classes. |
 | **Capital remboursé** intégré au rendement du coté | Sans lui, la baisse de nominal d'un titre amortissable (ACD, AC) serait comptée comme une perte de cours alors qu'il s'agit d'un remboursement au pair. |
 | Maturité des adjudications **recalculée** (échéance − date de valeur) | La colonne « Maturité (mois) » de la source contient des saisies erronées (364 « mois » pour 364 jours, valeurs négatives). |
-| Lignes BRVM échues exclues | La BRVM laisse au tableau des obligations remboursées, cours et coupon couru figés. Le § II.2 prévoit leur sortie au rééquilibrage. |
+| Lignes BRVM échues exclues | La BRVM laisse au tableau des obligations remboursées, cours et coupon couru figés. Elles sortent de l'indice au rééquilibrage. |
 | Variations de plus de 10 % sur une période écartées | Pour des titres cotant au pair, une telle variation traduit un événement de capital non capté (amortissement absent des archives quotidiennes, qui ne publient pas le nominal) plutôt qu'un mouvement de marché. L'indice étant équipondéré, l'exclusion est sans biais. |
 
 > **Correction amont au passage** : le fichier source du marché secondaire encode
@@ -441,7 +440,7 @@ bulletin BRVM, un composite mixte se replie sur le non coté ; le coté seul res
 > −90 ans et faussaient duration, convexité et moyennes pondérées. Elles sont
 > désormais corrigées dans `preparer_donnees_bi.py`.
 
-Les indices de référence **par fonds** (§ I.3 de la note, 21 FCP) ne sont pas
+Des indices de référence **par fonds** ne sont pas
 calculés ici : ils combinent l'indice obligataire avec l'indice action BRVM
 Composite, que ce dépôt ne collecte pas encore.
 

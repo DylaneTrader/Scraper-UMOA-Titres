@@ -22,10 +22,10 @@ from .chargement import DOSSIER_BENCHMARK, _cache
 CHEMIN_CLASSEUR = DOSSIER_BENCHMARK / "benchmark_obligataire.xlsx"
 VALEUR_BASE = 100.0
 
-INDICES = {
-    "Indice obligataire (30/70)": "#1f6f8b",
-    "Indice coté": "#c98a2e",
-    "Indice non coté": "#2e7d5b",
+INDICES = {  # couleurs du thème Simple Header - Blue
+    "Indice obligataire (30/70)": "#2C4770",
+    "Indice coté": "#c7984b",
+    "Indice non coté": "#3B5E94",
 }
 
 #: Limites documentées dans `Limites_Methodologie_Benchmark_Obligataire.md`.
