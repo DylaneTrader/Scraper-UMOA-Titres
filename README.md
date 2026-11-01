@@ -4,7 +4,7 @@ Dépôt de données du Marché des Titres Publics de la zone UEMOA (UMOA-Titres)
 des cours obligataires de la BRVM : collecte automatisée, traitements (fichiers
 prêts pour la BI, synthèse des marchés, benchmark obligataire, module
 `traitements/`), tests et skills Claude Code. Il ne contient ni application ni
-rapport : l'application Streamlit et le rapport Power BI CGF Gestion qui lisent
+rapport : l'application Streamlit et le rapport Power BI qui lisent
 ces données sont dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
 
 ## Sources
@@ -92,7 +92,7 @@ son bilan par domaine dans `data/sources_conformite.json`.
 
 - `DylaneTrader/Reporting`, dossier `umoa-titres/` : application Streamlit
   (référentiel, courbes, marchés, benchmark, risque de taux, simulateur), qui lit
-  `data/` dans un clone voisin de ce dépôt, et rapport Power BI CGF Gestion, qui
+  `data/` dans un clone voisin de ce dépôt, et rapport Power BI, qui
   lit `data/_bi/` par l'API GitHub. Leur documentation y est.
 
 ## Exécution locale
@@ -153,6 +153,12 @@ les calculs (32 vérifications, dont des rendements calculés à la main).
   simultanée : ne jamais le sommer ligne à ligne. `data/_bi/emissions_primaire.csv`
   fournit pour cela les agrégats `… opération (Mds FCFA)` et l'indicateur
   `Premier titre de l'opération`.
+- Marché secondaire : `data/_bi/marche_secondaire.csv` garde toutes les lignes et
+  marque doublons, rendements non positifs et score de fiabilité (A, B, C) ; les
+  filtres se règlent dans l'application et dans Power BI (DOCUMENTATION.md, 5.3).
+- Benchmark : le non coté est construit sur les adjudications retenues ; la part
+  du coté se choisit à l'usage (`traitements.benchmark.composite`), le classeur
+  publiant le composite 30/70.
 - Adjudications retenues : `data/_bi/emissions_primaire_retenues.csv` ne garde
   que les adjudications classiques passées (rendement moyen pondéré et montant
   retenu renseignés et positifs, colonne « Précisions » vide), agrégats par

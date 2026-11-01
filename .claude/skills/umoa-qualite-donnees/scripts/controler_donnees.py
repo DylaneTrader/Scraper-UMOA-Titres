@@ -45,7 +45,8 @@ SEUILS_FRAICHEUR = {"Marché secondaire": 14, "Courbes de taux": 14, "Cotations 
                     "Marché primaire": 21, "Calendrier": 21}
 
 COLONNES = {
-    "marche_secondaire": ["Date de transaction", "ISIN", "Prix moyen", "Rendement moyen", "Pays"],
+    "marche_secondaire": ["Date de transaction", "ISIN", "Prix moyen", "Rendement moyen", "Pays",
+                          "Doublon", "Rendement nul ou négatif", "Score qualité"],
     "emissions_primaire": ["Catégorie", "Pays", "Date de l'opération", "Montant retenu (Mds FCFA)",
                            "Premier titre de l'opération", "Montant annoncé opération (Mds FCFA)",
                            "Taux marginal (déc.)"],

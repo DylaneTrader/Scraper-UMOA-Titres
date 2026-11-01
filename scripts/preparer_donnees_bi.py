@@ -105,9 +105,40 @@ def preparer_marche_secondaire() -> pd.DataFrame:
     df["Méthode"] = [finance.methode(c, m)
                      for c, m in zip(df["Coupon"], df["Mode amortissement"])]
 
+    # --- Marqueurs de traitement (aucune ligne supprimée : les filtres se règlent à l'usage) ---
+    # Transaction publiée deux fois à l'identique : la seconde occurrence est marquée.
+    df["Doublon"] = df.duplicated(keep="first")
+    # Rendement nul ou négatif : prix hors marché (ou saisie erronée) pour un titre public.
+    df["Rendement nul ou négatif"] = df["Rendement moyen"].le(0).fillna(False)
+
     df["Date de transaction"] = df["Date de transaction"].dt.strftime("%Y-%m-%d")
     df["Date d'échéance"] = df["Date d'échéance"].dt.strftime("%Y-%m-%d")
     return df
+
+
+def ajouter_score_qualite() -> None:
+    """Ajoute à data/_bi/marche_secondaire.csv le score de fiabilité des prix (A cohérent, B à
+    surveiller, C atypique, réglages par défaut de ``traitements.qualite_prix``) et les écarts à la
+    courbe et à l'adjudication, pour les filtrer dans les outils de visualisation. Lancé après
+    l'écriture des autres fichiers BI, que le calcul relit (courbes, primaire)."""
+    import sys
+    sys.path.insert(0, str(DATA.parent))
+    from traitements import qualite_prix, chargement
+
+    brutes = chargement.marche_secondaire()
+    evaluees = qualite_prix.evaluer(brutes)
+    chemin = BI / "marche_secondaire.csv"
+    df = pd.read_csv(chemin, encoding="utf-8")
+    if len(df) != len(evaluees):
+        raise ValueError(f"score qualité : {len(evaluees)} lignes évaluées pour {len(df)} lignes")
+    lettre = evaluees["Score"].astype(str).str[0].where(
+        evaluees["Score"].isin(qualite_prix.ORDRE_SCORES), "N")
+    df["Score qualité"] = lettre.map({"A": "A cohérent", "B": "B à surveiller",
+                                      "C": "C atypique", "N": "Non évaluable"}).to_numpy()
+    df["Écart courbe (pb)"] = evaluees["Écart courbe (pb)"].round(1).to_numpy()
+    df["Écart adjudication (pb)"] = evaluees["Écart adjudication (pb)"].round(1).to_numpy()
+    df.to_csv(chemin, index=False, encoding="utf-8")
+    log(f"OK BI : score qualité du marché secondaire ({df['Score qualité'].value_counts().to_dict()})")
 
 
 def preparer_calendrier() -> pd.DataFrame:
@@ -304,6 +335,7 @@ def main() -> None:
     for nom_fichier, df in sorties.items():
         df.to_csv(BI / nom_fichier, index=False, encoding="utf-8")
         log(f"OK BI : {nom_fichier} ({len(df)} lignes, {len(df.columns)} colonnes)")
+    ajouter_score_qualite()
 
 
 if __name__ == "__main__":

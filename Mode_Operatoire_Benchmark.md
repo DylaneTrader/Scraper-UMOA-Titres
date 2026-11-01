@@ -28,7 +28,7 @@
 
 ## Préambule
 
-La présente note technique s'inscrit dans le cadre de la mise en œuvre de la feuille de route 2024 de CGF GESTION. Plus précisément, il s'agit du livrable sur (i) la revue des stratégies de gestion des FCP existants notamment la mise en place d'un nouveau benchmark obligataire.
+La présente note technique s'inscrit dans le cadre de la mise en œuvre d'une feuille de route 2024. Plus précisément, il s'agit du livrable sur (i) la revue des stratégies de gestion des FCP existants notamment la mise en place d'un nouveau benchmark obligataire.
 
 ## I. Construction des indices de références
 

@@ -284,6 +284,18 @@ fichier complet `emissions_primaire.csv` ne change pas : référentiel, courbes,
 benchmark, synthèse et calendrier continuent de le lire. Lecteur :
 `traitements.chargement.emissions_primaire_retenues()`.
 
+### 5.3 Traitement du marché secondaire
+
+`marche_secondaire.csv` garde toutes les lignes et porte cinq colonnes de traitement :
+`Doublon` (transaction publiée deux fois à l'identique, 10 lignes), `Rendement nul ou négatif`
+(22 lignes), `Score qualité` (A cohérent, B à surveiller, C atypique, Non évaluable : réglages
+par défaut de `traitements/qualite_prix.py`), `Écart courbe (pb)` et `Écart adjudication (pb)`.
+Les filtres se règlent à l'usage : `traitements.secondaire.FiltreSecondaire` (nombre minimal de
+transactions, doublons, rendements non positifs, prix atypiques, volume minimal) dans
+l'application, et les segments de la page Marché secondaire dans Power BI. Défauts : doublons et
+rendements non positifs écartés. Ordres de grandeur : 53 % des lignes n'ont qu'une transaction ;
+exiger au moins 3 transactions retire 82 % des lignes et 60 % du volume.
+
 ## 5 bis. Livrables analytiques (synthèse et benchmark)
 
 Deux scripts d'agrégation tournent après `preparer_donnees_bi.py` et produisent
@@ -400,6 +412,16 @@ Exact/365, prédiction de prix par la duration modifiée, additivité de la
 décomposition d'un gain d'horizon, nullité du rendement total au choc
 d'indifférence, et égalité des branches « conserver » et « vendre » au taux de
 replacement d'indifférence.
+
+#### Source du non coté et pondération libre
+
+Le sous-indice non coté lit les adjudications retenues
+(`data/_bi/emissions_primaire_retenues.csv`, section 5.2) : rendement moyen pondéré et montant
+retenu renseignés et positifs, sans précision. Les deux sous-indices sont construits à chaque
+actualisation ; le classeur publie le composite 30/70, et
+`traitements.benchmark.composite(serie, poids_cote)` le recompose avec n'importe quelle part du
+coté (0 : non coté seul, 1 : coté seul), en pondérant les rendements mensuels. Un mois sans
+bulletin BRVM, un composite mixte se replie sur le non coté ; le coté seul reste à son niveau.
 
 #### Autres écarts au mode opératoire (feuille « Méthodologie »)
 
@@ -543,7 +565,7 @@ Ces obstacles reviendront si vous refaites un projet similaire :
 5. Créer le projet Power BI (PBIP) : activer les préversions, nouveau rapport.
 6. Modèle : `expressions.tmdl` (paramètre + fonction API GitHub), les tables
    (partitions M), la table `Dates`, les `Mesures`, les relations.
-7. Thème : `CGFGestion.json` + enregistrement dans `report.json`
+7. Thème : `Simple-Header---Blue.json` + enregistrement dans `report.json`
    (`resourcePackages` + `customTheme` avec `reportVersionAtImport`).
 8. Pages : `python umoa-titres/powerbi/generer_pages_rapport.py` (dépôt Reporting).
 9. Ouvrir dans Power BI, renseigner le jeton, actualiser, ajuster.
@@ -567,7 +589,7 @@ Ces obstacles reviendront si vous refaites un projet similaire :
 
 ## Rapport Power BI et application
 
-Le rapport Power BI CGF Gestion (modèle, thème, pages, publication, jeton) et l'application Streamlit
+Le rapport Power BI (modèle, thème, pages, publication, jeton) et l'application Streamlit
 sont dans le dépôt `DylaneTrader/Reporting`, dossier `umoa-titres/` ; leur documentation y est
 (`umoa-titres/powerbi/DOCUMENTATION_POWERBI.md`). Ils lisent les fichiers `data/_bi/` et
 `data/benchmark/` produits ici.

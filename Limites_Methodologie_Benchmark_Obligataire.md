@@ -1,6 +1,6 @@
 # Limites de la méthodologie de construction du benchmark obligataire
 
-**Document de référence :** Mode Opératoire de construction des indices (benchmark), CGF GESTION, 10/05/2024
+**Document de référence :** Mode Opératoire de construction des indices (benchmark), 10/05/2024
 
 **Objet :** Points critiques identifiés dans la construction de l'indice de référence « Obligations »
 

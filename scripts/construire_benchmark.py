@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Benchmark obligataire CGF Gestion — indice base 100 au 01/01/2020.
+Benchmark obligataire : indice base 100 au 01/01/2020.
 
 Implémente le mode opératoire « Construction des indices de références »
 (S. KABORE, 10/05/2024), section II.2 « Indice de référence Obligation » :
@@ -94,8 +94,14 @@ N_CLASSES = len(LIBELLES)
 # --------------------------------------------------------------------------
 
 def adjudications() -> pd.DataFrame:
-    """Adjudications réalisées, avec maturité et taux exploitables."""
-    df = pd.read_csv(DATA / "_bi" / "emissions_primaire.csv")
+    """Adjudications réalisées, avec maturité et taux exploitables.
+
+    Source : les adjudications retenues (``data/_bi/emissions_primaire_retenues.csv``, filtre de
+    ``preparer_donnees_bi.filtrer_emissions_retenues``) : rendement moyen pondéré et montant retenu
+    renseignés et positifs, sans précision (ni échange, ni obligation de relance, ni adjudication
+    ciblée, ni rachat).
+    """
+    df = pd.read_csv(DATA / "_bi" / "emissions_primaire_retenues.csv")
     df = df[(df["Catégorie"] == "Passée")
             & (df["État"] == "réalisée")
             & (~df["Opération de rachat"])].copy()
