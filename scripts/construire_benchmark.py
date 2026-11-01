@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Benchmark obligataire CGF Gestion — indice base 100 au 01/01/2020.
+Benchmark obligataire : indice base 100 au 01/01/2020.
 
-Implémente le mode opératoire « Construction des indices de références »
-(S. KABORE, 10/05/2024), section II.2 « Indice de référence Obligation » :
+Méthode de construction :
 
   * **Sous-indice non coté** (poids 70 %) — titres publics UMOA. Univers découpé
     en 29 classes de maturité résiduelle ; chaque classe reçoit le rendement
@@ -17,25 +16,25 @@ Implémente le mode opératoire « Construction des indices de références »
   * **Indice obligataire** — composite 30 % coté / 70 % non coté.
 
 Le benchmark est publié sur une **grille mensuelle** (fin de mois), base 100 au
-31/12/2019 — l'indice vaut donc 100 à l'ouverture de 2020, et le § II.1 du mode
-opératoire retient lui-même le 31 décembre N-1 comme référence annuelle. La
+31/12/2019 — l'indice vaut donc 100 à l'ouverture de 2020, le 31 décembre N-1
+servant aussi de référence aux performances annuelles. La
 grille est mensuelle parce que c'est le pas des cours obligataires BRVM
 disponibles (bulletins de fin de mois) et celui du rééquilibrage de l'indice non
 coté ; le détail quotidien de l'indice non coté reste publié à part.
 
-Écarts au mode opératoire, imposés par les données disponibles ou par la
+Choix de construction, imposés par les données disponibles ou par la
 cohérence financière — tous documentés dans la feuille « Méthodologie » :
 
-  1. La note ne dit pas quoi faire d'une classe de maturité sans adjudication
+  1. Rien ne fixe a priori quoi faire d'une classe de maturité sans adjudication
      sur l'année glissante. Or seules ~14 des 29 classes sont réellement
      alimentées (les émissions se concentrent sur les ténors standards : 3 mois,
      6 mois, 1 an, 3 ans, 5 ans, 7 ans). Les classes vides sont **interpolées
      linéairement** sur la maturité équivalente à partir des classes alimentées.
   2. Le composite est calculé en **pondérant les rendements** de chaque période
-     (30/70) plutôt que les niveaux d'indice. C'est la traduction exacte du
-     rééquilibrage périodique annoncé au § I.3, et cela reste défini quand les
+     (30/70) plutôt que les niveaux d'indice. C'est la traduction exacte d'un
+     rééquilibrage périodique, et cela reste défini quand les
      deux sous-indices n'ont pas la même date de base.
-  3. La note écrit le rendement d'intérêt comme un incrément de coupon couru.
+  3. Le rendement d'intérêt s'écrit comme un incrément de coupon couru.
      Il est donc accru en **jours calendaires** (base 365), et non par jour
      ouvré : sur une année complète, la performance de l'indice non coté égale
      bien le taux moyen des classes.
@@ -55,8 +54,8 @@ import pandas as pd
 from utils import DATA, log, sortie_erreur
 
 DOSSIER = DATA / "benchmark"
-# Base au dernier jour de 2019 : l'indice vaut 100 à l'ouverture de 2020, et le
-# § II.1 du mode opératoire ancre lui-même ses rendements au 31 décembre N-1.
+# Base au dernier jour de 2019 : l'indice vaut 100 à l'ouverture de 2020, et les
+# performances annuelles s'ancrent au 31 décembre N-1.
 DATE_BASE = pd.Timestamp("2019-12-31")
 DEBUT_PUBLICATION = pd.Timestamp("2020-01-01")
 VALEUR_BASE = 100.0
@@ -94,8 +93,14 @@ N_CLASSES = len(LIBELLES)
 # --------------------------------------------------------------------------
 
 def adjudications() -> pd.DataFrame:
-    """Adjudications réalisées, avec maturité et taux exploitables."""
-    df = pd.read_csv(DATA / "_bi" / "emissions_primaire.csv")
+    """Adjudications réalisées, avec maturité et taux exploitables.
+
+    Source : les adjudications retenues (``data/_bi/emissions_primaire_retenues.csv``, filtre de
+    ``preparer_donnees_bi.filtrer_emissions_retenues``) : rendement moyen pondéré et montant retenu
+    renseignés et positifs, sans précision (ni échange, ni obligation de relance, ni adjudication
+    ciblée, ni rachat).
+    """
+    df = pd.read_csv(DATA / "_bi" / "emissions_primaire_retenues.csv")
     df = df[(df["Catégorie"] == "Passée")
             & (df["État"] == "réalisée")
             & (~df["Opération de rachat"])].copy()
@@ -215,7 +220,7 @@ def panel_archives() -> pd.DataFrame:
             jour["Nom"].astype(str).str.extract(r"(\d+(?:[.,]\d+)?)\s*%")[0]
             .str.replace(",", ".", regex=False).astype(float) / 100)
         # « BOA 6.25% 2012-2017 » : la BRVM laisse les lignes échues au tableau,
-        # cours et coupon couru figés. Le rééquilibrage prévu au mode opératoire
+        # cours et coupon couru figés. Le rééquilibrage mensuel
         # les fait sortir de l'indice.
         annee_fin = pd.to_numeric(
             jour["Nom"].astype(str).str.extract(r"\d{4}\s*[-–]\s*(\d{4})")[0],
@@ -386,8 +391,7 @@ def methodologie(serie: pd.DataFrame, classes: pd.DataFrame) -> pd.DataFrame:
     debut_cote = serie.loc[cote, "Date"].min() if cote.any() else None
     couverture = classes["Classes alimentées"].mean() if not classes.empty else np.nan
     return pd.DataFrame([
-        ("Référence", "Mode opératoire de construction des indices — "
-                      "S. KABORE, 10/05/2024, § II.2"),
+        ("Référence", "Méthode décrite dans DOCUMENTATION.md (§ 5 bis.2) de Scraper-UMOA-Titres"),
         ("Date de base", DATE_BASE.date().isoformat()),
         ("Valeur de base", VALEUR_BASE),
         ("Pondérations", f"{POIDS_COTE:.0%} coté / {POIDS_NON_COTE:.0%} non coté"),
@@ -416,15 +420,15 @@ def methodologie(serie: pd.DataFrame, classes: pd.DataFrame) -> pd.DataFrame:
          "alimentées en moyenne par les adjudications sur une année glissante "
          "(les émissions se concentrent sur les ténors standards). Les classes "
          "vides sont interpolées linéairement sur la maturité équivalente ; "
-         "le mode opératoire est muet sur ce point."),
+         "aucune règle ne fixe ce cas a priori."),
         ("ÉCART — composite",
          "Le composite pondère les rendements mensuels (30/70) et non les "
          "niveaux d'indice : c'est la traduction du rééquilibrage périodique "
-         "du § I.3, et cela reste défini quand les deux sous-indices n'ont pas "
+         "de l'indice composite, et cela reste défini quand les deux sous-indices n'ont pas "
          "la même date de base."),
         ("ÉCART — base de calcul du couru",
          "Le rendement d'intérêt est accru en jours calendaires (base 365), "
-         "conformément à la définition du coupon couru retenue au § II.2."),
+         "conformément à la définition du coupon couru."),
         ("ÉCART — capital remboursé",
          "Le rendement du coté intègre le capital remboursé des titres "
          "amortissables (ACD, AC). Sans cela, la baisse du nominal serait "
@@ -452,12 +456,12 @@ def methodologie(serie: pd.DataFrame, classes: pd.DataFrame) -> pd.DataFrame:
 
         # Le dépôt documente 5 limites de la méthodologie elle-même
         # (Limites_Methodologie_Benchmark_Obligataire.md). L'indice ci-dessous
-        # applique le mode opératoire tel qu'il est écrit : ces limites sont
+        # applique la méthode telle qu'elle est définie : ces limites sont
         # rappelées ici pour que le lecteur sache ce que l'indice ne mesure pas.
         ("LIMITES DE LA MÉTHODOLOGIE",
          "Cinq limites sont documentées dans "
-         "Limites_Methodologie_Benchmark_Obligataire.md. Cet indice applique le "
-         "mode opératoire tel qu'il est écrit ; les limites 1 à 4 ci-dessous "
+         "Limites_Methodologie_Benchmark_Obligataire.md. Cet indice applique la "
+         "méthode telle qu'elle est définie ; les limites 1 à 4 ci-dessous "
          "sont donc reproduites, elles ne sont pas corrigées."),
         ("Limite 1 — équipondération du coté",
          "Le 1/N ignore l'encours et la liquidité de chaque ligne : l'indice "

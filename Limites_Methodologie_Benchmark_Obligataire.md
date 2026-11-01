@@ -1,7 +1,5 @@
 # Limites de la méthodologie de construction du benchmark obligataire
 
-**Document de référence :** Mode Opératoire de construction des indices (benchmark), CGF GESTION, 10/05/2024
-
 **Objet :** Points critiques identifiés dans la construction de l'indice de référence « Obligations »
 
 ---
@@ -38,7 +36,7 @@ $$R_{nc}(j) = R_{nc}(j^*)$$
 
 Le découpage en classes de maturité est fin jusqu'à 7 ans (par tranches de 3 mois), mais un seul bucket regroupe les maturités de 7 à 15 ans.
 
-**Problème :** des obligations à 8 ans et à 15 ans, dont la sensibilité aux taux (duration modifiée) diffère significativement, se voient attribuer le même taux de référence. Cette approximation grossière peut biaiser fortement le rendement de référence pour les fonds détenant des lignes longues (par exemple FCP IFC-BOAD, exposé à 100% à l'indice obligataire).
+**Problème :** des obligations à 8 ans et à 15 ans, dont la sensibilité aux taux (duration modifiée) diffère significativement, se voient attribuer le même taux de référence. Cette approximation grossière peut biaiser fortement le rendement de référence pour les fonds détenant des lignes longues.
 
 **Piste d'amélioration :** affiner le découpage au-delà de 7 ans, par exemple par tranches d'un an jusqu'à 15 ans.
 
@@ -46,7 +44,7 @@ Le découpage en classes de maturité est fin jusqu'à 7 ans (par tranches de 3 
 
 ## 4. Pondération fixe coté/non coté (30%/70%) identique pour tous les fonds
 
-La pondération $w_c = 30\%$ et $w_{nc} = 70\%$ est appliquée uniformément à l'ensemble des FCP, indépendamment de leur exposition réelle entre marché coté et marché de gré à gré.
+La pondération $w_c = 30\%$ et $w_{nc} = 70\%$ est appliquée uniformément à l'ensemble des fonds, indépendamment de leur exposition réelle entre marché coté et marché de gré à gré.
 
 **Problème :** cette approche viole le troisième critère de validité cité dans le préambule, la cohérence par rapport au style de gestion. Un fonds dont l'allocation réelle diffère significativement de 30%/70% sera comparé à un indice structurellement décorrélé de sa composition, générant une tracking error indépendante de la performance réelle du gérant.
 
