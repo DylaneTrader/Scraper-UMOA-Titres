@@ -224,10 +224,24 @@ def preparer_emissions_primaire() -> pd.DataFrame:
     # Ratio par titre : montants soumis et retenus sont tous deux par titre.
     df["Taux de service"] = (retenu.abs() / soumis.abs().replace(0, np.nan)).round(4)
 
-    # ATTENTION : « Montant » est le montant annoncé de l'OPÉRATION, répété à
-    # l'identique sur chaque titre d'une émission simultanée (ES). Le sommer
-    # ligne à ligne le multiplierait par le nombre de titres — d'où les agrégats
-    # au niveau opération ci-dessous et l'indicateur « Premier titre ».
+    df = _agreger_operations(df)
+
+    # Les BAT sortent en rendement, les OAT en taux moyen pondéré : une seule
+    # colonne de « taux de sortie » évite un DAX conditionnel côté rapport.
+    df["Taux de sortie (%)"] = df["Taux moyen pondéré (%)"].fillna(
+        df["Rendement moyen pondéré (%)"])
+    return df
+
+
+def _agreger_operations(df: pd.DataFrame) -> pd.DataFrame:
+    """Agrégats au niveau de l'opération, sur les lignes présentes dans ``df``.
+
+    ATTENTION : « Montant » est le montant annoncé de l'OPÉRATION, répété à
+    l'identique sur chaque titre d'une émission simultanée (ES). Le sommer
+    ligne à ligne le multiplierait par le nombre de titres, d'où ces agrégats
+    et l'indicateur « Premier titre ».
+    """
+    df = df.copy()
     cle = ["Opération", "Date de l'opération"]
     groupe = df.groupby(cle, dropna=False)
     annonce = groupe["Montant (millions FCFA)"].transform("max")
@@ -241,24 +255,51 @@ def preparer_emissions_primaire() -> pd.DataFrame:
     # Valeurs absolues : garde les ratios lisibles sur les rachats (montants < 0).
     df["Taux de couverture"] = (soumis_op.abs()
                                 / annonce.abs().replace(0, np.nan)).round(4)
-
-    # Les BAT sortent en rendement, les OAT en taux moyen pondéré : une seule
-    # colonne de « taux de sortie » évite un DAX conditionnel côté rapport.
-    df["Taux de sortie (%)"] = df["Taux moyen pondéré (%)"].fillna(
-        df["Rendement moyen pondéré (%)"])
     return df
+
+
+def filtrer_emissions_retenues(df: pd.DataFrame) -> pd.DataFrame:
+    """Adjudications retenues pour l'analyse du marché primaire, dans cet ordre :
+
+    1. lignes dont le « Rendement moyen pondéré (%) » est vide ou négatif : retirées ;
+    2. lignes dont le « Montant retenu (millions FCFA) » est vide ou négatif : retirées
+       (rachats et échanges, saisis en montants négatifs, titres non servis) ;
+    3. lignes dont la colonne « Précisions » est renseignée : retirées (échanges, obligations
+       de relance, adjudications ciblées, bons COVID et BSR, rachats).
+
+    Les émissions à venir et planifiées, sans rendement, tombent au premier filtre. Les
+    agrégats par opération (« Premier titre », montants soumis et retenus, nombre de titres)
+    sont recalculés sur les seules lignes gardées ; le montant annoncé reste celui publié.
+    Le fichier complet ``emissions_primaire.csv`` n'est pas modifié.
+    """
+    etapes = (
+        ("rendement moyen pondéré vide ou négatif", "Rendement moyen pondéré (%)"),
+        ("montant retenu vide ou négatif", "Montant retenu (millions FCFA)"),
+    )
+    garde = df
+    for libelle, colonne in etapes:
+        valeur = pd.to_numeric(garde[colonne], errors="coerce")
+        retirees = int((valeur.isna() | (valeur < 0)).sum())
+        garde = garde[valeur.notna() & (valeur >= 0)]
+        log(f"   primaire retenu : {retirees} lignes retirées ({libelle})")
+    precision = garde["Précisions"].fillna("").astype(str).str.strip()
+    log(f"   primaire retenu : {int((precision != '').sum())} lignes retirées (précision renseignée)")
+    garde = garde[precision == ""]
+    return _agreger_operations(garde.reset_index(drop=True))
 
 
 def main() -> None:
     BI.mkdir(parents=True, exist_ok=True)
     courbes = preparer_courbes()
+    primaire = preparer_emissions_primaire()
     sorties = {
         "marche_secondaire.csv": preparer_marche_secondaire(),
         "calendrier_emissions.csv": preparer_calendrier(),
         "courbes_taux.csv": courbes,
         "courbes_pente.csv": preparer_courbes_pente(courbes),
         "brvm_obligations.csv": preparer_brvm(),
-        "emissions_primaire.csv": preparer_emissions_primaire(),
+        "emissions_primaire.csv": primaire,
+        "emissions_primaire_retenues.csv": filtrer_emissions_retenues(primaire),
     }
     for nom_fichier, df in sorties.items():
         df.to_csv(BI / nom_fichier, index=False, encoding="utf-8")
