@@ -1,4 +1,4 @@
-# Documentation complète — Scraper UMOA-Titres / BRVM + Rapport Power BI CGF Gestion
+# Documentation complète : Scraper UMOA-Titres / BRVM
 
 Ce document explique **de bout en bout** comment le dépôt a été conçu : de la
 collecte des données jusqu'au rapport Power BI, en passant par l'automatisation
@@ -79,10 +79,10 @@ Scraper UMOA Titres/
 │   ├── preparer_donnees_bi.py        # 7) CSV « prêts pour la BI » → data/_bi/
 │   ├── resume_technique_marches.py   # 8) Synthèse xlsx des deux marchés
 │   ├── construire_benchmark.py       # 9) Indice obligataire base 100 (31/12/2019)
-│   ├── test_benchmark.py             # Contrôles du benchmark (hors pipeline)
-│   ├── test_simulateur.py            # Contrôles du moteur obligataire de l'app
-│   ├── run_all.py                    # Orchestrateur (lance 1→9)
-│   └── generer_pages_rapport.py      # Génère les pages/visuels PBIR du rapport
+│   ├── conformite.py                 # Respect du robots.txt, journal des collectes
+│   └── run_all.py                    # Orchestrateur (lance 1→9)
+├── traitements/                      # Lecture de data/_bi et calculs (courbes, référentiel, risque…)
+├── tests/                            # pytest : contrôles du benchmark, du moteur obligataire, robots.txt
 ├── data/
 │   ├── _bi/                          # CSV épurés lus par Power BI
 │   │   ├── marche_secondaire.csv
@@ -98,9 +98,7 @@ Scraper UMOA Titres/
 │   │       └── graphiques/           # png : courbes, comparaison, évolution
 │   └── brvm/obligations/             # latest + archives datées
 ├── docs/                             # documents officiels, listes d'acteurs (PDF/xlsx)
-├── Reporting BI.pbip                 # Point d'entrée du projet Power BI
-├── Reporting BI.Report/              # Définition du rapport (pages, visuels, thème)
-├── Reporting BI.SemanticModel/       # Modèle de données (TMDL)
+├── .claude/                          # Skills et agent Claude Code
 ├── requirements.txt
 ├── README.md
 └── DOCUMENTATION.md                  # (ce fichier)
@@ -367,15 +365,15 @@ difficultés :
 
 #### Contrôles
 
-[`scripts/test_benchmark.py`](scripts/test_benchmark.py) exécute 32 vérifications :
+[`tests/controles_benchmark.py`](tests/controles_benchmark.py) exécute 32 vérifications :
 rendements calculés à la main (carry pur, amortissement au pair, détachement de
 coupon, entrée de ligne en cours de route), parsing des dates françaises, bornes
 du coupon couru, cohérence de chaînage de chaque indice, recomposition exacte du
 30/70, absence de date future, et égalité entre la performance annuelle de
 l'indice non coté et le taux moyen de ses classes.
 
-[`scripts/test_simulateur.py`](scripts/test_simulateur.py) exécute 42
-vérifications du moteur obligataire de l'app (`app/lib/simulateur.py`) : prix au
+[`tests/controles_simulateur.py`](tests/controles_simulateur.py) exécute 42
+vérifications du moteur obligataire (`traitements/simulateur.py`) : prix au
 pair quand coupon et rendement coïncident, aller-retour prix ↔ rendement,
 échéanciers des trois régimes d'amortissement et de leur différé, coupon couru
 Exact/365, prédiction de prix par la duration modifiée, additivité de la
@@ -443,167 +441,6 @@ Ce qu'il fait, étape par étape :
 > Points clés à retenir pour reproduire : le bloc `permissions: contents: write`
 > est **indispensable** pour que le bot puisse pousser, et `concurrency` évite
 > deux exécutions simultanées.
-
----
-
-## 8. Étape 6 — Le modèle de données Power BI (PBIP / TMDL)
-
-Le projet Power BI est au format **PBIP** (dossiers texte versionnables), et non
-un `.pbix` binaire. Deux dossiers :
-
-- `Reporting BI.SemanticModel/` : le **modèle de données** (format **TMDL**).
-- `Reporting BI.Report/` : le **rapport** (pages, visuels, thème — format **PBIR** JSON).
-
-> Pour éditer ce format : Power BI Desktop → *Fichier → Options → Préversions* →
-> activer **« Power BI Project (.pbip) »** et **« Store reports using enhanced
-> metadata format (PBIR) »**. On peut ensuite ouvrir `Reporting BI.pbip`.
-
-### 8.1 Connexion aux données : le paramètre + la fonction
-
-Fichier : [`Reporting BI.SemanticModel/definition/expressions.tmdl`](Reporting%20BI.SemanticModel/definition/expressions.tmdl)
-
-- **`GitHubToken`** : un paramètre texte (vide dans le dépôt) où l'on colle un
-  jeton GitHub. **Aucun secret n'est stocké dans le dépôt.**
-- **`GitHubFichier`** : une fonction M qui télécharge un fichier de `data/_bi`
-  **via l'API Git de GitHub** (dépôt privé). Elle procède en deux temps :
-  1. appelle l'endpoint **`trees`** pour obtenir le **SHA** du fichier,
-  2. appelle l'endpoint **`blobs`** qui renvoie le contenu en **base64 dans le
-     JSON**, puis le décode.
-
-  Pourquoi ce détour ? L'API « Contents » plus simple est **limitée à 1 Mo** et
-  bascule sur une redirection au-delà (ce qui faisait **expirer** Power BI sur
-  `courbes_taux.csv` de 2,4 Mo). L'API Blobs gère **jusqu'à 100 Mo** sans
-  redirection. La base d'URL est **statique** (`api.github.com`), ce qui reste
-  compatible avec l'actualisation planifiée du service Power BI.
-
-### 8.2 Les tables
-
-Dossier : `Reporting BI.SemanticModel/definition/tables/`
-
-| Table | Source | Rôle |
-|---|---|---|
-| `Marché secondaire` | `marche_secondaire.csv` | Transactions (volumes, rendements, encours…) |
-| `Calendrier` | `calendrier_emissions.csv` | Émissions passées / à venir |
-| `Courbes de taux` | `courbes_taux.csv` | Taux zéro coupon et après lissage par maturité |
-| `BRVM Obligations` | `brvm_obligations.csv` | Cotations obligataires |
-| `Dates` | *calculée en M* | Table de dates (Année, Mois, Trimestre, Année-Mois) reliant tout |
-| `Mesures` | *table technique* | Ne contient **que des mesures** (aucune donnée) |
-
-Chaque table de données a une **partition M** qui fait :
-`Csv.Document(GitHubFichier("…​.csv"), …)` → `PromoteHeaders` → `TransformColumnTypes`
-(avec la culture `en-US` pour lire les décimales à point). Les types sont
-déclarés explicitement (dates, nombres, texte, booléen).
-
-La table **`Dates`** est générée en M (`List.Dates` de 2014 à l'année en cours +2)
-et marquée « table de dates ». Elle est reliée à chaque table de faits par sa
-colonne date → un seul axe temporel commun.
-
-### 8.3 Les mesures
-
-Fichier : `…/tables/Mesures.tmdl`. Exemples clés :
-
-- `Volume global échangé`, `Volume global (Mds FCFA)`, `Volume nominal échangé`
-- `Nb transactions`, `Nb lignes cotées`
-- `Rendement moyen` (moyenne simple) et **`Rendement moyen pondéré`**
-  (pondéré par le volume — plus juste pour un gestionnaire)
-- `Encours total`
-- `Nb émissions à venir`, `Nb émissions total`
-- `Nb obligations cotées`, `Taux facial moyen (BRVM)`
-- `Taux dernière courbe` / `Taux après lissage moyen` (courbes)
-- `Texte mise à jour` (mesure texte affichée sur la page d'accueil)
-
-Les **relations** sont dans `definition/relationships.tmdl` (chaque table de
-faits → `Dates[Date]`).
-
-> Détail technique TMDL : l'indentation se fait **avec des tabulations** (pas des
-> espaces), et le corps M d'une expression est indenté plus profondément que ses
-> propriétés (`lineageTag`, `annotation`).
-
----
-
-## 9. Étape 7 — Le thème CGF Gestion
-
-Fichier : [`Reporting BI.Report/StaticResources/RegisteredResources/CGFGestion.json`](Reporting%20BI.Report/StaticResources/RegisteredResources/CGFGestion.json)
-
-Reprend la **palette bleue du logo CGF Gestion** :
-
-| Rôle | Couleur |
-|---|---|
-| Bleu foncé (titres, KPI) | `#08306B` |
-| Bleu principal | `#0B5CAB` |
-| Bleu clair | `#1C86D1` |
-| Gris texte secondaire | `#5B6B8C` |
-| Fond de page (pâle) | `#EAF2FB` |
-
-Le thème définit aussi la **palette de séries** (8 couleurs pour les 8 pays), le
-style par défaut des visuels (fond blanc, bord arrondi, titres bleu foncé) et le
-fond de page.
-
-**Enregistrement du thème** (dans `Reporting BI.Report/definition/report.json`) :
-il faut à la fois une entrée dans `resourcePackages` (type `RegisteredResources`)
-**et** un bloc `themeCollection.customTheme` — ce dernier **doit contenir**
-`reportVersionAtImport` (sinon Power BI refuse d'ouvrir le rapport : c'est
-l'erreur « propriété requise reportVersionAtImport »).
-
----
-
-## 10. Étape 8 — Les pages du rapport (PBIR)
-
-Le format PBIR décrit **un fichier JSON par visuel**, sous
-`Reporting BI.Report/definition/pages/<id_page>/visuals/<id_visuel>/visual.json`,
-plus un `page.json` par page et un `pages.json` (ordre des pages).
-
-Comme ce JSON est verbeux et répétitif, il est **généré par un script Python** :
-[`scripts/generer_pages_rapport.py`](scripts/generer_pages_rapport.py). Ce script
-contient des « briques » (`card`, `chart`, `slicer`, `table`, `textbox`,
-`header`) et décrit chaque page de façon lisible.
-
-Anatomie d'un visuel (exemple simplifié d'un graphique) :
-
-```json
-{
-  "$schema": ".../visualContainer/1.4.0/schema.json",
-  "name": "…_line",
-  "position": { "x": 16, "y": 244, "z": 0, "width": 616, "height": 220, "tabOrder": 0 },
-  "visual": {
-    "visualType": "lineChart",
-    "query": { "queryState": {
-      "Category": { "projections": [ { "field": { "Column": {
-        "Expression": { "SourceRef": { "Entity": "Dates" } }, "Property": "Année" } },
-        "queryRef": "Dates.Année", "nativeQueryRef": "Année" } ] },
-      "Y": { "projections": [ { "field": { "Measure": {
-        "Expression": { "SourceRef": { "Entity": "Mesures" } }, "Property": "Volume global (Mds FCFA)" } },
-        "queryRef": "Mesures.Volume global (Mds FCFA)", "nativeQueryRef": "Volume global (Mds FCFA)" } ] }
-    } },
-    "objects": { "title": [ … ], "dataPoint": [ … ] }
-  }
-}
-```
-
-Les 5 pages (destinées aux gestionnaires) :
-
-1. **Accueil** — bandeau + date de mise à jour + 5 KPI (volume, transactions,
-   rendement pondéré, émissions à venir, obligations cotées) + volume par
-   année / par émetteur + répartition par instrument.
-2. **Marché secondaire** — évolution du volume, rendement pondéré par émetteur,
-   table détaillée, slicers (année, émetteur, instrument).
-3. **Courbes de taux** — courbe par pays (dernière publication), évolution des
-   taux moyens, table ; slicers pays / date.
-4. **Calendrier des émissions** — émissions par pays / par instrument, table
-   passé + à venir ; slicers statut / pays / année.
-5. **Cotations BRVM** — indicateurs + répartition par catégorie + table des
-   obligations cotées.
-
-**Régénérer les pages** :
-
-```bash
-# Fermer d'abord le rapport dans Power BI Desktop (verrou de fichiers).
-python scripts/generer_pages_rapport.py
-```
-
-Le script **écrase les fichiers en place** (les identifiants de visuels sont
-fixes). Pour supprimer un visuel du design, effacer son dossier à la main puis
-relancer.
 
 ---
 
@@ -676,71 +513,6 @@ Ces obstacles reviendront si vous refaites un projet similaire :
 
 ---
 
-## 12. Publier et partager en toute sécurité
-
-Objectif : que **plusieurs gestionnaires** consultent le rapport, toujours à jour
-(grâce à GitHub Actions), **sans jamais manipuler de jeton ni de fichier local**,
-et **sans exposer le dépôt privé**.
-
-### 12.1 Préparer le jeton d'accès (une fois)
-
-1. GitHub → **Settings → Developer settings → Personal access tokens →
-   Fine-grained tokens → Generate new token**.
-2. **Repository access** : *Only select repositories* → ce dépôt uniquement.
-3. **Permissions → Repository → Contents : Read-only** (rien d'autre).
-4. Choisir une **expiration** (ex. 90 jours) et générer. Copier le jeton.
-
-> Sécurité : un *fine-grained token* limité à **lecture du contenu d'un seul
-> dépôt** ne peut rien faire d'autre. En cas de fuite, il ne donne accès qu'à ces
-> CSV, et vous pouvez le **révoquer** à tout moment (le régénérer côté Power BI).
-
-### 12.2 Renseigner le jeton dans Power BI Desktop
-
-1. Ouvrir `Reporting BI.pbip`.
-2. **Accueil → Transformer les données → Gérer les paramètres** → coller le jeton
-   dans `GitHubToken`.
-3. **Actualiser**. Si Power BI demande des identifiants pour `api.github.com`,
-   choisir **Anonyme** (l'authentification passe par l'en-tête, pas par Power BI).
-4. Régler le **pare-feu de confidentialité** : *Fichier → Options et paramètres →
-   Options → FICHIER ACTUEL → Confidentialité →* cocher **« Ignorer les niveaux
-   de confidentialité… »**. (Sans risque : une seule source, `api.github.com`.)
-
-### 12.3 Publier dans le service Power BI et partager
-
-C'est **la bonne façon de partager** (les gestionnaires ne voient jamais le jeton
-ni les fichiers) :
-
-1. Dans Power BI Desktop : **Publier** → choisir un **espace de travail**
-   (idéalement un workspace d'équipe).
-2. Dans le service (app.powerbi.com), ouvrir le **jeu de données** →
-   **Paramètres** :
-   - **Informations d'identification de la source** (`api.github.com`) :
-     méthode **Anonyme**, niveau de confidentialité **Public** (ou *Organisation*).
-   - **Paramètres** : renseigner `GitHubToken` (le jeton y est stocké de façon
-     sécurisée, côté service).
-   - **Actualisation planifiée** : activer et choisir la fréquence (ex. tous les
-     jours ouvrés en fin d'après-midi, après le passage de GitHub Actions).
-3. **Partager** : publier une **App Power BI** depuis le workspace, ou donner
-   accès en **lecture** au rapport / workspace aux gestionnaires. Ils consultent
-   le rapport publié — aucune installation, aucun jeton, données toujours fraîches.
-
-### 12.4 Règles de sécurité à respecter
-
-- **Ne jamais** écrire le jeton en clair dans un fichier versionné. Il reste
-  **vide** dans le dépôt (`GitHubToken = ""`) et se saisit dans Power BI / le
-  service. *(À chaque `git pull` de `expressions.tmdl`, le paramètre revient à
-  vide : c'est voulu. En pratique, une fois publié dans le service, on n'y touche
-  plus.)*
-- Utiliser un **fine-grained token** en **lecture seule** sur **ce seul dépôt**,
-  avec **expiration**. Le renouveler avant échéance (le mettre à jour dans le
-  service).
-- Garder le **dépôt privé** : les scripts, données et jeton potentiel ne sont pas
-  exposés. Le partage passe par le **service Power BI**, pas par le dépôt.
-- En cas de doute (jeton compromis) : **révoquer** le token sur GitHub → en créer
-  un nouveau → le mettre à jour dans le service. Rien d'autre à changer.
-
----
-
 ## 13. Reproduire le projet depuis zéro (récapitulatif)
 
 1. Créer le dépôt GitHub (privé), `git init`, structure des dossiers.
@@ -753,7 +525,7 @@ ni les fichiers) :
    (partitions M), la table `Dates`, les `Mesures`, les relations.
 7. Thème : `CGFGestion.json` + enregistrement dans `report.json`
    (`resourcePackages` + `customTheme` avec `reportVersionAtImport`).
-8. Pages : `python scripts/generer_pages_rapport.py`.
+8. Pages : `python umoa-titres/powerbi/generer_pages_rapport.py` (dépôt Reporting).
 9. Ouvrir dans Power BI, renseigner le jeton, actualiser, ajuster.
 10. Publier dans le service, configurer identifiants + actualisation planifiée,
     partager (§12).
@@ -772,3 +544,10 @@ ni les fichiers) :
 - **Erreur d'actualisation Power BI** : voir le tableau §11.
 - **Changer de dépôt / branche** : modifier l'URL dans la fonction
   `GitHubFichier` (`expressions.tmdl`).
+
+## Rapport Power BI et application
+
+Le rapport Power BI CGF Gestion (modèle, thème, pages, publication, jeton) et l'application Streamlit
+sont dans le dépôt `DylaneTrader/Reporting`, dossier `umoa-titres/` ; leur documentation y est
+(`umoa-titres/powerbi/DOCUMENTATION_POWERBI.md`). Ils lisent les fichiers `data/_bi/` et
+`data/benchmark/` produits ici.

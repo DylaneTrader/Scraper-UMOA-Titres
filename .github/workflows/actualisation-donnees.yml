@@ -46,7 +46,13 @@ jobs:
             echo "Aucune nouvelle donnée."
           else
             git commit -m "Actualisation automatique des données ($(date -u '+%Y-%m-%d %H:%M UTC'))"
-            git push
+            pousse=0
+            for i in 1 2 3; do
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && { pousse=1; break; }
+              echo "Tentative $i échouée, on retente..."
+              sleep 5
+            done
+            if [ "$pousse" != 1 ]; then echo "::error::Push impossible après 3 tentatives"; exit 1; fi
           fi
 
       - name: Signaler un échec de scraping
