@@ -1,7 +1,11 @@
 # Scraper UMOA Titres & BRVM
 
-Collecte automatisée des données du Marché des Titres Publics de la zone UEMOA
-(UMOA-Titres) et des cours obligataires de la BRVM.
+Dépôt de données du Marché des Titres Publics de la zone UEMOA (UMOA-Titres) et
+des cours obligataires de la BRVM : collecte automatisée, traitements (fichiers
+prêts pour la BI, synthèse des marchés, benchmark obligataire, module
+`traitements/`), tests et skills Claude Code. Il ne contient ni application ni
+rapport : l'application Streamlit et le rapport Power BI CGF Gestion qui lisent
+ces données sont dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
 
 ## Sources
 
@@ -28,8 +32,15 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 │   ├── nettoyer_historique_brvm.py  # Archive BRVM 2018-2025 (import manuel)
 │   ├── resume_technique_marches.py  # Synthèse xlsx des deux marchés
 │   ├── construire_benchmark.py      # Indice obligataire base 100 (31/12/2019)
-│   ├── test_benchmark.py            # Contrôles du benchmark et de l'archive
+│   ├── preparer_donnees_bi.py       # CSV « prêts pour la BI » (data/_bi/)
+│   ├── finance.py                   # Conventions obligataires (prix, rendement, duration)
+│   ├── conformite.py                # Respect du robots.txt, journal des collectes
 │   └── utils.py                     # Fonctions partagées
+├── traitements/                     # Lecture de data/_bi et calculs : courbes, référentiel,
+│                                    # primaire, secondaire, benchmark, risque, calendrier,
+│                                    # moteur obligataire (copie de Reporting/umoa-titres/app/lib)
+├── tests/                           # pytest : benchmark, moteur obligataire, robots.txt
+├── .claude/                         # Skills et agent Claude Code
 ├── data/
 │   ├── umoa_titres/
 │   │   ├── marche_secondaire/       # Transactions (xlsx + csv)
@@ -47,6 +58,8 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 │   │       ├── obligations_brvm_latest.xlsx|csv   # Dernière cotation
 │   │       ├── archives/                          # 1 fichier par jour de cotation
 │   │       └── historique/                        # Bulletins mensuels 2018-2025 nettoyés
+│   ├── _bi/                         # CSV « prêts pour la BI », lus par Reporting
+│   ├── sources_conformite.json      # Journal des collectes (robots.txt, délais, requêtes)
 │   ├── synthese/
 │   │   └── resume_technique_marches.xlsx          # Synthèse des deux marchés (9 feuilles)
 │   └── benchmark/
@@ -61,51 +74,25 @@ Collecte automatisée des données du Marché des Titres Publics de la zone UEMO
 
 Le workflow GitHub Actions [`actualisation-donnees.yml`](.github/workflows/actualisation-donnees.yml)
 s'exécute **tous les jours ouvrés à 18h00 UTC** (et manuellement via *Run workflow*).
-Il lance les 4 scrapers puis committe les fichiers de `data/` qui ont changé.
+Il lance les 5 scrapers et les 4 traitements (`scripts/run_all.py`), puis committe les fichiers de `data/` qui ont changé ; l’échec d’une source est signalé en fin de workflow.
 
 Le scraper des courbes de taux est **incrémental** : seuls les fichiers
 hebdomadaires absents de l'historique consolidé sont téléchargés.
 
-## Rapport Power BI (CGF Gestion)
+## Respect des sites
 
-Un rapport Power BI (`Reporting BI.pbip`, format PBIP/TMDL) destiné aux
-**gestionnaires de portefeuilles** est inclus, aux couleurs du logo CGF Gestion.
+Toutes les requêtes passent par `scripts/conformite.py`, repris de Scraper-BRVM :
+le robots.txt de chaque domaine est lu avant la première requête et une adresse
+interdite n'est jamais demandée ; deux requêtes vers un même domaine sont
+espacées du Crawl-delay du site, avec au moins 0,5 s ; chaque exécution écrit
+son bilan par domaine dans `data/sources_conformite.json`.
 
-- **Connexion aux données** : Power Query lit les CSV « prêts pour la BI »
-  (`data/_bi/`) depuis GitHub via l'**API authentifiée** (le dépôt est privé).
-  Les données proviennent donc toujours de GitHub (mises à jour par GitHub
-  Actions) — aucune dépendance aux fichiers locaux, et le rapport est
-  partageable à plusieurs personnes.
-- **Configuration du jeton (à faire une fois)** :
-  1. Créer un **fine-grained PAT** GitHub : *Settings → Developer settings →
-     Personal access tokens → Fine-grained tokens*. Portée : ce dépôt
-     uniquement ; permission **Repository → Contents : Read-only**.
-  2. Dans Power BI Desktop : *Transformer les données → Gérer les paramètres →*
-     `GitHubToken` → coller le jeton.
-  3. À la première actualisation, si Power BI demande des identifiants pour
-     `api.github.com`, choisir **Anonyme** (l'authentification passe par
-     l'en-tête, pas par les identifiants Power BI).
-  - Pour partager : **publier le rapport dans le service Power BI** et y définir
-    le paramètre `GitHubToken` + une actualisation planifiée. Les gestionnaires
-    consultent le rapport publié sans manipuler ni jeton ni fichiers locaux.
-  - Le dépôt et la branche cibles sont fixés dans la fonction `GitHubFichier`
-    (`Reporting BI.SemanticModel/definition/expressions.tmdl`).
-- **Fichiers `data/_bi/`** : générés par [`scripts/preparer_donnees_bi.py`](scripts/preparer_donnees_bi.py)
-  (colonnes propres, numériques normalisés, dates ISO). Ce script est exécuté
-  automatiquement par `run_all.py`, donc le jeu de données BI se rafraîchit avec
-  le pipeline.
-- **Pages du rapport** :
-  1. **Accueil** — synthèse KPI (volume échangé, transactions, rendement, émissions à venir, obligations cotées) + volume par année/émetteur
-  2. **Marché secondaire** — évolution des volumes, rendement pondéré par émetteur, détail
-  3. **Courbes de taux** — courbe par pays (dernière publication), évolution des taux
-  4. **Calendrier des émissions** — émissions par pays/instrument, détail passé/à venir
-  5. **Cotations BRVM** — indicateurs et table des obligations cotées
-- **Thème** : `Reporting BI.Report/StaticResources/RegisteredResources/CGFGestion.json`
-  (palette bleue du logo CGF Gestion).
+## Consommateurs
 
-> Ouvrir `Reporting BI.pbip` dans Power BI Desktop puis **Actualiser** pour
-> charger les données. Le modèle sémantique et les pages sont versionnés en TMDL
-> et JSON — modifiables directement ou dans l'éditeur.
+- `DylaneTrader/Reporting`, dossier `umoa-titres/` : application Streamlit
+  (référentiel, courbes, marchés, benchmark, risque de taux, simulateur), qui lit
+  `data/` dans un clone voisin de ce dépôt, et rapport Power BI CGF Gestion, qui
+  lit `data/_bi/` par l'API GitHub. Leur documentation y est.
 
 ## Exécution locale
 
@@ -113,6 +100,7 @@ Un rapport Power BI (`Reporting BI.pbip`, format PBIP/TMDL) destiné aux
 pip install -r requirements.txt
 python scripts/run_all.py          # tout actualiser
 python scripts/scrape_courbes_taux.py   # ou une source en particulier
+python -m pytest tests -q          # contrôles (sans réseau)
 ```
 
 ## Livrables analytiques
@@ -148,7 +136,7 @@ Le sous-indice coté s'appuie sur deux sources : l'archive manuelle des bulletin
 BRVM 2018-2025 (`docs/archives_manuelles/`, nettoyée par
 [`scripts/nettoyer_historique_brvm.py`](scripts/nettoyer_historique_brvm.py) vers
 `data/brvm/obligations/historique/`) puis les archives quotidiennes constituées
-par ce dépôt. [`scripts/test_benchmark.py`](scripts/test_benchmark.py) contrôle
+par ce dépôt. [`tests/controles_benchmark.py`](tests/controles_benchmark.py) contrôle
 les calculs (32 vérifications, dont des rendements calculés à la main).
 
 ## Notes

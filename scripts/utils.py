@@ -7,6 +7,7 @@ import unicodedata
 from pathlib import Path
 
 import requests
+from conformite import SessionPolie
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -29,8 +30,10 @@ PAYS_UEMOA = [
 
 
 def session_http() -> requests.Session:
-    """Session requests avec retries automatiques."""
-    s = requests.Session()
+    """Session « polie » avec retries automatiques : robots.txt lu avant la première requête vers
+    chaque domaine, URL interdites refusées, Crawl-delay respecté, journal dans
+    data/sources_conformite.json (voir conformite.py)."""
+    s = SessionPolie()
     retry = Retry(
         total=4, backoff_factor=2,
         status_forcelist=[429, 500, 502, 503, 504],
