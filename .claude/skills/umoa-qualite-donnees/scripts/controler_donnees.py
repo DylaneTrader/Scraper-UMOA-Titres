@@ -49,6 +49,8 @@ COLONNES = {
     "emissions_primaire": ["Catégorie", "Pays", "Date de l'opération", "Montant retenu (Mds FCFA)",
                            "Premier titre de l'opération", "Montant annoncé opération (Mds FCFA)",
                            "Taux marginal (déc.)"],
+    "emissions_primaire_retenues": ["Date de l'opération", "Rendement moyen pondéré (%)",
+                                    "Montant retenu (millions FCFA)", "Premier titre de l'opération"],
     "courbes_taux": ["Date", "Pays", "Maturité (années)", "Taux zéro coupon"],
     "brvm_obligations": ["Date de cotation", "Code obligation", "Cours du jour", "Taux facial"],
     "calendrier": ["Date", "Statut", "Pays", "Instrument"],

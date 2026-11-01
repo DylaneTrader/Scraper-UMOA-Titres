@@ -58,7 +58,8 @@ ces données sont dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
 │   │       ├── obligations_brvm_latest.xlsx|csv   # Dernière cotation
 │   │       ├── archives/                          # 1 fichier par jour de cotation
 │   │       └── historique/                        # Bulletins mensuels 2018-2025 nettoyés
-│   ├── _bi/                         # CSV « prêts pour la BI », lus par Reporting
+│   ├── _bi/                         # CSV « prêts pour la BI », lus par Reporting ;
+│   │                                # emissions_primaire_retenues.csv : adjudications classiques
 │   ├── sources_conformite.json      # Journal des collectes (robots.txt, délais, requêtes)
 │   ├── synthese/
 │   │   └── resume_technique_marches.xlsx          # Synthèse des deux marchés (9 feuilles)
@@ -152,3 +153,8 @@ les calculs (32 vérifications, dont des rendements calculés à la main).
   simultanée : ne jamais le sommer ligne à ligne. `data/_bi/emissions_primaire.csv`
   fournit pour cela les agrégats `… opération (Mds FCFA)` et l'indicateur
   `Premier titre de l'opération`.
+- Adjudications retenues : `data/_bi/emissions_primaire_retenues.csv` ne garde
+  que les adjudications classiques passées (rendement moyen pondéré et montant
+  retenu renseignés et positifs, colonne « Précisions » vide), agrégats par
+  opération recalculés ; le fichier complet reste la référence des autres
+  traitements. Détail dans [DOCUMENTATION.md](DOCUMENTATION.md), section 5.2.

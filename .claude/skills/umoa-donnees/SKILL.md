@@ -40,6 +40,7 @@ Inventaire rapide : `python .claude/skills/umoa-donnees/scripts/apercu.py`.
 |---|---|---|
 | `marche_secondaire()` | `data/_bi/marche_secondaire.csv` | une ligne par titre et par jour de transaction depuis 2014 : prix moyen, rendement moyen, volumes, et métriques calculées (YTM, durations, convexité, DV01, sensibilité) |
 | `emissions_primaire()` | `data/_bi/emissions_primaire.csv` | une ligne par titre adjugé (passé, à venir, planifié) : montants mis en adjudication, soumis, retenus ; taux marginal, moyen pondéré ; agrégats par opération |
+| `emissions_primaire_retenues()` | `data/_bi/emissions_primaire_retenues.csv` | adjudications classiques passées : rendement moyen pondéré et montant retenu renseignés et positifs, sans précision (ni échange, ni obligation de relance, ni adjudication ciblée, ni rachat) ; agrégats par opération recalculés. Fichier par défaut pour analyser le coût de financement et la demande |
 | `courbes_taux()` | `data/_bi/courbes_taux.csv` | courbes zéro coupon et lissées publiées chaque vendredi par pays depuis 2018, spreads face à la moyenne UEMOA et à la Côte d'Ivoire |
 | `brvm_obligations()` | `data/_bi/brvm_obligations.csv` | cotations quotidiennes des obligations BRVM : cours, coupon couru, taux facial, catégorie (souverain ou privé) |
 | `calendrier()` | `data/_bi/calendrier_emissions.csv` | émissions passées et à venir par pays et instrument |

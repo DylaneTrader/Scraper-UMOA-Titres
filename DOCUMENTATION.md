@@ -264,6 +264,26 @@ règle le problème en agrégeant par opération (clé `Opération` + date) :
 
 ---
 
+### 5.2 Adjudications retenues (`emissions_primaire_retenues.csv`)
+
+`filtrer_emissions_retenues` (dans `preparer_donnees_bi.py`) tire du fichier complet un
+second fichier, `data/_bi/emissions_primaire_retenues.csv`, réservé à l'analyse des
+adjudications classiques. Trois filtres, dans cet ordre :
+
+1. retirer les lignes dont le « Rendement moyen pondéré (%) » est vide ou négatif
+   (cela retire aussi les émissions à venir et planifiées) ;
+2. retirer les lignes dont le « Montant retenu (millions FCFA) » est vide ou négatif
+   (rachats, échanges, titres non servis) ;
+3. retirer les lignes dont la colonne « Précisions » est renseignée (échanges,
+   obligations de relance, adjudications ciblées, bons COVID et BSR, rachats).
+
+Au 29/10/2026 : 4 196 lignes, puis 310, 593 et 548 retirées, soit 2 745 gardées. Les
+agrégats par opération (premier titre, montants soumis et retenus, nombre de titres)
+sont recalculés sur les lignes gardées ; le montant annoncé reste celui publié. Le
+fichier complet `emissions_primaire.csv` ne change pas : référentiel, courbes,
+benchmark, synthèse et calendrier continuent de le lire. Lecteur :
+`traitements.chargement.emissions_primaire_retenues()`.
+
 ## 5 bis. Livrables analytiques (synthèse et benchmark)
 
 Deux scripts d'agrégation tournent après `preparer_donnees_bi.py` et produisent
