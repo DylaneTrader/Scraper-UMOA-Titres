@@ -21,7 +21,7 @@ from traitements import aide_prix, chargement, simulateur as sim  # noqa: E402
 st.set_page_config(page_title="Simulateur UMOA-Titres", page_icon="🧮", layout="wide")
 
 
-@st.cache_data(show_spinner="Lecture du marché secondaire…")
+@st.cache_data(show_spinner="Lecture du marché secondaire…", ttl=3600)
 def _secondaire() -> pd.DataFrame:
     return chargement.marche_secondaire()
 
@@ -41,8 +41,12 @@ df = _secondaire()
 date_donnees = df["Date de transaction"].max()
 
 st.title("🧮 Simulateur d'intérêts et de rentabilité")
-st.caption(f"Source : marché secondaire UMOA-Titres, dernière séance du "
-           f"{date_donnees:%d/%m/%Y}. Les résultats sont des calculs, pas des conseils.")
+anciennete = (pd.Timestamp.today().normalize() - date_donnees).days
+st.info(f"📅 **Dernière séance du marché secondaire : {date_donnees:%d/%m/%Y}** "
+        f"(il y a {anciennete} jours ; {len(df):,} transactions depuis "
+        f"{df['Date de transaction'].min():%Y}).".replace(",", "\u202f"))
+st.caption("Source : marché secondaire UMOA-Titres. Les résultats sont des calculs, "
+           "pas des conseils.")
 
 onglet_bat, onglet_oat = st.tabs(["BAT", "OAT"])
 

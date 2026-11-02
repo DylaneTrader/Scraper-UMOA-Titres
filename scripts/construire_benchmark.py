@@ -334,7 +334,10 @@ def composer(non_cote: pd.DataFrame, cote: pd.DataFrame) -> pd.DataFrame:
 
     # Le mois de base ne porte aucun rendement : l'indice y vaut 100.
     base = df["Mois"] == DATE_BASE.to_period("M")
-    df.loc[base, ["Rendement non coté", "Rendement coté"]] = 0.0
+    # Réaffectation par colonne : sous pandas 3, `df.loc[...] = ` sur ces colonnes issues de
+    # `map` écrit dans un tableau en lecture seule (« assignment destination is read-only »).
+    for colonne in ("Rendement non coté", "Rendement coté"):
+        df[colonne] = df[colonne].where(~base, 0.0)
 
     # Quand le coté manque (bulletins absents), le composite se replie sur le
     # seul sous-indice disponible plutôt que d'interrompre la série. La colonne
