@@ -1,0 +1,47 @@
+{
+  "docs.google.com": {
+    "domaine": "docs.google.com",
+    "robots_url": "https://docs.google.com/robots.txt",
+    "robots_lu": true,
+    "robots_injoignable": null,
+    "crawl_delay": 1.0,
+    "delai_applique": 1.0,
+    "chemins": [
+      "/spreadsheets/d/…"
+    ],
+    "requetes_derniere_execution": 1,
+    "urls_refusees": [],
+    "controle_le": "2026-11-02T12:36:23+00:00"
+  },
+  "www.umoatitres.org": {
+    "domaine": "www.umoatitres.org",
+    "robots_url": "https://www.umoatitres.org/robots.txt",
+    "robots_lu": true,
+    "robots_injoignable": null,
+    "crawl_delay": null,
+    "delai_applique": 0.5,
+    "chemins": [
+      "/fr",
+      "/fr/notices-data-results",
+      "/fr/…",
+      "/wp-content/uploads/…"
+    ],
+    "requetes_derniere_execution": 2,
+    "urls_refusees": [],
+    "controle_le": "2026-11-02T12:38:09+00:00"
+  },
+  "www.brvm.org": {
+    "domaine": "www.brvm.org",
+    "robots_url": "https://www.brvm.org/robots.txt",
+    "robots_lu": true,
+    "robots_injoignable": null,
+    "crawl_delay": 10.0,
+    "delai_applique": 10.0,
+    "chemins": [
+      "/fr/cours-obligations/…"
+    ],
+    "requetes_derniere_execution": 1,
+    "urls_refusees": [],
+    "controle_le": "2026-11-02T12:38:12+00:00"
+  }
+}
