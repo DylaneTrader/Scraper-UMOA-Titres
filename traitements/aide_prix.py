@@ -86,3 +86,96 @@ def interpreter(rendement_saisi: float, prix_saisi: float, rendement_marche: flo
     return {"Écart (pb)": ecart_pb, "Gain acheteur (FCFA)": gain_acheteur,
             "Verdict": verdict, "Acheteur": acheteur.replace(",", " "),
             "Vendeur": vendeur.replace(",", " ")}
+
+
+#: Mesures de risque comparées : (colonne du marché secondaire, libellé, unité d'affichage).
+MESURES_RISQUE = [
+    ("Maturité résiduelle (années)", "Maturité résiduelle", "ans"),
+    ("Duration modifiée", "Duration modifiée", ""),
+    ("Convexité", "Convexité", ""),
+    ("DV01 (FCFA / M nominal)", "DV01 (FCFA pour 1 M de nominal)", "FCFA"),
+    ("Rendement par unité de duration", "Rendement par unité de duration", "pb"),
+]
+
+
+#: Duration en dessous de laquelle le rendement par unité de duration n'est pas calculé.
+DURATION_MIN = 0.25
+
+
+def risque_relatif(titre: dict, comparables: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Situe les paramètres de risque du titre simulé dans la distribution de ses comparables.
+
+    `titre` : clés des colonnes de `MESURES_RISQUE` (DV01 pour 1 M de nominal) et « YTM »
+    (rendement du titre, en décimal). Renvoie le tableau (titre, médiane, min, max, rang
+    centile) et des phrases d'interprétation.
+    """
+    comp = comparables.copy()
+    # Sous 0,25 de duration, le ratio explose et ne veut plus rien dire : non calculé.
+    comp["Rendement par unité de duration"] = (comp["YTM"] / comp["Duration modifiée"] * 1e4
+                                               ).where(comp["Duration modifiée"] >= DURATION_MIN)
+    titre = dict(titre)
+    md_titre = titre.get("Duration modifiée")
+    titre["Rendement par unité de duration"] = (titre["YTM"] / md_titre * 1e4
+                                                if md_titre and md_titre >= DURATION_MIN
+                                                else np.nan)
+    lignes = []
+    for colonne, libelle, _ in MESURES_RISQUE:
+        s = comp[colonne].replace([np.inf, -np.inf], np.nan).dropna()
+        v = titre.get(colonne, np.nan)
+        rang = float((s < v).mean() * 100) if len(s) and pd.notna(v) else np.nan
+        lignes.append({"Mesure": libelle, "Titre simulé": v, "Médiane comparables": s.median(),
+                       "Min": s.min(), "Max": s.max(), "Rang centile du titre": rang})
+    tableau = pd.DataFrame(lignes).set_index("Mesure")
+    if comp.empty:
+        return tableau, []
+
+    def ligne(libelle):
+        return tableau.loc[libelle]
+
+    md, conv, dv01, rpd = (ligne("Duration modifiée"), ligne("Convexité"),
+                           ligne("DV01 (FCFA pour 1 M de nominal)"),
+                           ligne("Rendement par unité de duration"))
+    phrases = []
+    if pd.notna(md["Titre simulé"]) and pd.notna(md["Médiane comparables"]):
+        ecart = md["Titre simulé"] / md["Médiane comparables"] - 1
+        sens = ("plus sensible" if ecart > 0.1 else "moins sensible" if ecart < -0.1
+                else "aussi sensible")
+        phrases.append(
+            f"**Sensibilité aux taux** : une hausse de 100 pb ferait perdre environ "
+            f"{md['Titre simulé']:.2f} % au titre, contre {md['Médiane comparables']:.2f} % pour "
+            f"la médiane des comparables : il est {sens} que ses comparables "
+            f"(rang centile {md['Rang centile du titre']:.0f}). "
+            + ("L'acheteur porte plus de risque de taux ; le vendeur s'en défait."
+               if ecart > 0.1 else
+               "L'acheteur porte moins de risque de taux ; le vendeur cède un titre plus défensif."
+               if ecart < -0.1 else "Pas de différence notable de risque de taux."))
+    if pd.notna(dv01["Titre simulé"]):
+        fcfa = lambda x: f"{x:,.0f}".replace(",", "\u202f")
+        phrases.append(
+            f"**DV01** : chaque point de base de hausse des taux coûte "
+            f"{fcfa(dv01['Titre simulé'])} FCFA par million de nominal, contre "
+            f"{fcfa(dv01['Médiane comparables'])} FCFA pour la médiane des comparables.")
+    if pd.notna(conv["Titre simulé"]):
+        rapport = conv["Titre simulé"] / conv["Médiane comparables"] - 1
+        plus = rapport >= 0
+        phrases.append(
+            f"**Convexité** : {conv['Titre simulé']:.2f} contre {conv['Médiane comparables']:.2f}. "
+            + ("Proche de la médiane : pas d'avantage notable face aux grands mouvements de taux."
+               if abs(rapport) < 0.1 else "Plus forte que la médiane : le titre gagne davantage quand les taux baissent qu'il "
+               "ne perd quand ils montent, à duration égale (avantage pour l'acheteur)."
+               if plus else
+               "Plus faible que la médiane : la protection contre les grands mouvements de taux "
+               "est moindre."))
+    if pd.notna(rpd["Titre simulé"]) and pd.notna(rpd["Médiane comparables"]):
+        mieux = rpd["Titre simulé"] > rpd["Médiane comparables"]
+        phrases.append(
+            f"**Rémunération du risque** : {rpd['Titre simulé']:.0f} pb de rendement par unité de "
+            f"duration, contre {rpd['Médiane comparables']:.0f} pb pour la médiane. "
+            + ("Le titre rémunère mieux son risque de taux que ses comparables : favorable à "
+               "l'acheteur, le vendeur cède un rapport rendement/risque supérieur au marché."
+               if mieux else
+               "Le titre rémunère moins bien son risque de taux que ses comparables : l'acheteur "
+               "peut exiger un rendement plus élevé, le vendeur obtient un bon prix."))
+    phrases.append("Ces mesures ne couvrent que le risque de taux : le risque de crédit de "
+                   "l'émetteur et la liquidité du titre (peu de transactions) s'y ajoutent.")
+    return tableau, phrases

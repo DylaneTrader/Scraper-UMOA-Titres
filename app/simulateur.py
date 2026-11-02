@@ -133,6 +133,18 @@ def _interpretation(rendement, prix, rendement_ref, prix_ref, montant):
     return lecture
 
 
+def _risque(titre_mesures: dict, comp: pd.DataFrame) -> None:
+    """Paramètres de risque du titre face à ses comparables, avec interprétation."""
+    st.subheader("Risque de taux : le titre face à ses comparables")
+    if comp.empty:
+        st.info("Pas de comparables avec les filtres actuels : comparaison indisponible.")
+        return
+    tableau, phrases = aide_prix.risque_relatif(titre_mesures, comp)
+    st.dataframe(tableau.style.format("{:,.2f}", na_rep="n.d."), width="stretch")
+    for phrase in phrases:
+        st.markdown(f"- {phrase}")
+
+
 def _enregistrer(cle: str, ligne: dict, r_ref: float, base_ref: str, lecture: dict) -> None:
     """Bouton d'ajout de la simulation courante à la liste de la session."""
     if st.button("💾 Enregistrer cette simulation", key=f"save_{cle}", type="primary"):
@@ -189,6 +201,13 @@ with onglet_bat:
     r_ref, base_ref = _reference(stats, "bat")
     p_ref = 1 / (1 + r_ref * t)
     lecture = _interpretation(rendement, prix, r_ref, p_ref, nominal)
+    t_bat = sim.Titre(echeance=titre[ECH], coupon=0.0)
+    ytm_bat = sim.taux_depuis_prix(t_bat, prix, pd.Timestamp(dv))
+    m_bat = sim.metriques(t_bat, ytm_bat, pd.Timestamp(dv))
+    _risque({"Maturité résiduelle (années)": m_bat["Maturité résiduelle (années)"],
+             "Duration modifiée": m_bat["Duration modifiée"], "Convexité": m_bat["Convexité"],
+             "DV01 (FCFA / M nominal)": m_bat["DV01 (pour 10 000 FCFA)"] * 100,
+             "YTM": ytm_bat}, comp)
     _enregistrer("bat", {
         "Instrument": "BAT", "ISIN": titre.name, "Émetteur": titre["Émetteur"],
         "Échéance": f"{titre[ECH]:%d/%m/%Y}", "Date de valeur": f"{pd.Timestamp(dv):%d/%m/%Y}",
@@ -267,6 +286,10 @@ with onglet_oat:
     r_ref, base_ref = _reference(stats, "oat")
     p_ref = sim.prix_depuis_taux(t_oat, r_ref, dv)["Prix pied de coupon"]
     lecture = _interpretation(rendement, m["Prix pied de coupon"], r_ref, p_ref, nominal)
+    _risque({"Maturité résiduelle (années)": m["Maturité résiduelle (années)"],
+             "Duration modifiée": m["Duration modifiée"], "Convexité": m["Convexité"],
+             "DV01 (FCFA / M nominal)": m["DV01 (pour 10 000 FCFA)"] * 100,
+             "YTM": rendement}, comp)
     _enregistrer("oat", {
         "Instrument": "OAT", "ISIN": titre.name, "Émetteur": titre["Émetteur"],
         "Échéance": f"{echeance:%d/%m/%Y}", "Date de valeur": f"{dv:%d/%m/%Y}",
