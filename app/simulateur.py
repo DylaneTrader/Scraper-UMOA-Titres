@@ -28,6 +28,48 @@ sim = importlib.reload(sim)
 
 st.set_page_config(page_title="Simulateur UMOA-Titres", page_icon="🧮", layout="wide")
 
+# Ce que Streamlit ne sait pas faire seul : un résumé hiérarchisé, qui reste visible sur téléphone
+# pendant la saisie, et des onglets assez larges pour le doigt.
+st.markdown("""
+<style>
+.resume { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; }
+.resume .libelle { display: block; font-size: .875rem; opacity: .75; }
+.resume .valeur { display: block; font-size: 2rem; font-weight: 600; line-height: 1.2;
+                  white-space: nowrap; font-variant-numeric: tabular-nums;
+                  letter-spacing: -.01em; }
+.resume-detail { margin: .25rem 0 1rem; font-size: .875rem; opacity: .75;
+                 font-variant-numeric: tabular-nums; }
+.lignes { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; margin: 0; }
+.lignes dt { font-size: .875rem; opacity: .75; font-weight: 400; padding: 0; }
+.lignes dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap;
+             font-variant-numeric: tabular-nums; }
+[class*="st-key-resume_"] { padding: .875rem 1rem .75rem; border-radius: .5rem;
+                            border: 1px solid rgba(128, 128, 128, .28);
+                            background: rgba(128, 128, 128, .08); }
+[data-testid="stTable"] td, [data-testid="stTable"] thead th:not(:first-child) {
+  text-align: right !important; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  h1 { font-size: 1.75rem !important; }
+  button[role="tab"] { flex: 1; min-height: 44px; }
+  [data-testid="stTable"] { overflow-x: auto; }
+  [data-testid="stTable"] th, [data-testid="stTable"] td { white-space: nowrap; }
+  [data-testid="stTable"] tbody th { white-space: normal; min-width: 9rem; }
+  /* Collant sur l'enveloppe : le conteneur seul est prisonnier d'un parent de sa propre hauteur. */
+  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-resume_"]) { position: sticky; top: 3.75rem;
+                                                                     z-index: 5; }
+  /* Le fond suit le thème sans le connaître : matière floutée plutôt que couleur fixe. */
+  [class*="st-key-resume_"] { padding: .625rem .75rem .5rem;
+                              background: rgba(128, 128, 128, .2);
+                              -webkit-backdrop-filter: blur(24px) saturate(160%);
+                              backdrop-filter: blur(24px) saturate(160%);
+                              box-shadow: 0 6px 12px -8px rgba(0, 0, 0, .5); }
+  .resume { flex-wrap: nowrap; justify-content: space-between; gap: .75rem; }
+  .resume .libelle, .resume-detail { font-size: .75rem; }
+  .resume .valeur { font-size: 1.125rem; }
+}
+</style>
+""", unsafe_allow_html=True)
+
 
 @st.cache_data(show_spinner="Lecture du marché secondaire…", ttl=3600)
 def _secondaire() -> pd.DataFrame:
@@ -35,51 +77,82 @@ def _secondaire() -> pd.DataFrame:
 
 
 ECH = "Date d'échéance"
+fr = aide_prix.fr
 
 
 def _pct(x, d=3):
-    return "n.d." if pd.isna(x) else f"{x * 100:.{d}f} %"
+    return "n.d." if pd.isna(x) else f"{fr(x * 100, d)} %"
 
 
 def _fcfa(x):
-    return "n.d." if pd.isna(x) else f"{x:,.0f} FCFA".replace(",", " ")
+    return "n.d." if pd.isna(x) else f"{fr(x, 0)} FCFA"
+
+
+def _table_chiffres(table: pd.DataFrame, sans_index: bool = False) -> None:
+    """Petit tableau de nombres mis en forme en texte : st.table, seul à les aligner à droite."""
+    st.table(table.style.hide(axis="index") if sans_index else table)
 
 
 df = _secondaire()
 date_donnees = df["Date de transaction"].max()
 
-st.title("🧮 Simulateur d'intérêts et de rentabilité")
+if st.session_state.pop("simulation_ajoutee", False):
+    st.toast("Simulation enregistrée.")
+
+st.title("Simulateur UMOA-Titres")
 anciennete = (pd.Timestamp.today().normalize() - date_donnees).days
-st.info(f"📅 **Dernière séance du marché secondaire : {date_donnees:%d/%m/%Y}** "
-        f"(il y a {anciennete} jours ; {len(df):,} transactions depuis "
-        f"{df['Date de transaction'].min():%Y}).".replace(",", "\u202f"))
-st.caption("Source : marché secondaire UMOA-Titres. Les résultats sont des calculs, "
+st.caption(f"Intérêts et rentabilité d'un placement. Données du marché secondaire au "
+           f"**{date_donnees:%d/%m/%Y}** (il y a {anciennete} jours ; {fr(len(df), 0)} transactions "
+           f"depuis {df['Date de transaction'].min():%Y}). Ces résultats sont des calculs, "
            "pas des conseils.")
 
-onglet_bat, onglet_oat = st.tabs(["BAT", "OAT"])
+onglet_bat, onglet_oat = st.tabs(["Bons du Trésor (BAT)", "Obligations (OAT)"])
 
 
-def _choisir_titre(instrument: str, cle: str) -> tuple[pd.Series, date]:
+def _afficher_resume(zone, principaux: list[tuple[str, str]], detail: str) -> None:
+    """Les deux chiffres qui répondent à la question, puis le reste sur une ligne."""
+    blocs = "".join(f'<div><span class="libelle">{l}</span><span class="valeur">{v}</span></div>'
+                    for l, v in principaux)
+    zone.markdown(f'<div class="resume">{blocs}</div><div class="resume-detail">{detail}</div>',
+                  unsafe_allow_html=True)
+
+
+def _afficher_lignes(lignes: list[tuple[str, str]]) -> None:
+    corps = "".join(f"<dt>{l}</dt><dd>{v}</dd>" for l, v in lignes)
+    st.markdown(f'<dl class="lignes">{corps}</dl>', unsafe_allow_html=True)
+
+
+def _choisir_titre(instrument: str, cle: str) -> tuple[pd.Series, date] | None:
     """Sélection d'un titre vivant et date de valeur ; les caractéristiques se remplissent seules."""
     date_valeur = st.date_input("Date de valeur", value=date.today(), format="DD/MM/YYYY",
                                 key=f"dv_{cle}")
-    titres = (df[df["Instrument"] == instrument].sort_values("Date de transaction")
-              .groupby("ISIN").tail(1))
+    transactions = df[df["Instrument"] == instrument]
+    titres = transactions.sort_values("Date de transaction").groupby("ISIN").tail(1)
     titres = titres[titres["Date d'échéance"] > pd.Timestamp(date_valeur)]
     titres = titres.sort_values(["Émetteur", "Date d'échéance"])
-    libelles = {r["ISIN"]: (f"{r['ISIN']} · {r['Émetteur']} · échéance "
-                            f"{r[ECH]:%d/%m/%Y}"
-                            + (f" · coupon {r['Coupon'] * 100:.2f} %" if instrument == "OAT"
-                               else ""))
+    if titres.empty:
+        st.warning("Aucun titre vivant à cette date de valeur : choisissez une date plus proche.")
+        return None
+    libelles = {r["ISIN"]: (f"{r['ISIN']} · {r['Émetteur']} · {r[ECH]:%d/%m/%Y}"
+                            + (f" · {fr(r['Coupon'] * 100)} %" if instrument == "OAT" else ""))
                 for _, r in titres.iterrows()}
-    isin = st.selectbox("Titre (code ISIN)", list(libelles), format_func=libelles.get,
+    isins = list(libelles)
+    isin = st.selectbox("Titre (ISIN · émetteur · échéance)", isins, format_func=libelles.get,
+                        index=aide_prix.titre_par_defaut(transactions, isins, date_donnees),
                         key=f"isin_{cle}")
     return titres.set_index("ISIN").loc[isin], date_valeur
 
 
+def _elargir_filtres(cle: str) -> None:
+    st.session_state[f"j_{cle}"] = max(st.session_state[f"j_{cle}"], 365)
+    st.session_state[f"e_{cle}"] = max(st.session_state[f"e_{cle}"], 2.0)
+    st.session_state[f"t_{cle}"] = 1
+    st.session_state[f"p_{cle}"] = False
+
+
 def _aide(titre: pd.Series, maturite: float, cle: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Filtres d'aide au rendement exigé et statistiques des comparables."""
-    st.subheader("Aide à la détermination du rendement exigé")
+    st.subheader("Rendement de marché des titres comparables")
     c1, c2, c3, c4 = st.columns(4)
     jours = c1.number_input("Période glissante (jours)", 1, 3650, 30, key=f"j_{cle}")
     ecart = c2.number_input("Durée résiduelle ± (années)", 0.0, 20.0,
@@ -90,29 +163,37 @@ def _aide(titre: pd.Series, maturite: float, cle: str) -> tuple[pd.DataFrame, pd
     comp = aide_prix.filtrer_comparables(df, date_donnees, jours, bas, haut, tmin,
                                          titre["Pays"] if meme_pays else None)
     comp = comp[comp["Instrument"] == titre["Instrument"]]
-    st.caption(f"{len(comp)} transactions de {titre['Instrument']} entre le "
+    st.caption(f"{len(comp)} observation(s) de {titre['Instrument']} entre le "
                f"{date_donnees - pd.Timedelta(days=int(jours)) + pd.Timedelta(days=1):%d/%m/%Y} et "
-               f"le {date_donnees:%d/%m/%Y}, durée résiduelle de {bas:.2f} à {haut:.2f} ans, "
-               f"au moins {tmin} transaction(s).")
+               f"le {date_donnees:%d/%m/%Y}, durée résiduelle de {fr(bas)} à {fr(haut)} ans, "
+               f"au moins {tmin} transaction(s) par observation.")
     stats = aide_prix.statistiques(comp) if len(comp) else pd.DataFrame()
     if stats.empty:
-        st.warning("Aucune transaction ne passe les filtres : élargissez la période ou la durée.")
+        st.warning("Aucune observation ne passe ces filtres : interprétation et comparaison de "
+                   "risque indisponibles.")
+        st.button("Élargir les filtres", key=f"elargir_{cle}", on_click=_elargir_filtres,
+                  args=(cle,))
     else:
-        affiche = stats.copy()
-        for col in ["Min", "Max", "Moyenne", "Moyenne pondérée (volume)", "Mode"]:
-            affiche[col] = [(_pct(v, 2) if i != "Prix moyen" else f"{v * 100:.2f} %")
-                            for i, v in zip(affiche.index, affiche[col])]
-        affiche["Observations"] = stats["Observations"].astype(int)
+        colonnes = ["Min", "Max", "Moyenne", "Moyenne pondérée (volume)", "Mode"]
+        affiche = stats[colonnes].map(lambda v: _pct(v, 2))
+        affiche["Observations"] = stats["Observations"].map(lambda v: fr(v, 0))
         affiche.index = ["Rendement moyen publié", "Rendement actuariel recalculé (YTM)",
                          "Prix moyen des comparables (pied de coupon)"]
-        st.dataframe(affiche, width="stretch")
+        _table_chiffres(affiche)
         with st.expander("Transactions retenues"):
-            st.dataframe(comp[["Date de transaction", "Émetteur", "ISIN", "Coupon",
-                               "Date d'échéance", "Maturité résiduelle (années)", "Prix moyen",
-                               "Rendement moyen", "Nombre de transactions",
-                               "Volume nominal échangé"]].sort_values("Date de transaction",
-                                                                       ascending=False),
-                         width="stretch", hide_index=True)
+            detail = comp.sort_values("Date de transaction", ascending=False)
+            table = pd.DataFrame({
+                "Date de transaction": detail["Date de transaction"].dt.strftime("%d/%m/%Y"),
+                "Émetteur": detail["Émetteur"], "ISIN": detail["ISIN"],
+                "Coupon": detail["Coupon"].map(lambda v: _pct(v, 2)),
+                "Échéance": detail[ECH].dt.strftime("%d/%m/%Y"),
+                "Durée résiduelle (ans)": detail["Maturité résiduelle (années)"].map(fr),
+                "Prix moyen": detail["Prix moyen"].map(lambda v: _pct(v, 2)),
+                "Rendement moyen": detail["Rendement moyen"].map(lambda v: _pct(v, 2)),
+                "Transactions": detail["Nombre de transactions"].map(lambda v: fr(v, 0)),
+                "Volume nominal (FCFA)": detail["Volume nominal échangé"].map(lambda v: fr(v, 0)),
+            })
+            st.dataframe(table, width="stretch", hide_index=True)
     return comp, stats
 
 
@@ -124,38 +205,45 @@ def _reference(stats: pd.DataFrame, cle: str) -> tuple[float, str]:
     return float(stats.loc["Rendement moyen", choix]), choix
 
 
-def _interpretation(rendement, prix, rendement_ref, prix_ref, montant):
+def _interpretation(rendement, prix, rendement_ref, prix_ref, montant, comp, cle):
     lecture = aide_prix.interpreter(rendement, prix, rendement_ref, prix_ref, montant)
-    if not lecture:
-        st.info("Pas de rendement de marché de référence : interprétation indisponible.")
+    if not lecture:  # l'absence de comparables est déjà signalée au-dessus
         return {}
-    st.subheader(f"Interprétation : {lecture['Verdict']}")
-    st.caption(f"Écart au rendement de référence ({_pct(rendement_ref, 2)}) : "
-               f"{lecture['Écart (pb)']:+.0f} pb. Prix de **ce titre** au rendement de "
-               f"référence : {prix_ref * 100:.4f} %. Le « prix moyen des comparables » du tableau "
-               "est la moyenne des prix d'autres titres (coupons et échéances différents) : "
-               "il ne se compare pas au prix de ce titre.")
+    titre, note = aide_prix.lecture_prudente(lecture, len(comp),
+                                             bool(st.session_state.get(f"p_{cle}")))
+    st.subheader(titre)
+    st.markdown(note)
     a, v = st.columns(2)
-    a.success(f"**Position acheteuse.** {lecture['Acheteur']}")
-    v.warning(f"**Position vendeuse.** {lecture['Vendeur']}")
+    # Cartes neutres : une couleur désignerait un bon et un mauvais côté de la même opération.
+    with a.container(border=True):
+        st.markdown(f"**Position acheteuse.** {lecture['Acheteur']}")
+    with v.container(border=True):
+        st.markdown(f"**Position vendeuse.** {lecture['Vendeur']}")
+    st.caption(f"Rendement de référence : {_pct(rendement_ref, 2)}. Prix de ce titre à ce rendement : "
+               f"{fr(prix_ref * 100, 4)} %. Ne le comparez pas au prix moyen du tableau, "
+               "qui porte sur d'autres coupons et échéances.")
     return lecture
 
 
 def _risque(titre_mesures: dict, comp: pd.DataFrame) -> None:
     """Paramètres de risque du titre face à ses comparables, avec interprétation."""
-    st.subheader("Risque de taux : le titre face à ses comparables")
-    if comp.empty:
-        st.info("Pas de comparables avec les filtres actuels : comparaison indisponible.")
+    if comp.empty:  # l'absence de comparables est déjà signalée au-dessus
         return
+    st.subheader("Risque de taux face aux comparables")
     tableau, phrases = aide_prix.risque_relatif(titre_mesures, comp)
-    st.dataframe(tableau.style.format("{:,.2f}", na_rep="n.d."), width="stretch")
+    affiche = tableau.map(fr)
+    affiche["Rang centile du titre"] = tableau["Rang centile du titre"].map(lambda v: fr(v, 0))
+    _table_chiffres(affiche)
+    if tableau.isna().to_numpy().any():
+        st.caption(f"n.d. : mesure non calculée. Le rendement par unité de duration n'a pas de sens "
+                   f"sous une duration de {fr(aide_prix.DURATION_MIN)}.")
     for phrase in phrases:
         st.markdown(f"- {phrase}")
 
 
 def _enregistrer(cle: str, ligne: dict, r_ref: float, base_ref: str, lecture: dict) -> None:
     """Bouton d'ajout de la simulation courante à la liste de la session."""
-    if st.button("💾 Enregistrer cette simulation", key=f"save_{cle}", type="primary"):
+    if st.button("Enregistrer cette simulation", key=f"save_{cle}", type="primary"):
         st.session_state.setdefault("simulations", []).append({
             "Enregistrée le": pd.Timestamp.now().strftime("%d/%m/%Y %H:%M:%S"), **ligne,
             "Période glissante (j)": st.session_state.get(f"j_{cle}"),
@@ -167,48 +255,70 @@ def _enregistrer(cle: str, ligne: dict, r_ref: float, base_ref: str, lecture: di
             "Lecture acheteur": lecture.get("Acheteur"), "Lecture vendeur": lecture.get("Vendeur"),
             "Dernière séance des données": f"{date_donnees:%d/%m/%Y}",
         })
-        st.toast("Simulation enregistrée.")
+        st.session_state.pop("simulations_videes", None)
+        st.session_state["simulation_ajoutee"] = True
+        st.rerun()  # l'onglet est un fragment : la liste, hors fragment, doit se réafficher
 
 
 # ---------------------------------------------------------------------------- BAT
-with onglet_bat:
-    st.markdown("**Caractéristiques du placement (BAT), base Exact/360, taux précompté**")
-    g, d = st.columns([3, 2])
+LIBELLES_SAISIE_BAT = {aide_prix.SAISIE_BAT_RENDEMENT: "Taux de rendement (%)",
+                       aide_prix.SAISIE_BAT_PRECOMPTE: "Taux précompté (%)",
+                       aide_prix.SAISIE_BAT_PRIX: "Prix (% du nominal)"}
+
+
+def _convertir_saisie_bat() -> None:
+    """Changer de mode de saisie décrit la même opération : on convertit, on ne réinterprète pas."""
+    dernier = st.session_state.get("dernier_bat")
+    if dernier:
+        st.session_state["v_bat"] = aide_prix.valeur_saisie_bat(
+            st.session_state["s_bat"], dernier["prix"], dernier["t"]) * 100
+
+
+@st.fragment
+def _onglet_bat() -> None:
+    resume = st.container(key="resume_bat")
+    st.caption("Base Exact/360, taux précompté.")
+    g, d = st.columns([3, 2], gap="large")
     with g:
-        titre, dv = _choisir_titre("BAT", "bat")
-        jours_res = (titre["Date d'échéance"] - pd.Timestamp(dv)).days
-        st.text_input("Émetteur", titre["Émetteur"], disabled=True, key=f"em_bat_{titre.name}")
-        st.text_input("Date d'échéance", f"{titre[ECH]:%d/%m/%Y}", disabled=True,
-                      key=f"ech_bat_{titre.name}")
-        nominal_u = st.number_input("Valeur nominale unitaire (FCFA)", value=1_000_000,
+        choix = _choisir_titre("BAT", "bat")
+        if choix is None:
+            return
+        titre, dv = choix
+        jours_res = (titre[ECH] - pd.Timestamp(dv)).days
+        st.caption(f"Émetteur : {titre['Émetteur']} · échéance : {titre[ECH]:%d/%m/%Y}")
+        c1, c2 = st.columns(2)
+        nominal_u = c1.number_input("Valeur nominale unitaire (FCFA)", value=1_000_000,
                                     step=100_000, key="nu_bat")
-        quantite = st.number_input("Nombre de titres", 1, 1_000_000, 10, key="q_bat")
-        saisie = st.radio("Je saisis", ["Le taux de rendement", "Le taux précompté", "Le prix"],
-                          horizontal=True, key="s_bat")
-        valeur = st.number_input("Valeur (en %)", value=6.0, step=0.05, format="%.4f",
-                                 key="v_bat") / 100
+        quantite = c2.number_input("Nombre de titres", 1, 1_000_000, 10, key="q_bat")
+        saisie = st.radio("Je saisis", list(LIBELLES_SAISIE_BAT), horizontal=True, key="s_bat",
+                          on_change=_convertir_saisie_bat)
+        st.session_state.setdefault("v_bat", 6.0)
+        valeur = st.number_input(LIBELLES_SAISIE_BAT[saisie], min_value=0.0, step=0.05,
+                                 format="%.4f", key="v_bat") / 100
     t = jours_res / 360
-    if saisie == "Le taux de rendement":
-        prix = 1 / (1 + valeur * t)
-    elif saisie == "Le taux précompté":
-        prix = 1 - valeur * t
-    else:
-        prix = valeur
-    rendement, precompte = (1 / prix - 1) / t, (1 - prix) / t
+    prix = aide_prix.prix_bat(saisie, valeur, t)
+    rendement = (1 / prix - 1) / t if prix > 0 else float("nan")
+    anomalie = aide_prix.anomalie_saisie(rendement, prix)
+    if anomalie:
+        resume.error(anomalie)
+        return
+    st.session_state["dernier_bat"] = {"prix": prix, "t": t}
+    precompte = (1 - prix) / t
     nominal = nominal_u * quantite
     net, interets = prix * nominal, nominal * (1 - prix)
+    _afficher_resume(resume, [("Montant net à payer", _fcfa(net)), ("Intérêts", _fcfa(interets))],
+                     f"Rendement {_pct(rendement)} · prix {fr(prix * 100, 4)} %")
     with d:
-        st.markdown("#### Résultats du placement")
-        st.metric("Durée de vie résiduelle", f"{jours_res} jours")
-        st.metric("Taux de rendement du placement", _pct(rendement))
-        st.metric("Taux précompté", _pct(precompte))
-        st.metric("Prix", f"{prix * 100:.4f} %")
-        st.metric("Montant net (à payer)", _fcfa(net))
-        st.metric("Intérêts", _fcfa(interets))
+        st.markdown("##### Détail du placement")
+        _afficher_lignes([("Durée de vie résiduelle", f"{fr(jours_res, 0)} jours"),
+                          ("Taux de rendement", _pct(rendement)),
+                          ("Taux précompté", _pct(precompte)),
+                          ("Prix", f"{fr(prix * 100, 4)} %"),
+                          ("Montant nominal", _fcfa(nominal))])
     comp, stats = _aide(titre, jours_res / 365, "bat")
     r_ref, base_ref = _reference(stats, "bat")
     p_ref = 1 / (1 + r_ref * t)
-    lecture = _interpretation(rendement, prix, r_ref, p_ref, nominal)
+    lecture = _interpretation(rendement, prix, r_ref, p_ref, nominal, comp, "bat")
     t_bat = sim.Titre(echeance=titre[ECH], coupon=0.0)
     ytm_bat = sim.taux_depuis_prix(t_bat, prix, pd.Timestamp(dv))
     m_bat = sim.metriques(t_bat, ytm_bat, pd.Timestamp(dv))
@@ -227,27 +337,44 @@ with onglet_bat:
         "Intérêts (FCFA)": interets, "Prix au rendement de référence (%)": p_ref * 100,
     }, r_ref, base_ref, lecture)
 
+
 # ---------------------------------------------------------------------------- OAT
-with onglet_oat:
-    st.markdown("**Caractéristiques du placement (OAT), base Exact/365, rendement actuariel**")
-    g, d = st.columns([3, 2])
+SAISIE_OAT_RENDEMENT = "Le rendement exigé"
+SAISIE_OAT_PRIX = "Le prix pied de coupon"
+LIBELLES_SAISIE_OAT = {SAISIE_OAT_RENDEMENT: "Rendement exigé (%)",
+                       SAISIE_OAT_PRIX: "Prix pied de coupon (% du nominal résiduel)"}
+
+
+def _convertir_saisie_oat() -> None:
+    dernier = st.session_state.get("dernier_oat")
+    if dernier:
+        cle = "rendement" if st.session_state["s_oat"] == SAISIE_OAT_RENDEMENT else "prix"
+        st.session_state["v_oat"] = dernier[cle] * 100
+
+
+@st.fragment
+def _onglet_oat() -> None:
+    resume = st.container(key="resume_oat")
+    st.caption("Base Exact/365, rendement actuariel.")
+    g, d = st.columns([3, 2], gap="large")
     with g:
-        titre, dv = _choisir_titre("OAT", "oat")
+        choix = _choisir_titre("OAT", "oat")
+        if choix is None:
+            return
+        titre, dv = choix
         dv = pd.Timestamp(dv)
-        echeance = titre["Date d'échéance"]
-        c1, c2 = st.columns(2)
-        c1.text_input("Émetteur", titre["Émetteur"], disabled=True, key=f"em_oat_{titre.name}")
-        c2.text_input("Date d'échéance", f"{echeance:%d/%m/%Y}", disabled=True, key=f"ech_oat_{titre.name}")
-        coupon = c1.number_input("Taux d'intérêt (coupon, %)", value=float(titre["Coupon"]) * 100,
-                                 step=0.05, format="%.4f", key=f"c_oat_{titre.name}") / 100
+        echeance = titre[ECH]
         mode = sim.normaliser_amortissement(titre["Mode amortissement"])
-        c2.text_input("Remboursement", sim.LIBELLES_AMORTISSEMENT[mode], disabled=True,
-                      key=f"am_oat_{titre.name}")
+        st.caption(f"Émetteur : {titre['Émetteur']} · échéance : {echeance:%d/%m/%Y} · "
+                   f"{sim.LIBELLES_AMORTISSEMENT[mode]}")
+        coupon = st.number_input("Taux d'intérêt (coupon, %)", value=float(titre["Coupon"]) * 100,
+                                 step=0.05, format="%.4f", key=f"c_oat_{titre.name}") / 100
         # Dernier anniversaire de l'échéance avant la date de valeur : coupons réguliers.
         annees = max(int((echeance - dv).days // 365.25) + 1, 1)
         jouissance_def = echeance - pd.DateOffset(years=annees)
         while jouissance_def + pd.DateOffset(years=1) <= dv:
             jouissance_def += pd.DateOffset(years=1)
+        c1, c2 = st.columns(2)
         if mode != sim.AMORTISSEMENT_IN_FINE:
             st.info("Titre amortissable : renseignez sa date de jouissance (émission) et son "
                     "différé pour un échéancier exact.")
@@ -259,14 +386,21 @@ with onglet_oat:
         nominal_u = c1.number_input("Valeur nominale unitaire (FCFA)", value=10_000, step=1_000,
                                     key="nu_oat")
         quantite = c2.number_input("Nombre de titres", 1, 10_000_000, 1_000, key="q_oat")
-        saisie = st.radio("Je saisis", ["Le rendement exigé", "Le prix pied de coupon"],
-                          horizontal=True, key="s_oat")
-        valeur = st.number_input("Valeur (en %)", value=6.5 if saisie.startswith("Le rend")
-                                 else 100.0, step=0.05, format="%.4f", key=f"v_oat_{saisie}") / 100
+        saisie = st.radio("Je saisis", list(LIBELLES_SAISIE_OAT), horizontal=True, key="s_oat",
+                          on_change=_convertir_saisie_oat)
+        st.session_state.setdefault("v_oat", 6.5)
+        valeur = st.number_input(LIBELLES_SAISIE_OAT[saisie], min_value=0.0, step=0.05,
+                                 format="%.4f", key="v_oat") / 100
     t_oat = sim.Titre(echeance=echeance, coupon=coupon, date_jouissance=pd.Timestamp(jouissance),
                       amortissement=mode, differe_annees=int(differe))
-    rendement = valeur if saisie.startswith("Le rend") else sim.taux_depuis_prix(t_oat, valeur, dv)
+    par_le_prix = saisie == SAISIE_OAT_PRIX
+    rendement = sim.taux_depuis_prix(t_oat, valeur, dv) if par_le_prix else valeur
+    anomalie = aide_prix.anomalie_saisie(rendement, valeur if par_le_prix else None)
+    if anomalie:
+        resume.error(anomalie)
+        return
     m = sim.metriques(t_oat, rendement, dv)
+    st.session_state["dernier_oat"] = {"rendement": rendement, "prix": m["Prix pied de coupon"]}
     nominal = nominal_u * quantite
     encours = m["Encours résiduel"]
     flux = sim.flux_a_venir(t_oat, dv)
@@ -274,26 +408,31 @@ with onglet_oat:
                                for c in ["Intérêt", "Amortissement", "Flux"]})
     net = m["Prix total"] * nominal
     interets = flux_fcfa["Intérêt"].sum()
+    gain = flux_fcfa["Flux"].sum() - net
+    _afficher_resume(resume, [("Montant net à payer", _fcfa(net)), ("Gain à l'échéance", _fcfa(gain))],
+                     f"Rendement {_pct(rendement)} · prix {fr(m['Prix pied de coupon'] * 100, 4)} %")
     with d:
-        st.markdown("#### Résultats du placement")
-        st.metric("Durée de vie résiduelle", f"{m['Maturité résiduelle (années)']:.2f} ans")
-        st.metric("Taux de rendement actuariel", _pct(rendement))
-        st.metric("Prix pied de coupon", f"{m['Prix pied de coupon'] * 100:.4f} %")
-        st.metric("Coupon couru", f"{m['Coupon couru'] * 100:.4f} %")
-        st.metric("Montant net (à payer, coupon couru inclus)", _fcfa(net))
-        st.metric("Intérêts à percevoir jusqu'à l'échéance", _fcfa(interets))
-        st.metric("Gain total à l'échéance", _fcfa(flux_fcfa["Flux"].sum() - net))
-        st.caption(f"Duration modifiée {m['Duration modifiée']:.2f} · convexité "
-                   f"{m['Convexité']:.2f} · rendement courant "
-                   f"{_pct(coupon / m['Prix pied de coupon'], 2)}")
+        st.markdown("##### Détail du placement")
+        _afficher_lignes([
+            ("Durée de vie résiduelle", f"{fr(m['Maturité résiduelle (années)'])} ans"),
+            ("Rendement actuariel", _pct(rendement)),
+            ("Prix pied de coupon", f"{fr(m['Prix pied de coupon'] * 100, 4)} %"),
+            ("Coupon couru (inclus au montant net)", f"{fr(m['Coupon couru'] * 100, 4)} %"),
+            ("Intérêts à percevoir", _fcfa(interets)),
+            ("Montant nominal", _fcfa(nominal)),
+            ("Duration modifiée", fr(m["Duration modifiée"])),
+            ("Convexité", fr(m["Convexité"])),
+            ("Rendement courant", _pct(coupon / m["Prix pied de coupon"], 2)),
+        ])
     with st.expander("Échéancier des flux à venir (FCFA)"):
-        st.dataframe(flux_fcfa[["Date", "Intérêt", "Amortissement", "Flux"]].style.format(
-            {"Date": "{:%d/%m/%Y}", "Intérêt": "{:,.0f}", "Amortissement": "{:,.0f}",
-             "Flux": "{:,.0f}"}), width="stretch", hide_index=True)
+        echeancier = pd.DataFrame({"Date": flux_fcfa["Date"].dt.strftime("%d/%m/%Y"),
+                                   **{c: flux_fcfa[c].map(lambda v: fr(v, 0))
+                                      for c in ["Intérêt", "Amortissement", "Flux"]}})
+        _table_chiffres(echeancier, sans_index=True)
     comp, stats = _aide(titre, m["Maturité résiduelle (années)"], "oat")
     r_ref, base_ref = _reference(stats, "oat")
     p_ref = sim.prix_depuis_taux(t_oat, r_ref, dv)["Prix pied de coupon"]
-    lecture = _interpretation(rendement, m["Prix pied de coupon"], r_ref, p_ref, nominal)
+    lecture = _interpretation(rendement, m["Prix pied de coupon"], r_ref, p_ref, nominal, comp, "oat")
     _risque({"Maturité résiduelle (années)": m["Maturité résiduelle (années)"],
              "Duration modifiée": m["Duration modifiée"], "Convexité": m["Convexité"],
              "DV01 (FCFA / M nominal)": m["DV01 (pour 10 000 FCFA)"] * 100,
@@ -310,21 +449,40 @@ with onglet_oat:
         "Prix au rendement de référence (%)": p_ref * 100,
     }, r_ref, base_ref, lecture)
 
+
+# Fragments : une saisie ne recalcule que son onglet, pas l'autre.
+with onglet_bat:
+    _onglet_bat()
+with onglet_oat:
+    _onglet_oat()
+
 # ---------------------------------------------------------------------------- Simulations
 st.divider()
-st.header("📋 Simulations enregistrées (session en cours)")
+st.subheader("Simulations enregistrées")
 simulations = st.session_state.get("simulations", [])
 if not simulations:
-    st.caption("Aucune simulation enregistrée : utilisez le bouton « Enregistrer cette "
-               "simulation » sous chaque résultat. La liste se vide à la fermeture de la page.")
+    videes = st.session_state.get("simulations_videes")
+    if videes:
+        st.caption(f"Liste vidée ({len(videes)} simulation(s)).")
+        if st.button("Annuler"):
+            st.session_state["simulations"] = st.session_state.pop("simulations_videes")
+            st.rerun()
+    else:
+        st.caption("Aucune simulation pour l'instant. La liste se vide à la fermeture de la page : "
+                   "téléchargez-la pour la conserver.")
 else:
     tableau = pd.DataFrame(simulations)
-    st.dataframe(tableau, width="stretch", hide_index=True)
-    c1, c2 = st.columns([1, 1])
+    affichage = tableau.copy()
+    for colonne in affichage.select_dtypes("number").columns:
+        decimales = 4 if "%" in colonne else 1 if "(pb)" in colonne else 2 if "±" in colonne else 0
+        affichage[colonne] = affichage[colonne].map(lambda v, n=decimales: fr(v, n))
+    st.dataframe(affichage, width="stretch", hide_index=True)
+    c1, c2 = st.columns(2)
     c1.download_button(
-        "⬇️ Télécharger en CSV", tableau.to_csv(index=False, sep=";", decimal=",")
+        "Télécharger en CSV", tableau.to_csv(index=False, sep=";", decimal=",")
         .encode("utf-8-sig"), file_name=f"simulations_umoa_{pd.Timestamp.now():%Y%m%d_%H%M}.csv",
         mime="text/csv", type="primary")
-    if c2.button("🗑️ Vider la liste"):
+    if c2.button("Vider la liste"):
+        st.session_state["simulations_videes"] = simulations
         st.session_state["simulations"] = []
         st.rerun()

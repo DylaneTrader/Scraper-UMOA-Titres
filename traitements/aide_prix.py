@@ -11,6 +11,79 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+#: Rendement au-delà duquel une saisie est tenue pour une erreur plutôt que pour un marché.
+RENDEMENT_MAX_PLAUSIBLE = 0.30
+
+#: Nombre d'observations sous lequel la référence de marché est signalée comme fragile.
+OBSERVATIONS_FRAGILES = 5
+
+SAISIE_BAT_RENDEMENT = "Le taux de rendement"
+SAISIE_BAT_PRECOMPTE = "Le taux précompté"
+SAISIE_BAT_PRIX = "Le prix"
+
+
+def fr(x, d: int = 2) -> str:
+    """Nombre au format français (espace fine, virgule) ; « n.d. » s'il manque."""
+    if x is None or pd.isna(x):
+        return "n.d."
+    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+
+
+def prix_bat(saisie: str, valeur: float, t: float) -> float:
+    """Prix d'un BAT (fraction du nominal) depuis la valeur saisie, `t` en base Exact/360."""
+    if saisie == SAISIE_BAT_RENDEMENT:
+        return 1 / (1 + valeur * t)
+    if saisie == SAISIE_BAT_PRECOMPTE:
+        return 1 - valeur * t
+    return valeur
+
+
+def valeur_saisie_bat(saisie: str, prix: float, t: float) -> float:
+    """Inverse de `prix_bat` : la même opération exprimée dans un autre mode de saisie."""
+    if saisie == SAISIE_BAT_RENDEMENT:
+        return (1 / prix - 1) / t
+    if saisie == SAISIE_BAT_PRECOMPTE:
+        return (1 - prix) / t
+    return prix
+
+
+def anomalie_saisie(rendement: float, prix: float | None = None) -> str | None:
+    """Motif pour lequel une saisie ne doit pas produire de résultat, sinon None."""
+    if prix is not None and (pd.isna(prix) or prix <= 0):
+        return "Le prix doit être strictement positif."
+    if rendement is None or pd.isna(rendement):
+        return "Aucun rendement ne correspond à ce prix : vérifiez la valeur saisie."
+    if rendement <= 0 or rendement > RENDEMENT_MAX_PLAUSIBLE:
+        return (f"Cette saisie donne un rendement de {fr(rendement * 100, 2)} %, hors de la plage "
+                f"plausible (0 à {fr(RENDEMENT_MAX_PLAUSIBLE * 100, 0)} %) : vérifiez la valeur "
+                "saisie.")
+    return None
+
+
+def titre_par_defaut(secondaire: pd.DataFrame, isins: list[str], date_fin: pd.Timestamp,
+                     jours: int = 90) -> int:
+    """Position, dans `isins`, du titre le plus traité récemment : celui qui a des comparables."""
+    if not isins:
+        return 0
+    debut = pd.Timestamp(date_fin).normalize() - pd.Timedelta(days=int(jours))
+    recent = secondaire[(secondaire["Date de transaction"] > debut)
+                        & secondaire["ISIN"].isin(isins)]
+    if recent.empty:
+        return 0
+    return isins.index(recent.groupby("ISIN")["Nombre de transactions"].sum().idxmax())
+
+
+def lecture_prudente(lecture: dict, observations: int, meme_emetteur: bool) -> tuple[str, str]:
+    """Titre et note du verdict : il ne doit pas paraître plus sûr que ce qui le fonde."""
+    perimetre = "même émetteur" if meme_emetteur else "tous émetteurs confondus"
+    note = (f"{lecture['Écart (pb)']:+.0f} pb face à {observations} observation(s), {perimetre}."
+            .replace("-", "−"))
+    if observations < OBSERVATIONS_FRAGILES:
+        note += f" Base fragile : moins de {OBSERVATIONS_FRAGILES} observations."
+    if not meme_emetteur:
+        note += " Le risque de crédit n'est pas comparé : cochez « Même émetteur » pour l'écarter."
+    return f"Lecture indicative : {lecture['Verdict']}", note
+
 
 def filtrer_comparables(secondaire: pd.DataFrame, date_fin: pd.Timestamp, jours: int,
                         maturite_min: float, maturite_max: float,
@@ -142,7 +215,7 @@ def risque_relatif(titre: dict, comparables: pd.DataFrame) -> tuple[pd.DataFrame
                 else "aussi sensible")
         phrases.append(
             f"**Sensibilité aux taux** : une hausse de 100 pb ferait perdre environ "
-            f"{md['Titre simulé']:.2f} % au titre, contre {md['Médiane comparables']:.2f} % pour "
+            f"{fr(md['Titre simulé'])} % au titre, contre {fr(md['Médiane comparables'])} % pour "
             f"la médiane des comparables : il est {sens} que ses comparables "
             f"(rang centile {md['Rang centile du titre']:.0f}). "
             + ("L'acheteur porte plus de risque de taux ; le vendeur s'en défait."
@@ -159,7 +232,7 @@ def risque_relatif(titre: dict, comparables: pd.DataFrame) -> tuple[pd.DataFrame
         rapport = conv["Titre simulé"] / conv["Médiane comparables"] - 1
         plus = rapport >= 0
         phrases.append(
-            f"**Convexité** : {conv['Titre simulé']:.2f} contre {conv['Médiane comparables']:.2f}. "
+            f"**Convexité** : {fr(conv['Titre simulé'])} contre {fr(conv['Médiane comparables'])}. "
             + ("Proche de la médiane : pas d'avantage notable face aux grands mouvements de taux."
                if abs(rapport) < 0.1 else "Plus forte que la médiane : le titre gagne davantage quand les taux baissent qu'il "
                "ne perd quand ils montent, à duration égale (avantage pour l'acheteur)."

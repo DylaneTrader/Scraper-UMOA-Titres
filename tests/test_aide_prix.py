@@ -36,6 +36,48 @@ def test_filtres_et_mode():
     assert stats.loc["Rendement moyen", "Min"] == 0.06
 
 
+def test_format_francais():
+    assert aide_prix.fr(1234567.891, 2) == "1 234 567,89"
+    assert aide_prix.fr(float("nan")) == "n.d."
+
+
+def test_changer_de_mode_bat_conserve_l_operation():
+    t = 42 / 360
+    prix = aide_prix.prix_bat(aide_prix.SAISIE_BAT_RENDEMENT, 0.06, t)
+    for saisie in (aide_prix.SAISIE_BAT_RENDEMENT, aide_prix.SAISIE_BAT_PRECOMPTE,
+                   aide_prix.SAISIE_BAT_PRIX):
+        valeur = aide_prix.valeur_saisie_bat(saisie, prix, t)
+        assert abs(aide_prix.prix_bat(saisie, valeur, t) - prix) < 1e-12
+
+
+def test_saisies_aberrantes_bloquees():
+    assert aide_prix.anomalie_saisie(0.06, 0.99) is None
+    assert aide_prix.anomalie_saisie(0.06) is None
+    assert "positif" in aide_prix.anomalie_saisie(float("nan"), 0.0)
+    assert "plausible" in aide_prix.anomalie_saisie(134.28, 0.06)
+    assert "plausible" in aide_prix.anomalie_saisie(0.0, 1.0)
+    assert "Aucun rendement" in aide_prix.anomalie_saisie(float("nan"), 0.99)
+
+
+def test_titre_par_defaut_le_plus_traite():
+    df = pd.DataFrame({"Date de transaction": pd.to_datetime(["2026-10-20", "2026-10-21",
+                                                              "2020-01-01"]),
+                       "ISIN": ["B", "C", "A"], "Nombre de transactions": [1, 4, 50]})
+    assert aide_prix.titre_par_defaut(df, ["A", "B", "C"], pd.Timestamp("2026-10-30")) == 2
+    assert aide_prix.titre_par_defaut(df, ["A"], pd.Timestamp("2026-10-30")) == 0
+    assert aide_prix.titre_par_defaut(df, [], pd.Timestamp("2026-10-30")) == 0
+
+
+def test_lecture_prudente_dit_ses_limites():
+    lecture = {"Verdict": "favorable à l'acheteur", "Écart (pb)": 12.0}
+    titre, note = aide_prix.lecture_prudente(lecture, 3, False)
+    assert titre == "Lecture indicative : favorable à l'acheteur"
+    assert "+12 pb" in note and "tous émetteurs" in note and "fragile" in note
+    assert "risque de crédit" in note
+    _, note = aide_prix.lecture_prudente(lecture, 8, True)
+    assert "fragile" not in note and "risque de crédit" not in note
+
+
 def test_risque_relatif_titre_plus_sensible():
     titre = {"Maturité résiduelle (années)": 4.0, "Duration modifiée": 3.6, "Convexité": 15.0,
              "DV01 (FCFA / M nominal)": 360.0, "YTM": 0.065}
