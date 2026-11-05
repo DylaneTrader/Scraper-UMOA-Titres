@@ -15,8 +15,10 @@ import streamlit as st
 
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
+sys.path.insert(0, str(RACINE / "app"))
 
 from traitements import aide_prix, chargement, simulateur as sim  # noqa: E402
+import vue_calendrier  # noqa: E402
 
 # Streamlit Cloud ne recharge que les modules du dossier de l'application (app/) après une mise à
 # jour du dépôt : sans rechargement explicite, une version périmée de traitements/ resterait en
@@ -106,7 +108,7 @@ st.caption(f"Intérêts et rentabilité d'un placement. Données du marché seco
            f"depuis {df['Date de transaction'].min():%Y}). Ces résultats sont des calculs, "
            "pas des conseils.")
 
-onglet_bat, onglet_oat = st.tabs(["Bons du Trésor (BAT)", "Obligations (OAT)"])
+onglet_bat, onglet_oat, onglet_calendrier = st.tabs(["Bons (BAT)", "Obligations (OAT)", "Calendrier"])
 
 
 def _afficher_resume(zone, principaux: list[tuple[str, str]], detail: str) -> None:
@@ -450,27 +452,23 @@ def _onglet_oat() -> None:
     }, r_ref, base_ref, lecture)
 
 
-# Fragments : une saisie ne recalcule que son onglet, pas l'autre.
-with onglet_bat:
-    _onglet_bat()
-with onglet_oat:
-    _onglet_oat()
-
 # ---------------------------------------------------------------------------- Simulations
-st.divider()
-st.subheader("Simulations enregistrées")
-simulations = st.session_state.get("simulations", [])
-if not simulations:
-    videes = st.session_state.get("simulations_videes")
-    if videes:
-        st.caption(f"Liste vidée ({len(videes)} simulation(s)).")
-        if st.button("Annuler"):
-            st.session_state["simulations"] = st.session_state.pop("simulations_videes")
-            st.rerun()
-    else:
-        st.caption("Aucune simulation pour l'instant. La liste se vide à la fermeture de la page : "
-                   "téléchargez-la pour la conserver.")
-else:
+def _section_simulations(cle: str) -> None:
+    """La liste commune aux deux onglets de simulation : elle n'a pas sa place sous le calendrier."""
+    st.divider()
+    st.subheader("Simulations enregistrées")
+    simulations = st.session_state.get("simulations", [])
+    if not simulations:
+        videes = st.session_state.get("simulations_videes")
+        if videes:
+            st.caption(f"Liste vidée ({len(videes)} simulation(s)).")
+            if st.button("Annuler", key=f"annuler_{cle}"):
+                st.session_state["simulations"] = st.session_state.pop("simulations_videes")
+                st.rerun()
+        else:
+            st.caption("Aucune simulation pour l'instant. La liste se vide à la fermeture de la "
+                       "page : téléchargez-la pour la conserver.")
+        return
     tableau = pd.DataFrame(simulations)
     affichage = tableau.copy()
     for colonne in affichage.select_dtypes("number").columns:
@@ -481,8 +479,19 @@ else:
     c1.download_button(
         "Télécharger en CSV", tableau.to_csv(index=False, sep=";", decimal=",")
         .encode("utf-8-sig"), file_name=f"simulations_umoa_{pd.Timestamp.now():%Y%m%d_%H%M}.csv",
-        mime="text/csv", type="primary")
-    if c2.button("Vider la liste"):
+        mime="text/csv", type="primary", key=f"csv_{cle}")
+    if c2.button("Vider la liste", key=f"vider_{cle}"):
         st.session_state["simulations_videes"] = simulations
         st.session_state["simulations"] = []
         st.rerun()
+
+
+# Fragments : une saisie ne recalcule que son onglet, pas les autres.
+with onglet_bat:
+    _onglet_bat()
+    _section_simulations("bat")
+with onglet_oat:
+    _onglet_oat()
+    _section_simulations("oat")
+with onglet_calendrier:
+    vue_calendrier.afficher()
