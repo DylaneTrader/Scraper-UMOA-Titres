@@ -38,6 +38,25 @@ st.set_page_config(page_title="Simulateur UMOA-Titres", page_icon="🧮", layout
 # pendant la saisie, et des onglets assez larges pour le doigt.
 st.markdown("""
 <style>
+/* Charte FinanceMatrix. Couleurs translucides ou valables sur les deux fonds : l'application suit
+   le thème clair ou sombre du système. */
+h1 { font-weight: 700 !important; line-height: 1.12 !important; letter-spacing: -.02em; }
+h2, h3 { font-weight: 700 !important; line-height: 1.2 !important; letter-spacing: -.012em; }
+.stTabs [role="tablist"] { gap: 4px; padding: 4px; border-radius: 10px; overflow-x: auto;
+                           scrollbar-width: none; background: rgba(141, 146, 151, .18); }
+.stTabs [role="tablist"]::-webkit-scrollbar { display: none; }
+.stTabs [role="tab"] { padding: 8px 16px; border-radius: 7px; white-space: nowrap;
+                       transition: background-color 120ms ease-out, color 120ms ease-out; }
+.stTabs [aria-selected="true"], .stTabs [aria-selected="true"]:hover { background: #0C64CF !important;
+                                                                       color: #FFFFFF !important; }
+.stTabs [aria-selected="true"] p { color: #FFFFFF !important; }
+.stTabs [role="tab"] .react-aria-SelectionIndicator, .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
+.stButton > button, .stDownloadButton > button { font-weight: 600;
+  transition: transform 100ms ease-out, background-color 120ms ease-out; }
+.stButton > button:active, .stDownloadButton > button:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .stTabs [role="tab"]:not([aria-selected="true"]):hover { background: rgba(141, 146, 151, .18); }
+}
 .resume { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; }
 .resume .libelle { display: block; font-size: .875rem; opacity: .75; }
 .resume .valeur { display: block; font-size: 2rem; font-weight: 600; line-height: 1.2;
@@ -50,13 +69,14 @@ st.markdown("""
 .lignes dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap;
              font-variant-numeric: tabular-nums; }
 [class*="st-key-resume_"] { padding: .875rem 1rem .75rem; border-radius: .5rem;
-                            border: 1px solid rgba(128, 128, 128, .28);
-                            background: rgba(128, 128, 128, .08); }
+                            border: 1px solid rgba(141, 146, 151, .28);
+                            background: rgba(141, 146, 151, .08); }
 [data-testid="stTable"] td, [data-testid="stTable"] thead th:not(:first-child) {
   text-align: right !important; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   h1 { font-size: 1.75rem !important; }
-  button[role="tab"] { flex: 1; min-height: 44px; }
+  .stTabs [role="tablist"] { height: auto; }
+  .stTabs [role="tab"] { flex: 1; height: auto; min-height: 44px; padding: 8px; justify-content: center; }
   [data-testid="stTable"] { overflow-x: auto; }
   [data-testid="stTable"] th, [data-testid="stTable"] td { white-space: nowrap; }
   [data-testid="stTable"] tbody th { white-space: normal; min-width: 9rem; }
@@ -65,7 +85,7 @@ st.markdown("""
                                                                      z-index: 5; }
   /* Le fond suit le thème sans le connaître : matière floutée plutôt que couleur fixe. */
   [class*="st-key-resume_"] { padding: .625rem .75rem .5rem;
-                              background: rgba(128, 128, 128, .2);
+                              background: rgba(141, 146, 151, .2);
                               -webkit-backdrop-filter: blur(24px) saturate(160%);
                               backdrop-filter: blur(24px) saturate(160%);
                               box-shadow: 0 6px 12px -8px rgba(0, 0, 0, .5); }

@@ -1,8 +1,24 @@
-# Bleu institutionnel : le rouge par défaut de Streamlit évoque une perte en finance.
+# Charte FinanceMatrix : bleu marine, neutres froids, Cambria.
 # Une section par thème : un simple [theme] figerait l'application en clair au lieu de suivre
-# le réglage du système.
+# le réglage du système. Le sombre reprend le marine de la barre latérale de FinanceMatrix.
 [theme.light]
-primaryColor = "#1F6FC5"
+primaryColor = "#0C64CF"
+backgroundColor = "#FAFAFC"
+secondaryBackgroundColor = "#F2F5FF"
+textColor = "#001A26"
+linkColor = "#0C64CF"
+borderColor = "#D5D7DD"
+font = "Cambria, Georgia, 'Times New Roman', serif"
+headingFont = "Cambria, Georgia, 'Times New Roman', serif"
+baseRadius = "0.5rem"
 
 [theme.dark]
-primaryColor = "#5AA2F0"
+primaryColor = "#4284EB"
+backgroundColor = "#001A26"
+secondaryBackgroundColor = "#003250"
+textColor = "#F2F5FF"
+linkColor = "#B9CCFE"
+borderColor = "#686D71"
+font = "Cambria, Georgia, 'Times New Roman', serif"
+headingFont = "Cambria, Georgia, 'Times New Roman', serif"
+baseRadius = "0.5rem"
