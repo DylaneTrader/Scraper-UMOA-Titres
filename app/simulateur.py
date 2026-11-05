@@ -17,16 +17,20 @@ RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "app"))
 
-from traitements import aide_prix, chargement, simulateur as sim  # noqa: E402
-import vue_calendrier  # noqa: E402
+from traitements import aide_prix, calendrier, chargement, simulateur as sim  # noqa: E402
 
 # Streamlit Cloud ne recharge que les modules du dossier de l'application (app/) après une mise à
 # jour du dépôt : sans rechargement explicite, une version périmée de traitements/ resterait en
-# mémoire jusqu'au redémarrage (AttributeError sur une fonction ajoutée).
+# mémoire jusqu'au redémarrage (AttributeError sur une fonction ajoutée). Cela se fait ici, à chaque
+# exécution : un module importé une fois n'est plus réexécuté, et reload met à jour l'objet module
+# que vue_calendrier partage.
 import importlib  # noqa: E402
 
 aide_prix = importlib.reload(aide_prix)
+calendrier = importlib.reload(calendrier)
 sim = importlib.reload(sim)
+
+import vue_calendrier  # noqa: E402
 
 st.set_page_config(page_title="Simulateur UMOA-Titres", page_icon="🧮", layout="wide")
 

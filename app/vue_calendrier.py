@@ -6,18 +6,14 @@ Le texte provient de fichiers collectés sur le web : il est échappé avant d'e
 """
 from __future__ import annotations
 
-import importlib
 from datetime import date
 from html import escape
 
 import pandas as pd
 import streamlit as st
 
+# simulateur.py recharge ces modules à chaque exécution, voir son commentaire.
 from traitements import aide_prix, calendrier, chargement
-
-# Même raison que dans simulateur.py : Streamlit Cloud ne recharge pas seul traitements/.
-aide_prix = importlib.reload(aide_prix)
-calendrier = importlib.reload(calendrier)
 
 fr = aide_prix.fr
 

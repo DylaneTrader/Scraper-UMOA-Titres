@@ -68,6 +68,17 @@ def test_onglet_calendrier_s_affiche_et_filtre():
     assert "Mali" in lignes and "Sénégal" not in lignes
 
 
+def test_module_calendrier_perime_recharge_a_chaque_execution():
+    """Après un déploiement, le serveur garde les modules en mémoire : l'ancien calendrier reste."""
+    _app()  # vue_calendrier est maintenant en cache, il ne sera plus réimporté.
+    from traitements import calendrier
+
+    del calendrier.synthese_agenda
+    app = _app()
+    html = " ".join(m.value for m in app.markdown)
+    assert "Prochaine séance" in html
+
+
 def test_vue_calendrier_echappe_les_donnees_collectees():
     sys.path.insert(0, str(Path(APP).parent.parent))
     sys.path.insert(0, str(Path(APP).parent))
