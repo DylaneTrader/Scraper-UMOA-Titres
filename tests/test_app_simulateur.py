@@ -1,13 +1,27 @@
 # -*- coding: utf-8 -*-
 """Parcours de l'application : ignoré là où Streamlit n'est pas installé (CI des données)."""
+import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
+from streamlit.testing.v1.element_tree import ButtonGroup  # noqa: E402
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "simulateur.py")
+
+
+@pytest.fixture(autouse=True)
+def _choix_unique_dans_apptest(monkeypatch):
+    """AppTest parcourt lettre à lettre la valeur d'un segmented_control à choix unique."""
+    def indices(self):
+        valeur = self.value
+        valeurs = [valeur] if isinstance(valeur, str) else list(valeur or [])
+        return [self.options.index(self.format_func(v)) for v in valeurs]
+
+    monkeypatch.setattr(ButtonGroup, "indices", property(indices))
 
 
 def _app():
@@ -40,6 +54,34 @@ def test_filtres_vides_un_seul_message_et_bouton_elargir():
     assert not app.exception
     assert app.number_input(key="j_bat").value == 365
     assert not any("Aucune observation" in w.value for w in app.warning)
+
+
+def test_onglet_calendrier_s_affiche_et_filtre():
+    app = _app()
+    html = " ".join(m.value for m in app.markdown)
+    assert "Prochaine séance" in html and "cal-ligne" in html
+    # Un pays seul : l'agenda ne montre plus que lui, sans planter.
+    app.session_state["cal_pays"] = ["Mali"]
+    app.run()
+    assert not app.exception
+    lignes = " ".join(m.value for m in app.markdown if "cal-ligne" in m.value)
+    assert "Mali" in lignes and "Sénégal" not in lignes
+
+
+def test_vue_calendrier_echappe_les_donnees_collectees():
+    sys.path.insert(0, str(Path(APP).parent.parent))
+    sys.path.insert(0, str(Path(APP).parent))
+    import vue_calendrier
+
+    ligne = vue_calendrier.ligne_agenda(pd.Series({
+        "Date": pd.Timestamp("2026-11-04"), "Pays": "<script>x</script>",
+        "Instrument": "Autre", "Jours restants": 3, "Enveloppe (Mds FCFA)": 7.5,
+        "État attendu": "Planifiée", "Lien": "javascript:alert(1)",
+    }))
+    assert "<script>" not in ligne and "&lt;script&gt;" in ligne
+    assert "javascript:" not in ligne
+    assert "7,5 Mds" in ligne
+    assert vue_calendrier.mds(50.13) == "50,13" and vue_calendrier.mds(30.0) == "30"
 
 
 def test_prix_nul_affiche_une_erreur_sans_planter():

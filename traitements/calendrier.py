@@ -24,6 +24,8 @@ n'en donnent qu'une borne inférieure.
 """
 from __future__ import annotations
 
+import calendar as calmod
+
 import numpy as np
 import pandas as pd
 
@@ -42,6 +44,66 @@ JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi",
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
         "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+#: Codes à deux lettres des pays, pour les cases étroites de la grille mensuelle.
+CODES_PAYS = {"Bénin": "BJ", "Burkina Faso": "BF", "Côte d'Ivoire": "CI", "Guinée-Bissau": "GW",
+              "Mali": "ML", "Niger": "NE", "Sénégal": "SN", "Togo": "TG"}
+
+
+def libelle_echeance(jours: int) -> str:
+    """Délai avant une séance, tel qu'on le dirait."""
+    if jours <= 0:
+        return "Aujourd'hui"
+    if jours == 1:
+        return "Demain"
+    return f"Dans {int(jours)} j"
+
+
+def instrument_court(instrument) -> str:
+    """Libellé d'instrument réduit à ce qui distingue les séances entre elles."""
+    texte = str(instrument)
+    if texte.startswith("Émission simultanée"):
+        return "BAT + OAT"
+    return texte.split(" (")[0]
+
+
+def date_longue(date: pd.Timestamp) -> str:
+    """« mercredi 4 novembre », le mois et le jour en français quelle que soit la locale."""
+    return f"{JOURS_SEMAINE[date.dayofweek]} {date.day} {MOIS[date.month - 1]}"
+
+
+def synthese_agenda(a_venir: pd.DataFrame) -> dict:
+    """Décompte des séances et enveloppes d'un agenda, au total et pour la partie annoncée.
+
+    L'agenda porte une ligne par opération : ses enveloppes s'additionnent sans le double
+    compte qui menace les émissions simultanées au niveau titre.
+    """
+    annoncees = a_venir[a_venir["État attendu"] == ETAT_ANNONCEE]
+    par_pays = (a_venir[a_venir["Pays"].notna()].groupby("Pays", observed=True)
+                .agg(**{"Séances": ("Date", "size"),
+                        "Enveloppe": ("Enveloppe (Mds FCFA)", "sum")})
+                .sort_values(["Enveloppe", "Séances"], ascending=False).reset_index())
+    return {"Séances": len(a_venir), "Enveloppe": float(a_venir["Enveloppe (Mds FCFA)"].sum()),
+            "Séances annoncées": len(annoncees),
+            "Enveloppe annoncée": float(annoncees["Enveloppe (Mds FCFA)"].sum()),
+            "Par pays": par_pays}
+
+
+def semaines_du_mois(mois: pd.Timestamp, avec_weekend: bool = False) -> list[list[pd.Timestamp | None]]:
+    """Semaines du mois, du lundi au vendredi (ou dimanche), None hors du mois.
+
+    Les semaines qui ne contiendraient que des cases vides, une fois le week-end retiré,
+    sont écartées : un mois commençant un dimanche n'ouvre pas sur une ligne blanche.
+    """
+    colonnes = 7 if avec_weekend else 5
+    semaines = []
+    for semaine in calmod.Calendar(firstweekday=0).monthdayscalendar(mois.year, mois.month):
+        jours = [pd.Timestamp(mois.year, mois.month, j) if j else None
+                 for j in semaine[:colonnes]]
+        if any(j is not None for j in jours):
+            semaines.append(jours)
+    return semaines
 
 
 def _cle_lien(serie: pd.Series) -> pd.Series:
@@ -93,6 +155,8 @@ def _agreger_resultats(lignes: pd.DataFrame, cle: str) -> pd.DataFrame:
     `Premier titre de l'opération`), les taux du niveau titre : c'est la règle
     posée dans `primaire.py`, et elle vaut aussi ici.
     """
+    if lignes.empty:
+        return pd.DataFrame(columns=[cle, *COLONNES_RESULTAT])
     entetes = lignes[lignes["Premier titre de l'opération"].fillna(False)]
     if entetes.empty:
         entetes = lignes.drop_duplicates(subset=[cle])
@@ -122,14 +186,22 @@ def _agreger_resultats(lignes: pd.DataFrame, cle: str) -> pd.DataFrame:
     return volumes.join(taux).reset_index()
 
 
-def _primaire_indexe() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Le primaire agrégé, une fois par clé lien et une fois par (pays, date)."""
+def _primaire_indexe(donnees: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Le primaire agrégé par clé lien et par (pays, date), pour les clés de `donnees`.
+
+    Agréger tout l'historique prend plus de 30 secondes : on se limite à ce qui
+    sera effectivement joint.
+    """
     lignes = chargement.emissions_primaire().copy()
     lignes["Clé lien"] = _cle_lien(lignes["Lien"])
     lignes["Clé pays-date"] = _cle_pays_date(lignes["Pays"],
                                              lignes["Date de l'opération"])
-    par_lien = _agreger_resultats(lignes[lignes["Clé lien"].notna()], "Clé lien")
-    par_pays_date = _agreger_resultats(lignes, "Clé pays-date")
+    par_lien = _agreger_resultats(
+        lignes[lignes["Clé lien"].notna()
+               & lignes["Clé lien"].isin(donnees["Clé lien"])], "Clé lien")
+    par_pays_date = _agreger_resultats(
+        lignes[lignes["Clé pays-date"].isin(donnees["Clé pays-date"])],
+        "Clé pays-date")
     return par_lien, par_pays_date
 
 
@@ -150,7 +222,7 @@ def rapprocher(donnees: pd.DataFrame) -> pd.DataFrame:
         return donnees.assign(Rapprochement=pd.Series(dtype=str),
                               **{c: pd.Series(dtype="object")
                                  for c in COLONNES_RESULTAT})
-    par_lien, par_pays_date = _primaire_indexe()
+    par_lien, par_pays_date = _primaire_indexe(donnees)
 
     joint = donnees.merge(par_lien, on="Clé lien", how="left")
     joint["Rapprochement"] = np.where(joint["Opérations publiées"].notna(),
