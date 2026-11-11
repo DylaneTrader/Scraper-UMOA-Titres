@@ -62,6 +62,7 @@ PLAN = {
         _page("titres.py", "Titres", "receipt_long"),
         _page("calendrier.py", "Calendrier", "event"),
         _page("indice.py", "Indice obligataire", "monitoring"),
+        _page("politique_monetaire.py", "Politique monétaire", "account_balance_wallet"),
     ],
     "Portefeuille et risque": [
         _page("portefeuille.py", "Portefeuille", "work"),

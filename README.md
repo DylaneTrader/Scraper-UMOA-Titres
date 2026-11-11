@@ -29,6 +29,7 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 | UMOA-Titres | [Avis, données et résultats](https://www.umoatitres.org/fr/notices-data-results/) | Résultats détaillés des adjudications du marché primaire depuis 2014 (montants soumis/retenus, taux, ISIN) | Après chaque adjudication |
 | UMOA-Titres | [Courbe des taux](https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/) | Courbes des taux zéro coupon et lissés par pays émetteur, depuis 2018 | Hebdomadaire (vendredi) |
 | BRVM | [Cours des obligations](https://www.brvm.org/fr/cours-obligations/0) | Journée de cotation des obligations (cours différés de 15 min) | Quotidienne (jours ouvrés) |
+| BCEAO | [Réunions du Comité de Politique Monétaire](https://www.bceao.int/fr/reunions) et [communiqués de presse](https://www.bceao.int/fr/communique-presse) | Décisions du Comité depuis sa première réunion (septembre 2010) : taux directeur, guichet de prêt marginal, réserves obligatoires, date d'effet | Trimestrielle |
 
 ## Structure du dépôt
 
@@ -36,12 +37,13 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 ├── .github/workflows/
 │   └── actualisation-donnees.yml    # Actualisation automatique (GitHub Actions)
 ├── scripts/
-│   ├── run_all.py                   # Lance les 5 scrapers
+│   ├── run_all.py                   # Lance les 6 scrapers
 │   ├── scrape_marche_secondaire.py
 │   ├── scrape_calendrier_emissions.py
 │   ├── scrape_emissions_primaire.py
 │   ├── scrape_courbes_taux.py
 │   ├── scrape_brvm_obligations.py
+│   ├── scrape_politique_monetaire.py # Décisions du Comité de Politique Monétaire (BCEAO)
 │   ├── nettoyer_historique_brvm.py  # Archive BRVM 2018-2025 (import manuel)
 │   ├── resume_technique_marches.py  # Synthèse xlsx des deux marchés
 │   ├── construire_benchmark.py      # Indice obligataire base 100 (31/12/2019)
@@ -73,7 +75,11 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 │   │       ├── obligations_brvm_latest.xlsx|csv   # Dernière cotation
 │   │       ├── archives/                          # 1 fichier par jour de cotation
 │   │       └── historique/                        # Bulletins mensuels 2018-2025 nettoyés
+│   ├── bceao/
+│   │   └── politique_monetaire/
+│   │       └── communiques_cpm.csv                # Texte des communiqués du Comité
 │   ├── _bi/                         # CSV « prêts pour la BI », lus par Reporting ;
+│   │                                # politique_monetaire.csv : une ligne par réunion du Comité ;
 │   │                                # emissions_primaire_retenues.csv : adjudications classiques
 │   ├── sources_conformite.json      # Journal des collectes (robots.txt, délais, requêtes)
 │   ├── synthese/
