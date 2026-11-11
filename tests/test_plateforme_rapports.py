@@ -83,3 +83,57 @@ def test_ligne_de_commande(tmp_path):
     produits = sorted(p.name for p in tmp_path.iterdir())
     assert any(n.startswith("Note_quotidienne_UMOA_") and n.endswith(".pdf") for n in produits)
     assert any(n.startswith("Donnees_marche_UMOA_") and n.endswith(".xlsx") for n in produits)
+
+
+# --------------------------------------------------------------------------
+# Rapports d'une date passée
+# --------------------------------------------------------------------------
+DATE_PASSEE = pd.Timestamp("2025-06-11")
+
+
+@pytest.fixture(scope="module")
+def contexte_passe():
+    return synthese.contexte(DATE_PASSEE)
+
+
+def test_contexte_passe_sans_donnee_posterieure(contexte_passe):
+    ctx = contexte_passe
+    fin_semaine = ctx["semaine"][1]
+    assert ctx["historique"] and ctx["jour"] == DATE_PASSEE and fin_semaine == DATE_PASSEE
+    assert (ctx["primaire"]["semaine"]["Date de l'opération"] <= fin_semaine).all()
+    assert (ctx["secondaire"]["semaine"]["Date de transaction"] <= fin_semaine).all()
+    assert (ctx["courbes"]["variations"]["Date de courbe"] <= DATE_PASSEE).all()
+    assert (ctx["agenda"]["prochaines"]["Date"] >= DATE_PASSEE).all()
+    assert (ctx["agenda"]["prochaines"]["Date"] <= DATE_PASSEE + pd.Timedelta(days=14)).all()
+    assert (ctx["tombees"]["Échéance"] > DATE_PASSEE).all()
+    if ctx["benchmark"]:
+        assert ctx["benchmark"]["date"] <= DATE_PASSEE
+    assert not any(s.domaine == "Données" for s in ctx["signaux"])
+
+
+def test_univers_a_date_passee():
+    univers = marche.univers_a_date(DATE_PASSEE)
+    date = marche.date_de_valorisation(DATE_PASSEE)
+    assert date <= DATE_PASSEE
+    assert (univers["Date de valorisation"] == date).all()
+    assert (univers["Échéance"] > date).all()
+    assert len(univers) > 300 and univers["Rendement"].between(0, 0.3).all()
+    assert (univers["Dernière transaction"].dropna() <= date).all()
+
+
+def test_rapports_passes(contexte_passe):
+    _, texte = _lire(pdf.note_quotidienne(contexte_passe, DATE_PASSEE))
+    assert "reconstitué" in texte and "11 juin 2025" in texte
+    _, texte = _lire(pdf.revue_hebdomadaire(contexte_passe))
+    assert "reconstitué" in texte
+    positions = pf.demonstration(marche.univers())
+    _, texte = _lire(pdf.rapport_risque(positions, "Essai", ctx=contexte_passe))
+    assert "Valeur en risque historique" in texte
+    contenu = classeur.classeur(contexte_passe, positions, "Essai")
+    univers = pd.read_excel(io.BytesIO(contenu), sheet_name="Univers valorisé", header=3)
+    assert univers["Échéance"].min() > marche.date_de_valorisation(DATE_PASSEE)
+
+
+def test_ligne_de_commande_date_passee(tmp_path):
+    assert main(["--quotidien", "--date", "2025-06-11", "--sortie", str(tmp_path)]) == 0
+    assert [p.name for p in tmp_path.iterdir()] == ["Note_quotidienne_UMOA_2025-06-11.pdf"]

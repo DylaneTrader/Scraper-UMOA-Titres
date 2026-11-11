@@ -66,7 +66,17 @@ Depuis la page Rapports, ou en ligne de commande :
 ```bash
 python -m plateforme.rapports --tout --sortie rapports/
 python -m plateforme.rapports --risque --portefeuille positions.csv --nom "Fonds A"
+python -m plateforme.rapports --tout --date 2025-06-13
 ```
+
+**Rapports passés.** La page Rapports (choix « Rapports d'une date passée ») et l'option
+`--date` reconstituent les rapports tels qu'ils se présentaient à une date antérieure : seules
+les données connues ce jour-là sont lues (courbes publiées, adjudications et transactions
+jusqu'à la date, agenda des séances suivantes, tombées, cotations BRVM et indice), l'univers
+est revalorisé sur la dernière courbe publiée à cette date, et la valeur en risque ne rejoue
+que les fenêtres déjà achevées. Deux limites, rappelées en tête des documents : les encours
+des titres sont ceux d'aujourd'hui (la source n'en garde pas l'historique), et le rapport de
+risque porte sur le portefeuille actif, sans les titres non encore émis à la date.
 
 | Rapport | Contenu |
 |---|---|

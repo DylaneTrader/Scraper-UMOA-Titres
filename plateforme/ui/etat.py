@@ -60,6 +60,12 @@ def contexte() -> dict:
     return synthese.contexte()
 
 
+@st.cache_data(show_spinner="Reconstitution du marché à la date choisie…", max_entries=6)
+def contexte_a(date: pd.Timestamp) -> dict:
+    """Contexte de marché à une date passée, pour les rapports historiques."""
+    return synthese.contexte(date)
+
+
 @st.cache_data(show_spinner=False)
 def liquidite() -> pd.DataFrame:
     return marche.liquidite(marche.transactions(), marche.titres(), marche.date_de_reference())

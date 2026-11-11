@@ -19,6 +19,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.indexed_list import IndexedList
 
 from .. import charte, config
+from . import pdf
 from ..moteur import (commentaires as com, courbes_avancees as ca, formats as fmt, marche,
                       portefeuille as pf, risque)
 
@@ -218,7 +219,8 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
     detail = ctx["primaire"]["detail"]
     limite = pd.Timestamp(date) - pd.DateOffset(months=12)
     ops = ctx["primaire"]["operations"]
-    ops = ops[ops["Date de l'opération"] >= limite].drop(
+    ops = ops[(ops["Date de l'opération"] >= limite)
+              & (ops["Date de l'opération"] <= ctx["semaine"][1])].drop(
         columns=["Lien", "Semaine", "Mois de l'opération"], errors="ignore")
     c.feuille("Adjudications 12 mois", "Adjudications des douze derniers mois",
               "Une ligne par opération, montants de l'opération entière en milliards de FCFA.",
@@ -235,8 +237,9 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
 
     # Marché secondaire
     donnees = ctx["secondaire"]["donnees"]
-    recentes = donnees[donnees["Date de transaction"] >= pd.Timestamp(date)
-                       - pd.Timedelta(days=91)]
+    recentes = donnees[(donnees["Date de transaction"] >= pd.Timestamp(date)
+                        - pd.Timedelta(days=91))
+                       & (donnees["Date de transaction"] <= ctx["semaine"][1])]
     colonnes = ["Date de transaction", "ISIN", "Pays", "Instrument", "Maturité résiduelle (années)",
                 "Coupon", "Prix moyen", "Volume global (Mds FCFA)", "Rendement publié",
                 "Rendement recalculé", "Rendement retenu", "Origine du rendement", "Taux courbe",
@@ -249,7 +252,8 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
               {"Maturité résiduelle (années)": NOMBRE, "Prix moyen": NOMBRE,
                "Volume global (Mds FCFA)": "#,##0.000"})
 
-    univers = marche.univers()
+    univers = marche.univers_a_date(date)
+    date_valorisation = marche.date_de_valorisation(date)
     colonnes = ["ISIN", "Pays", "Instrument", "Coupon", "Échéance", "Maturité (années)",
                 "Classe de maturité", "Encours (Mds FCFA)", "Prix pied de coupon", "Coupon couru",
                 "Prix total", "Rendement", "Taux de courbe", "Écart retenu (pb)",
@@ -257,7 +261,7 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
                 "Valeur (Mds FCFA)", "Séances", "Volume 12 mois (Mds FCFA)", "Liquidité"]
     colonnes = [col for col in colonnes if col in univers.columns]
     c.feuille("Univers valorisé", f"Titres souverains vivants valorisés au "
-              f"{fmt.date_courte(date)}",
+              f"{fmt.date_courte(date_valorisation)}",
               "Prix en pour un du nominal ; rendement et taux en décimal.",
               univers[colonnes].sort_values(["Pays", "Maturité (années)"]),
               {"Prix pied de coupon": "0.0000%", "Coupon couru": "0.0000%",
@@ -278,6 +282,8 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
     # Portefeuille
     if positions is not None and not positions.empty:
         _feuilles_portefeuille(c, positions, nom, univers, source)
+    if ctx.get("historique"):
+        ws.cell(debut_faits + len(com.faits_marquants(ctx)) + 1, 1, pdf.HISTORIQUE).font = c.note
     titre = f"Données de marché UMOA au {fmt.date_courte(date)}"
     return c.octets(titre)
 

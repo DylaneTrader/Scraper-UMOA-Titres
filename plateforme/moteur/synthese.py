@@ -61,13 +61,18 @@ def bloc_courbes(source: ca.Courbes, date) -> dict:
     }
 
 
-def bloc_primaire(date) -> dict:
-    """Adjudications de la semaine, de la précédente, des quatre dernières et de l'année."""
+def bloc_primaire(date, historique: bool = False) -> dict:
+    """Adjudications de la semaine, de la précédente, des quatre dernières et de l'année.
+    Pour un rapport passé (`historique`), la semaine s'arrête à `date`."""
     date = pd.Timestamp(date)
     detail = marche.adjudications()
     ops = marche.operations(detail)
     debut = lundi(date)
     fin = debut + pd.Timedelta(days=6)
+    if historique:
+        fin = min(fin, date)
+        ops = ops[ops["Date de l'opération"] <= fin]
+        detail = detail[detail["Date de l'opération"] <= fin]
     jour = ops["Date de l'opération"]
     semaine = ops[(jour >= debut) & (jour <= fin)]
     precedente = ops[(jour >= debut - pd.Timedelta(days=7)) & (jour < debut)]
@@ -89,11 +94,14 @@ def bloc_primaire(date) -> dict:
     }
 
 
-def bloc_secondaire(date) -> dict:
+def bloc_secondaire(date, historique: bool = False) -> dict:
     date = pd.Timestamp(date)
     donnees = marche.filtrer_transactions(marche.transactions())
     debut = lundi(date)
     fin = debut + pd.Timedelta(days=6)
+    if historique:
+        fin = min(fin, date)
+        donnees = donnees[donnees["Date de transaction"] <= fin]
     jour = donnees["Date de transaction"]
     semaine = donnees[(jour >= debut) & (jour <= fin)]
     hebdo = (donnees[jour <= fin].groupby("Semaine")["Volume global (Mds FCFA)"].sum()
@@ -123,10 +131,30 @@ def bloc_secondaire(date) -> dict:
     }
 
 
-def bloc_agenda(date, horizon_jours: int = 14) -> dict:
-    """Séances à venir. L'agenda se lit contre l'horloge : c'est le seul bloc qui ne dépend
-    pas de la date de la dernière courbe."""
-    agenda = mod_calendrier.agenda()
+def agenda_a_date(date) -> pd.DataFrame:
+    """Séances inscrites au calendrier après `date`, telles qu'on pouvait les lire ce jour-là :
+    l'enveloppe est celle de l'avis d'adjudication, quand la séance a bien eu lieu."""
+    date = pd.Timestamp(date).normalize()
+    evenements = mod_calendrier.evenements()
+    futurs = evenements[evenements["Date"] >= date].copy()
+    futurs["Jours restants"] = (futurs["Date"] - date).dt.days
+    lignes = chargement.emissions_primaire().copy()
+    lignes["Clé lien"] = mod_calendrier._cle_lien(lignes["Lien"])
+    enveloppes = lignes.groupby("Clé lien").agg(**{
+        "Enveloppe (Mds FCFA)": ("Montant mis en adjudication (Mds FCFA)", "sum"),
+        "Catégorie": ("Catégorie", "first"), "Date de valeur": ("Date de valeur", "first"),
+    }).reset_index()
+    futurs = futurs.merge(enveloppes, on="Clé lien", how="left")
+    futurs["État attendu"] = np.where(futurs["Enveloppe (Mds FCFA)"].notna(),
+                                      mod_calendrier.ETAT_ANNONCEE,
+                                      mod_calendrier.ETAT_CALENDRIER)
+    return futurs.sort_values("Date").reset_index(drop=True)
+
+
+def bloc_agenda(date, horizon_jours: int = 14, historique: bool = False) -> dict:
+    """Séances à venir. L'agenda se lit contre l'horloge, sauf pour un rapport passé
+    (`historique`) : il se lit alors à partir de `date`."""
+    agenda = agenda_a_date(date) if historique else mod_calendrier.agenda()
     proches = agenda[agenda["Jours restants"] <= horizon_jours]
     annoncees = proches[proches["État attendu"] == mod_calendrier.ETAT_ANNONCEE]
     return {
@@ -137,8 +165,10 @@ def bloc_agenda(date, horizon_jours: int = 14) -> dict:
     }
 
 
-def bloc_benchmark() -> dict:
+def bloc_benchmark(date=None) -> dict:
     serie = chargement.benchmark()
+    if date is not None and not serie.empty:
+        serie = serie[serie["Date"] <= pd.Timestamp(date)]
     if serie.empty:
         return {}
     serie = serie.sort_values("Date").reset_index(drop=True)
@@ -200,9 +230,12 @@ def cotations_brvm() -> pd.DataFrame:
     return pd.concat(blocs, ignore_index=True).dropna(subset=["Date", "Code"])
 
 
-def bloc_brvm() -> dict:
-    """Dernière séance BRVM comparée à la précédente : lignes cotées, lignes qui ont bougé."""
+def bloc_brvm(date=None) -> dict:
+    """Dernière séance BRVM comparée à la précédente : lignes cotées, lignes qui ont bougé.
+    Avec `date`, la dernière séance archivée à cette date."""
     cours = cotations_brvm()
+    if date is not None and not cours.empty:
+        cours = cours[cours["Date"] <= pd.Timestamp(date)]
     if cours.empty:
         return {}
     dates = sorted(cours["Date"].unique())
@@ -227,17 +260,24 @@ def bloc_brvm() -> dict:
 # --------------------------------------------------------------------------
 def contexte(date=None) -> dict:
     """Tout ce dont une page de synthèse ou un rapport a besoin, à la date demandée
-    (par défaut la dernière courbe publiée)."""
+    (par défaut la dernière courbe publiée).
+
+    Une date antérieure à la dernière courbe donne un contexte « historique » : chaque bloc
+    ne lit que ce qui était connu ce jour-là (courbes, adjudications, transactions, agenda,
+    tombées, cotations, indice), pour reproduire un rapport passé.
+    """
     source = ca.courbes()
-    date = pd.Timestamp(date) if date is not None else marche.date_de_reference()
+    reference = marche.date_de_reference()
+    date = pd.Timestamp(date).normalize() if date is not None else reference
+    historique = date < reference
     courbes_ = bloc_courbes(source, date)
-    primaire = bloc_primaire(date)
-    secondaire = bloc_secondaire(date)
-    agenda = bloc_agenda(date)
+    primaire = bloc_primaire(date, historique)
+    secondaire = bloc_secondaire(date, historique)
+    agenda = bloc_agenda(date, historique=historique)
     table = marche.titres()
-    tombees = marche.tombees(table, pd.Timestamp.today().normalize())
-    tombees_30j = tombees[tombees["Échéance"]
-                          <= pd.Timestamp.today().normalize() + pd.Timedelta(days=30)]
+    jour = date if historique else pd.Timestamp.today().normalize()
+    tombees = marche.tombees(table, jour)
+    tombees_30j = tombees[tombees["Échéance"] <= jour + pd.Timedelta(days=30)]
 
     liste = []
     liste += mod_signaux.signaux_courbes(source, courbes_["variations"], date)
@@ -245,13 +285,21 @@ def contexte(date=None) -> dict:
     liste += mod_signaux.signaux_secondaire(secondaire["volume"], secondaire["moyenne_12"],
                                             secondaire["part_atypique"], secondaire["lignes"])
     liste += mod_signaux.signaux_calendrier(agenda["tout"], tombees_30j)
-    liste += mod_signaux.signaux_donnees()
-    liste += mod_signaux.signaux_courbes_figees()
+    if not historique:
+        # Fraîcheur des sources et courbes figées : des constats sur la collecte du jour,
+        # sans objet pour un rapport passé.
+        liste += mod_signaux.signaux_donnees()
+        liste += mod_signaux.signaux_courbes_figees()
     return {
-        "date": date, "semaine": (lundi(date), lundi(date) + pd.Timedelta(days=6)),
+        "date": date,
+        "semaine": (lundi(date), min(lundi(date) + pd.Timedelta(days=6), date) if historique
+                    else lundi(date) + pd.Timedelta(days=6)),
+        "historique": historique, "jour": jour,
         "fraicheur": chargement.fraicheur(),
         "courbes": courbes_, "primaire": primaire, "secondaire": secondaire,
-        "agenda": agenda, "benchmark": bloc_benchmark(), "brvm": bloc_brvm(),
+        "agenda": agenda,
+        "benchmark": bloc_benchmark(date if historique else None),
+        "brvm": bloc_brvm(date if historique else None),
         "tombees": tombees, "tombees_30j": tombees_30j,
         "signaux": mod_signaux.trier(liste),
     }

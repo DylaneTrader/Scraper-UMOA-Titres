@@ -14,6 +14,8 @@ ajoute ce que la valorisation sur courbe permet :
 """
 from __future__ import annotations
 
+import functools
+
 import numpy as np
 import pandas as pd
 
@@ -360,6 +362,51 @@ def univers() -> pd.DataFrame:
         "Volume (Mds FCFA)": "Volume 12 mois (Mds FCFA)"}), on="ISIN", how="left")
 
 
+@functools.lru_cache(maxsize=8)
+def _univers_passe(date: pd.Timestamp) -> pd.DataFrame:
+    table, donnees = titres(), transactions()
+    # Le référentiel décrit les titres d'aujourd'hui : on écarte ceux qui n'étaient pas encore
+    # émis et l'on remet vivants ceux qui l'étaient à la date et sont échus depuis.
+    emis = table["Date d'émission"].isna() | (table["Date d'émission"] <= date)
+    table = table[emis].copy()
+    vivant = table["Échéance"].notna() & (table["Échéance"] > date)
+    table.loc[vivant, "Statut"] = "Vivant"
+    donnees = donnees[donnees["Date de transaction"] <= date]
+    valorises = valoriser_titres(table, donnees, date)
+    classes = liquidite(donnees, table, date)[
+        ["ISIN", "Séances", "Volume (Mds FCFA)", "Dernier échange",
+         "Jours depuis le dernier échange", "Rotation", "Volume mensuel moyen (Mds FCFA)",
+         "Liquidité"]]
+    return valorises.merge(classes.rename(columns={
+        "Volume (Mds FCFA)": "Volume 12 mois (Mds FCFA)"}), on="ISIN", how="left")
+
+
+def date_de_valorisation(date=None) -> pd.Timestamp:
+    """Dernière courbe publiée à `date` (par défaut : la date de référence)."""
+    reference = date_de_reference()
+    if date is None:
+        return reference
+    date = pd.Timestamp(date).normalize()
+    if date >= reference:
+        return reference
+    dates = courbes().dates()
+    anterieures = dates[dates <= date]
+    return pd.Timestamp(anterieures.max()) if len(anterieures) else pd.Timestamp(dates.min())
+
+
+def univers_a_date(date=None) -> pd.DataFrame:
+    """Univers valorisé tel qu'il se présentait à `date`, sur la dernière courbe publiée à
+    cette date et les seules transactions connues alors.
+
+    Limite : l'encours de chaque titre est celui d'aujourd'hui (la source ne donne pas
+    l'historique des encours), ce qui pèse sur les pondérations de l'univers.
+    """
+    date = date_de_valorisation(date)
+    if date >= date_de_reference():
+        return univers()
+    return _univers_passe(date).copy()
+
+
 def date_de_reference() -> pd.Timestamp:
     """Date à laquelle la plateforme valorise : la dernière courbe publiée.
 
@@ -551,7 +598,8 @@ def tombees(table: pd.DataFrame, date) -> pd.DataFrame:
     return cadre.sort_values("Échéance").reset_index(drop=True)
 
 
-def offre_nette(table: pd.DataFrame, date, semaines: int = 8) -> pd.DataFrame:
+def offre_nette(table: pd.DataFrame, date, semaines: int = 8,
+                agenda: pd.DataFrame | None = None) -> pd.DataFrame:
     """Émissions programmées et tombées de capital, semaine par semaine et pays par pays.
 
     L'offre nette (émissions moins tombées) dit si un Trésor vient chercher de l'argent
@@ -560,7 +608,7 @@ def offre_nette(table: pd.DataFrame, date, semaines: int = 8) -> pd.DataFrame:
     """
     date = pd.Timestamp(date).normalize()
     fin = date + pd.Timedelta(weeks=semaines)
-    agenda = mod_calendrier.agenda()
+    agenda = mod_calendrier.agenda() if agenda is None else agenda
     agenda = agenda[(agenda["Date"] >= date) & (agenda["Date"] < fin) & agenda["Pays"].notna()]
     lundi = lambda dates: (dates - pd.to_timedelta(dates.dt.dayofweek, unit="D")).dt.normalize()
     emissions = (agenda.assign(Semaine=lundi(agenda["Date"]))
