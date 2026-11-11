@@ -378,18 +378,29 @@ def cumuler(ancien: pd.DataFrame, nouveau: pd.DataFrame, cles: list[str]) -> pd.
 # --------------------------------------------------------------------------
 # Lecture des données préparées
 # --------------------------------------------------------------------------
+def _signature(chemin) -> str:
+    if not chemin.exists():
+        return ""
+    etat = chemin.stat()
+    return f"{etat.st_size}-{etat.st_mtime_ns}"
+
+
 @_cache
+def _lire(nom: str, signature: str) -> pd.DataFrame:
+    """Lecture mise en cache selon la signature du fichier : un fichier actualisé est relu,
+    même si l'application n'a pas redémarré."""
+    chemin = DOSSIER_BI / nom
+    if not signature or not chemin.exists():
+        return pd.DataFrame()
+    return _dates(pd.read_csv(chemin, encoding="utf-8"), ["Date", "Bulletin"])
+
+
 def inflation_uemoa() -> pd.DataFrame:
     """Inflation par pays (``data/_bi/inflation_uemoa.csv``), glissement annuel mensuel et
     moyennes annuelles."""
-    if not FICHIER_INFLATION.exists():
-        return pd.DataFrame()
-    return _dates(pd.read_csv(FICHIER_INFLATION, encoding="utf-8"), ["Date", "Bulletin"])
+    return _lire(FICHIER_INFLATION.name, _signature(FICHIER_INFLATION)).copy()
 
 
-@_cache
 def taux_refinancement() -> pd.DataFrame:
     """Taux moyen pondéré des adjudications de la BCEAO (``data/_bi/refinancement_bceao.csv``)."""
-    if not FICHIER_REFINANCEMENT.exists():
-        return pd.DataFrame()
-    return _dates(pd.read_csv(FICHIER_REFINANCEMENT, encoding="utf-8"), ["Date", "Bulletin"])
+    return _lire(FICHIER_REFINANCEMENT.name, _signature(FICHIER_REFINANCEMENT)).copy()
