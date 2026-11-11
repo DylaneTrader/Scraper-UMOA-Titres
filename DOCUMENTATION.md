@@ -592,3 +592,11 @@ Le rapport Power BI (modèle, thème, pages, publication, jeton) et l'applicatio
 sont dans le dépôt `DylaneTrader/Reporting`, dossier `umoa-titres/` ; leur documentation y est
 (`umoa-titres/powerbi/DOCUMENTATION_POWERBI.md`). Ils lisent les fichiers `data/_bi/` et
 `data/benchmark/` produits ici.
+
+## Plateforme d'analyse
+
+Le dossier `plateforme/` affiche et prolonge ces données : lecture du marché, gestion d'un
+portefeuille et rapports. Il lit `data/_bi/` par `traitements/` sans rien écrire dans `data/`.
+Sa documentation, ses méthodes et ses limites sont dans [plateforme/README.md](plateforme/README.md) ;
+le workflow `.github/workflows/rapports.yml` produit les rapports après chaque actualisation.
+

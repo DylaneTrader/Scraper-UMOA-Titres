@@ -3,9 +3,22 @@
 Dépôt de données du Marché des Titres Publics de la zone UEMOA (UMOA-Titres) et
 des cours obligataires de la BRVM : collecte automatisée, traitements (fichiers
 prêts pour la BI, synthèse des marchés, benchmark obligataire, module
-`traitements/`), tests et skills Claude Code. Il ne contient ni application ni
-rapport : l'application Streamlit et le rapport Power BI qui lisent
-ces données sont dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
+`traitements/`), tests et skills Claude Code. Le rapport Power BI qui lit ces
+données est dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
+
+## Plateforme d'analyse
+
+`plateforme/` est le centre d'analyse construit sur ces données : courbes, marché
+primaire et secondaire, valeur relative, émetteurs, titres, calendrier, indice,
+portefeuille (valorisation, risque, limites, simulation d'ordres, attribution) et
+rapports téléchargeables (note quotidienne, revue hebdomadaire, rapport de risque,
+classeur Excel). Mode d'emploi et méthodes : [plateforme/README.md](plateforme/README.md).
+
+```bash
+pip install -r plateforme/requirements.txt
+streamlit run plateforme/app.py
+python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'interface
+```
 
 ## Sources
 
@@ -39,7 +52,9 @@ ces données sont dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
 ├── traitements/                     # Lecture de data/_bi et calculs : courbes, référentiel,
 │                                    # primaire, secondaire, benchmark, risque, calendrier,
 │                                    # moteur obligataire (copie de Reporting/umoa-titres/app/lib)
-├── tests/                           # pytest : benchmark, moteur obligataire, robots.txt
+├── plateforme/                      # Centre d'analyse (Streamlit), moteur, rapports PDF et Excel
+├── app/                             # Simulateur BAT et OAT d'origine (repris dans la plateforme)
+├── tests/                           # pytest : benchmark, moteur obligataire, robots.txt, plateforme
 ├── .claude/                         # Skills et agent Claude Code
 ├── data/
 │   ├── umoa_titres/
