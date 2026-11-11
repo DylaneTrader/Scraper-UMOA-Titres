@@ -279,6 +279,30 @@ def classeur(ctx: dict, positions: pd.DataFrame | None = None, nom: str = "Porte
               "Lecture au capital final, titre par titre.", tombees.drop(
                   columns=["Mois"], errors="ignore"))
 
+    # Politique monétaire
+    politique = ctx.get("politique") or {}
+    if politique:
+        decisions = politique["Décisions"].sort_values("Date de réunion", ascending=False)
+        colonnes = [c for c in ["Date de réunion", "Décision", "Taux directeur",
+                                "Guichet de prêt marginal", "Réserves obligatoires",
+                                "Variation (pb)", "Date d'effet", "Source de la date d'effet",
+                                "Lien"] if c in decisions.columns]
+        c.feuille("Politique monétaire", "Décisions du Comité de Politique Monétaire",
+                  "Taux lus dans les communiqués de la BCEAO ; dates d'effet du bulletin "
+                  "mensuel des statistiques quand il les donne.", decisions[colonnes],
+                  {"Réserves obligatoires": POURCENT_1, "Variation (pb)": NOMBRE_0})
+    from traitements import bulletin_bceao
+    inflation = bulletin_bceao.inflation_uemoa()
+    if not inflation.empty:
+        mensuel = inflation[(inflation["Période"] == "Mois") & (inflation["Date"] <= date)]
+        tableau = mensuel.pivot_table(index="Date", columns="Pays", values="Inflation")
+        tableau = tableau[[p for p in [*config.PAYS, "UEMOA"] if p in tableau.columns]]
+        c.feuille("Inflation", "Inflation sur un an, par pays",
+                  "Glissement annuel de l'indice des prix, en décimal. Source : bulletin "
+                  "mensuel des statistiques de la BCEAO.",
+                  tableau.sort_index(ascending=False).reset_index(),
+                  {p: POURCENT_1 for p in tableau.columns})
+
     # Portefeuille
     if positions is not None and not positions.empty:
         _feuilles_portefeuille(c, positions, nom, univers, source)

@@ -14,10 +14,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from traitements import calendrier as mod_calendrier, chargement, qualite_prix
+from traitements import (bulletin_bceao, calendrier as mod_calendrier, chargement,
+                         politique_monetaire as pm, qualite_prix)
 
 from .. import config
-from . import cache, courbes_avancees as ca, marche, signaux as mod_signaux
+from . import (cache, courbes_avancees as ca, marche, politique_monetaire as pmo,
+               signaux as mod_signaux)
 
 
 def lundi(date) -> pd.Timestamp:
@@ -190,6 +192,42 @@ def bloc_benchmark(date=None) -> dict:
     }
 
 
+def bloc_politique(date, zone_1an=None) -> dict:
+    """Politique monétaire connue à `date` : taux en vigueur, dernière décision, inflation
+    de l'Union la plus récente publiée et taux directeur réel."""
+    date = pd.Timestamp(date)
+    decisions = pmo.decisions(date)
+    if decisions.empty:
+        return {}
+    bloc = pmo.situation(decisions)
+    # Le taux en vigueur à la date, et non celui de la dernière réunion : une décision prend
+    # effet quelques jours après la réunion.
+    bloc["Taux directeur"] = pm.taux_a_date(date, decisions)
+    bloc["Guichet de prêt marginal"] = pm.taux_a_date(date, decisions,
+                                                      "Guichet de prêt marginal")
+    inflation = bulletin_bceao.inflation_uemoa()
+    if not inflation.empty:
+        union = inflation[(inflation["Pays"] == "UEMOA") & (inflation["Période"] == "Mois")
+                          & (inflation["Date"] <= date)]
+        # Ce que l'on savait à la date : le bulletin paraît environ six semaines après le
+        # mois qu'il couvre.
+        if "Bulletin" in union:
+            union = union[union["Bulletin"] + pd.Timedelta(days=65) <= date]
+        if len(union):
+            derniere = union.sort_values("Date").iloc[-1]
+            bloc["Inflation"] = float(derniere["Inflation"])
+            bloc["Mois de l'inflation"] = derniere["Date"]
+            bloc["Taux réel"] = bloc["Taux directeur"] - bloc["Inflation"]
+            par_pays = inflation[(inflation["Période"] == "Mois")
+                                 & (inflation["Date"] == derniere["Date"])]
+            bloc["Inflation par pays"] = par_pays.set_index("Pays")["Inflation"]
+    if zone_1an is not None and zone_1an == zone_1an:
+        bloc["Zone 1 an"] = float(zone_1an)
+        bloc["Écart zone 1 an (pb)"] = (float(zone_1an) - bloc["Taux directeur"]) * 10_000
+    bloc["Décisions"] = decisions
+    return bloc
+
+
 # --------------------------------------------------------------------------
 # Cotations BRVM au jour le jour
 # --------------------------------------------------------------------------
@@ -298,6 +336,8 @@ def contexte(date=None) -> dict:
         "fraicheur": chargement.fraicheur(),
         "courbes": courbes_, "primaire": primaire, "secondaire": secondaire,
         "agenda": agenda,
+        "politique": bloc_politique(
+            date, courbes_["zone"]["Taux"].get(1.0) if "Taux" in courbes_["zone"] else None),
         "benchmark": bloc_benchmark(date if historique else None),
         "brvm": bloc_brvm(date if historique else None),
         "tombees": tombees, "tombees_30j": tombees_30j,

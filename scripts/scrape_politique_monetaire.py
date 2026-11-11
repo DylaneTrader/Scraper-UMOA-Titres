@@ -20,6 +20,7 @@ Sorties :
 """
 import re
 import sys
+import time
 from urllib.parse import urljoin
 
 import pandas as pd
@@ -123,10 +124,15 @@ def main() -> None:
     lignes = []
     for numero, item in enumerate(nouveaux, start=1):
         log(f"  [{numero}/{len(nouveaux)}] {item['Titre'][:90]}")
-        reponse = session.get(item["Lien"], timeout=60)
-        reponse.raise_for_status()
-        # Un communiqué retiré du site redirige vers l'accueil : rien à lire.
-        retire = reponse.history and "/communique-presse/" not in reponse.url
+        # Le site renvoie par moments vers l'accueil au lieu de la page demandée : on
+        # réessaie avant de conclure qu'un communiqué a été retiré.
+        for essai in range(3):
+            reponse = session.get(item["Lien"], timeout=60)
+            reponse.raise_for_status()
+            retire = bool(reponse.history) and "/communique-presse/" not in reponse.url
+            if not retire:
+                break
+            time.sleep(5 * (essai + 1))
         texte = "" if retire else lire_communique(reponse.text)
         if retire:
             log(f"::warning::[politique monétaire] communiqué retiré du site : {item['Lien']}")
@@ -140,7 +146,8 @@ def main() -> None:
     tout[COLONNES].to_csv(FICHIER, index=False, encoding="utf-8-sig",
                           date_format="%Y-%m-%d")
 
-    decisions = pm.construire_decisions(tout)
+    # Dates d'effet officielles et réserves obligatoires du bulletin mensuel, s'il a été lu.
+    decisions = pm.construire_decisions(tout, *pm.charger_bulletin())
     decisions.to_csv(pm.FICHIER_BI, index=False, encoding="utf-8", date_format="%Y-%m-%d")
     sans_taux = decisions["Taux directeur"].isna().sum()
     if sans_taux:

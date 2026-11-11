@@ -8,3 +8,5 @@ matplotlib>=3.8
 # Rapports PDF de la plateforme (python -m plateforme.rapports) et cache des calculs.
 reportlab>=4.0
 pyarrow>=14
+# Lecture des bulletins mensuels des statistiques de la BCEAO (PDF).
+pdfplumber>=0.11

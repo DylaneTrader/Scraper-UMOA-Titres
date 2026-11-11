@@ -29,7 +29,8 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph,  # no
 
 from .. import charte, config  # noqa: E402
 from ..moteur import (attribution as att, commentaires as com, courbes_avancees as ca,  # noqa: E402
-                      formats as fmt, marche, portefeuille as pf, risque)
+                      formats as fmt, marche, politique_monetaire as pmo, portefeuille as pf,
+                      risque)
 
 J = charte.JETONS["light"]
 TEINTES = dict(zip(config.PAYS, charte.TEINTES["light"]))
@@ -339,7 +340,14 @@ def _chiffres_cles(ctx: dict) -> Table:
     primaire = ctx["primaire"]["synthese"]
     secondaire = ctx["secondaire"]
     benchmark = ctx.get("benchmark") or {}
+    politique = ctx.get("politique") or {}
+    reel = politique.get("Taux réel")
     return indicateurs([
+        ("Taux directeur BCEAO", fmt.pourcent(politique.get("Taux directeur"))
+         if politique else fmt.ABSENT,
+         (f"Guichet {fmt.pourcent(politique.get('Guichet de prêt marginal'))}"
+          + (f" ; réel {fmt.pourcent(reel, 1, signe=True)}" if reel is not None else ""))
+         if politique else ""),
         ("Zone à 3 ans", fmt.pourcent(trois_ans["Taux"]) if trois_ans is not None else fmt.ABSENT,
          (f"{fmt.points_base(trois_ans['1 semaine'])} sur une semaine"
           if trois_ans is not None else "")),
@@ -353,6 +361,39 @@ def _chiffres_cles(ctx: dict) -> Table:
          (f"{fmt.pourcent(benchmark.get('annee'), 2, signe=True)} depuis janvier"
           if benchmark else "")),
     ])
+
+
+def _politique(ctx: dict, detail: bool = False) -> list:
+    """Section « Politique monétaire » : la lecture, et pour la revue les dernières
+    réunions du Comité et l'inflation par pays."""
+    bloc = ctx.get("politique") or {}
+    if not bloc:
+        return [paragraphe("Décisions de politique monétaire non disponibles.")]
+    elements = [paragraphe(pmo.lire_politique(bloc))]
+    if not detail:
+        return elements
+    reunions = bloc["Décisions"].sort_values("Date de réunion", ascending=False).head(6)
+    lignes = [[fmt.date_courte(l["Date de réunion"]), l["Décision"] or fmt.ABSENT,
+               fmt.pourcent(l["Taux directeur"]), fmt.pourcent(l["Guichet de prêt marginal"]),
+               fmt.points_base(l["Variation (pb)"]) if l["Variation (pb)"] else "",
+               fmt.date_courte(l["Date d'effet"]) if pd.notna(l["Date d'effet"]) else ""]
+              for _, l in reunions.iterrows()]
+    elements += [sous_section("Dernières réunions du Comité de Politique Monétaire"),
+                 tableau(["Réunion", "Décision", "Taux directeur", "Guichet de prêt marginal",
+                          "Variation", "Date d'effet"], lignes, [1.8, 1.6, 1.7, 2.3, 1.5, 1.8],
+                         gauche=2)]
+    par_pays = bloc.get("Inflation par pays")
+    if par_pays is not None and len(par_pays):
+        ordre = [p for p in [*config.PAYS, "UEMOA"] if p in par_pays.index]
+        lignes = [[p, fmt.pourcent(par_pays[p], 1),
+                   fmt.pourcent(bloc["Taux directeur"] - par_pays[p], 1, signe=True)]
+                  for p in ordre]
+        mois_inflation = bloc["Mois de l'inflation"]
+        elements += [sous_section(f"Inflation sur un an, {fmt.mois_annee(mois_inflation)}"),
+                     tableau(["Pays", "Inflation", "Taux directeur réel"], lignes, [3, 1.6, 2]),
+                     note("Source : bulletin mensuel des statistiques de la BCEAO. Le taux "
+                          "directeur réel est le taux directeur moins l'inflation du pays.")]
+    return elements
 
 
 def _signaux(ctx: dict, nombre: int = 8) -> list:
@@ -454,6 +495,7 @@ def note_quotidienne(ctx: dict, jour=None) -> bytes:
     elements += [_chiffres_cles(ctx), Spacer(1, 6),
                  section("À retenir"), *puces(com.faits_marquants(ctx)),
                  section("Signaux du jour"), *_signaux(ctx, 6),
+                 section("Politique monétaire"), *_politique(ctx),
                  section("Carte des taux souverains"),
                  note(f"Taux en pour cent de la dernière courbe publiée "
                       f"({fmt.date_courte(ctx['courbes']['date'])}) et, entre parenthèses, "
@@ -577,7 +619,8 @@ def revue_hebdomadaire(ctx: dict) -> bytes:
     elements.append(PageBreak())
 
     # Agenda et indice
-    elements += [section("Agenda et offre nette"), *_agenda(ctx)]
+    elements += [section("Politique monétaire"), *_politique(ctx, detail=True),
+                 section("Agenda et offre nette"), *_agenda(ctx)]
     offre = marche.offre_nette(marche.titres(), ctx.get("jour", pd.Timestamp.today().normalize()),
                                4, agenda=ctx["agenda"]["tout"] if ctx.get("historique") else None)
     if not offre.empty:

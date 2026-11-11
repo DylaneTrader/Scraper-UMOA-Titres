@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Exécute les 6 scrapers l'un après l'autre, puis les 3 étapes d'agrégation
+Exécute les 7 scrapers l'un après l'autre, puis les 3 étapes d'agrégation
 (préparation BI, résumé technique des marchés, benchmark obligataire).
 Un échec sur une source n'empêche pas les autres de tourner ;
 le code de sortie est non nul si au moins une étape a échoué.
@@ -16,6 +16,7 @@ SCRIPTS = [
     "scrape_courbes_taux.py",
     "scrape_brvm_obligations.py",
     "scrape_politique_monetaire.py",  # décisions du Comité de Politique Monétaire (BCEAO)
+    "scrape_bulletin_statistiques.py",  # bulletin mensuel BCEAO : dates d'effet, inflation
     "nettoyer_historique_brvm.py",  # archive BRVM 2018-2025 nettoyée (import manuel)
     "preparer_donnees_bi.py",       # consolide les CSV « prêts pour la BI » (data/_bi/)
     "resume_technique_marches.py",  # synthèse xlsx des deux marchés (data/synthese/)

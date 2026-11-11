@@ -6,6 +6,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from traitements import bulletin_bceao
+
 from plateforme import config
 from plateforme.moteur import formats as fmt, politique_monetaire as pmo, risque
 from plateforme.ui import composants as ui, etat, graphiques as gr, theme
@@ -42,6 +44,10 @@ def _adjudications() -> pd.DataFrame:
 
 
 situation = pmo.situation(decisions)
+politique = ctx.get("politique") or {}
+mois_inflation = politique.get("Mois de l'inflation")
+inflation = bulletin_bceao.inflation_uemoa()
+refinancement = bulletin_bceao.taux_refinancement()
 niveaux = _niveaux()
 primes = pmo.primes_sur_directeur(niveaux)
 etude = _etude()
@@ -55,8 +61,11 @@ ui.kpis([
                   note="Taux auquel la BCEAO prête aux banques"),
     ui.indicateur("Guichet de prêt marginal", fmt.pourcent(situation["Guichet de prêt marginal"]),
                   note="Plafond du corridor"),
-    ui.indicateur("Réserves obligatoires", fmt.pourcent(situation["Réserves obligatoires"], 1),
-                  note="Coefficient applicable aux banques"),
+    ui.indicateur("Taux directeur réel", fmt.pourcent(politique.get("Taux réel"), 1, signe=True)
+                  if politique.get("Taux réel") is not None else fmt.ABSENT,
+                  note=(f"Inflation de l'Union : {fmt.pourcent(politique['Inflation'], 1)} en "
+                        f"{fmt.mois_annee(mois_inflation)}"
+                        if politique.get("Inflation") is not None else "Bulletin non lu")),
     ui.indicateur("Dernier changement",
                   fmt.points_base(changement["Variation (pb)"]) if changement is not None
                   else fmt.ABSENT,
@@ -99,7 +108,8 @@ with onglets[0]:
                   "communiqué de presse publié par la BCEAO."):
         table = decisions.sort_values("Date de réunion", ascending=False)[
             ["Date de réunion", "Décision", "Taux directeur", "Guichet de prêt marginal",
-             "Réserves obligatoires", "Variation (pb)", "Date d'effet", "Lien"]]
+             "Réserves obligatoires", "Variation (pb)", "Date d'effet",
+             "Source de la date d'effet", "Lien"]]
         ui.tableau(table, {"Taux directeur": fmt.pourcent,
                            "Guichet de prêt marginal": fmt.pourcent,
                            "Réserves obligatoires": lambda v: fmt.pourcent(v, 1),
@@ -133,6 +143,57 @@ with onglets[1]:
                                         unite="pb", decimales=0, hauteur=360, zero=True),
                         "politique_primes")
         ui.lecture(pmo.lire_primes(primes))
+        if not inflation.empty:
+            gauche, droite = st.columns(2, gap="medium")
+            union = inflation[(inflation["Pays"] == "UEMOA") & (inflation["Période"] == "Mois")]
+            union = union.set_index("Date")["Inflation"].sort_index()
+            directeur_mensuel = pmo.pm.serie_taux_directeur(decisions).resample("MS").mean()
+            with gauche, ui.carte("inflation", "Inflation et taux directeur réel",
+                                  "Inflation de l'Union sur un an et taux directeur moins "
+                                  "inflation, chaque mois. Pourcentages. Source : bulletin "
+                                  "mensuel des statistiques de la BCEAO."):
+                reel = (directeur_mensuel.reindex(union.index) - union).dropna()
+                j = theme.jetons()
+                gr.afficher(gr.lignes_temps(
+                    {"Inflation de l'Union": union * 100,
+                     "Taux directeur": directeur_mensuel.reindex(union.index) * 100,
+                     "Taux directeur réel": reel * 100}, unite="%", decimales=1, hauteur=320,
+                    zero=True, couleurs={"Inflation de l'Union": j["serieux"],
+                                         "Taux directeur": j["encre"],
+                                         "Taux directeur réel": j["primaire"]}),
+                    "politique_inflation")
+            with droite, ui.carte("inflation_pays", "Inflation par pays",
+                                  "Glissement annuel du dernier mois publié."):
+                dernier = union.index.max()
+                par_pays = inflation[(inflation["Période"] == "Mois")
+                                     & (inflation["Date"] == dernier)
+                                     & (inflation["Pays"] != "UEMOA")]
+                par_pays = par_pays.set_index("Pays")["Inflation"].sort_values()
+                gr.afficher(gr.barres_horizontales(
+                    list(par_pays.index), par_pays.to_numpy() * 100, "%", 1, polarite=True),
+                    "politique_inflation_pays")
+                ui.note(f"Mois : {fmt.mois_annee(dernier)}. Union : "
+                        f"{fmt.pourcent(union.iloc[-1], 1)}.")
+        if not refinancement.empty:
+            with ui.carte("refinancement", "Taux de refinancement de la BCEAO",
+                          "Taux moyen pondéré des adjudications hebdomadaires de liquidité, "
+                          "face au corridor des taux directeurs. Pourcentages."):
+                serie = refinancement.set_index("Date")["Adjudication hebdomadaire"].sort_index()
+                bornes = pmo.pm.serie_taux_directeur(decisions)
+                guichet = pmo.pm.serie_taux_directeur(decisions,
+                                                      colonne="Guichet de prêt marginal")
+                gr.afficher(gr.lignes_temps(
+                    {"Taux moyen pondéré des adjudications": serie * 100,
+                     "Taux directeur": bornes.reindex(serie.index) * 100,
+                     "Guichet de prêt marginal": guichet.reindex(serie.index) * 100},
+                    unite="%", hauteur=300,
+                    couleurs={"Taux moyen pondéré des adjudications": theme.jetons()["primaire"],
+                              "Taux directeur": theme.jetons()["encre"],
+                              "Guichet de prêt marginal": theme.jetons()["serieux"]}),
+                    "politique_refinancement")
+                ui.note("Au-dessus du taux directeur, le taux moyen pondéré signale une "
+                        "liquidité bancaire tendue : les banques paient plus cher que le "
+                        "taux minimum pour obtenir les ressources de la BCEAO.")
         mensuel = _adjudications()
         if not mensuel.empty:
             with ui.carte("adjudications", "Rendements servis en adjudication",

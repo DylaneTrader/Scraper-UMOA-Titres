@@ -39,7 +39,8 @@ def test_note_quotidienne(contexte):
     lecteur, texte = _lire(pdf.note_quotidienne(contexte, pd.Timestamp("2026-11-11")))
     assert 2 <= len(lecteur.pages) <= 4
     _proprietes_propres(lecteur)
-    for attendu in ("retenir", "Carte des taux", "Adjudications de la semaine", "page 1 sur"):
+    for attendu in ("retenir", "Carte des taux", "Adjudications de la semaine", "page 1 sur",
+                    "Politique monétaire", "Taux directeur"):
         assert attendu in texte
     assert "nan" not in texte.split()
 
@@ -48,7 +49,8 @@ def test_revue_hebdomadaire(contexte):
     lecteur, texte = _lire(pdf.revue_hebdomadaire(contexte))
     assert len(lecteur.pages) >= 3
     _proprietes_propres(lecteur)
-    for attendu in ("Courbes de taux", "Marché primaire", "Marché secondaire", "Indice obligataire"):
+    for attendu in ("Courbes de taux", "Marché primaire", "Marché secondaire", "Indice obligataire",
+                    "Politique monétaire", "Dernières réunions du Comité"):
         assert attendu in texte
 
 
@@ -72,7 +74,7 @@ def test_classeur(contexte):
     assert "<Application>" not in archive.read("docProps/app.xml").decode("utf-8")
     feuilles = pd.ExcelFile(io.BytesIO(contenu)).sheet_names
     for attendu in ("Synthèse", "Courbes du jour", "Adjudications 12 mois", "Univers valorisé",
-                    "Portefeuille", "Scénarios"):
+                    "Portefeuille", "Scénarios", "Politique monétaire"):
         assert attendu in feuilles
     univers = pd.read_excel(io.BytesIO(contenu), sheet_name="Univers valorisé", header=3)
     assert len(univers) > 500 and univers["Rendement"].between(0, 0.3).all()
