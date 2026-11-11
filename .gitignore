@@ -16,3 +16,7 @@ venv/
 **/.pbi/cache.abf
 **/.pbi/localSettings.json
 **/*.pbix.tmp
+
+# Rapports produits localement (python -m plateforme.rapports) et cache des calculs
+rapports/
+.cache/

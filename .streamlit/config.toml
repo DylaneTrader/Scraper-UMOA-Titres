@@ -1,5 +1,20 @@
-# Charte FinanceMatrix : bleu marine, neutres froids, Cambria.
-# Une section par thème : un simple [theme] figerait l'application en clair au lieu de suivre
+# Charte FinanceMatrix : bleu marine, neutres froids, titres en Cambria.
+# Le corps de texte et les chiffres sont en linéale (Inter, à défaut Segoe UI ou la police du
+# système) : dans un tableau dense, elle se lit mieux qu'une police à empattements. Cambria reste
+# la police des titres ; Caladea, de mêmes proportions, la remplace là où elle n'est pas installée.
+[client]
+# Barre d'outils réduite : ni bouton de déploiement ni menu développeur pour le lecteur.
+toolbarMode = "minimal"
+
+[theme]
+font = "Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "Cambria, Caladea, 'Times New Roman', Georgia, serif"
+codeFont = "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace"
+baseFontSize = 15
+baseRadius = "0.5rem"
+showSidebarBorder = false
+
+# Une section par mode : un simple [theme] figerait l'application en clair au lieu de suivre
 # le réglage du système. Le sombre reprend le marine de la barre latérale de FinanceMatrix.
 [theme.light]
 primaryColor = "#0C64CF"
@@ -8,9 +23,10 @@ secondaryBackgroundColor = "#F2F5FF"
 textColor = "#001A26"
 linkColor = "#0C64CF"
 borderColor = "#D5D7DD"
-font = "Cambria, 'Times New Roman', Georgia, serif"
-headingFont = "Cambria, 'Times New Roman', Georgia, serif"
-baseRadius = "0.5rem"
+dataframeHeaderBackgroundColor = "#F2F5FF"
+# Couleurs des graphiques natifs : mêmes huit teintes, dans le même ordre, que les graphiques
+# de la plateforme (plateforme/ui/theme.py), validées pour les daltoniens sur fond blanc.
+chartCategoricalColors = ["#0C64CF", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 
 [theme.dark]
 primaryColor = "#4284EB"
@@ -18,7 +34,24 @@ backgroundColor = "#001A26"
 secondaryBackgroundColor = "#003250"
 textColor = "#F2F5FF"
 linkColor = "#B9CCFE"
-borderColor = "#686D71"
-font = "Cambria, 'Times New Roman', Georgia, serif"
-headingFont = "Cambria, 'Times New Roman', Georgia, serif"
-baseRadius = "0.5rem"
+borderColor = "#2B5067"
+dataframeHeaderBackgroundColor = "#06283A"
+chartCategoricalColors = ["#4284EB", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]
+
+# Barre latérale marine dans les deux modes : elle porte la navigation et reste le repère
+# visuel de la plateforme, que le contenu soit clair ou sombre.
+[theme.light.sidebar]
+backgroundColor = "#001A26"
+secondaryBackgroundColor = "#0A3148"
+textColor = "#F2F5FF"
+primaryColor = "#6FA3F2"
+linkColor = "#B9CCFE"
+borderColor = "#2B5067"
+
+[theme.dark.sidebar]
+backgroundColor = "#00121B"
+secondaryBackgroundColor = "#06283A"
+textColor = "#F2F5FF"
+primaryColor = "#6FA3F2"
+linkColor = "#B9CCFE"
+borderColor = "#2B5067"

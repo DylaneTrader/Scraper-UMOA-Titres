@@ -1,0 +1,10 @@
+# Dépendances de l'application (streamlit run plateforme/app.py). Versions testées :
+# streamlit 1.67, plotly 7.1, pandas 3.0, reportlab 5.0.
+pandas>=2.0
+numpy>=1.26
+openpyxl>=3.1
+matplotlib>=3.8
+reportlab>=4.0
+pyarrow>=14
+plotly>=6.0
+streamlit>=1.67
