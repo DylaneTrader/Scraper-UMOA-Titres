@@ -3,6 +3,10 @@
 
     python -m plateforme.rapports --tout --sortie rapports/
     python -m plateforme.rapports --risque --portefeuille positions.csv --nom "Fonds A"
+    python -m plateforme.rapports --tout --date 2025-06-13
+
+Avec ``--date``, les rapports sont reconstitués tels qu'ils se présentaient ce jour-là, à
+partir des seules données connues à cette date.
 
 Sans portefeuille, le rapport de risque et le classeur portent sur le portefeuille de
 démonstration. Les fichiers vont dans ``rapports/`` à la racine du dépôt par défaut, jamais
@@ -36,6 +40,8 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parseur.add_argument("--portefeuille", type=Path,
                          help="positions en CSV ou Excel (par défaut : démonstration)")
     parseur.add_argument("--nom", help="nom du portefeuille affiché dans les rapports")
+    parseur.add_argument("--date", type=pd.Timestamp,
+                         help="date d'un rapport passé, AAAA-MM-JJ (par défaut : aujourd'hui)")
     arguments = parseur.parse_args(argv)
     if not any((arguments.quotidien, arguments.hebdomadaire, arguments.risque,
                 arguments.classeur, arguments.tout)):
@@ -61,8 +67,13 @@ def main(argv: list[str] | None = None) -> int:
     sortie: Path = arguments.sortie
     sortie.mkdir(parents=True, exist_ok=True)
     aujourdhui = pd.Timestamp.today().normalize()
-    print("Préparation du contexte de marché…")
-    ctx = synthese.contexte()
+    if arguments.date is not None and arguments.date.normalize() < aujourdhui:
+        aujourdhui = arguments.date.normalize()
+        print(f"Préparation du contexte de marché au {aujourdhui:%d/%m/%Y}…")
+        ctx = synthese.contexte(min(aujourdhui, marche.date_de_reference()))
+    else:
+        print("Préparation du contexte de marché…")
+        ctx = synthese.contexte()
     besoin_positions = arguments.risque or arguments.classeur
     positions, nom = _positions(arguments) if besoin_positions else (None, "")
 
@@ -74,7 +85,8 @@ def main(argv: list[str] | None = None) -> int:
         taches.append((f"Revue_hebdomadaire_UMOA_{ctx['semaine'][1]:%Y-%m-%d}.pdf",
                        lambda: pdf.revue_hebdomadaire(ctx)))
     if arguments.risque:
-        taches.append((f"Rapport_de_risque_{ctx['date']:%Y-%m-%d}.pdf",
+        valorisation = marche.date_de_valorisation(ctx["date"])
+        taches.append((f"Rapport_de_risque_{valorisation:%Y-%m-%d}.pdf",
                        lambda: pdf.rapport_risque(positions, nom, None, ctx)))
     if arguments.classeur:
         taches.append((f"Donnees_marche_UMOA_{ctx['date']:%Y-%m-%d}.xlsx",

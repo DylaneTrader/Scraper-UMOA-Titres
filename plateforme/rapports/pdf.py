@@ -318,8 +318,16 @@ def _produire(titre: str, date_texte: str, sujet: str, elements: list) -> bytes:
     return tampon.getvalue()
 
 
-def _entete(titre: str, sous_titre: str) -> list:
-    return [paragraphe(titre, "titre"), paragraphe(sous_titre, "sous_titre")]
+def _entete(titre: str, sous_titre: str, historique: bool = False) -> list:
+    elements = [paragraphe(titre, "titre"), paragraphe(sous_titre, "sous_titre")]
+    if historique:
+        elements.append(note(HISTORIQUE))
+    return elements
+
+
+HISTORIQUE = ("Rapport reconstitué : seules les données connues à la date du rapport sont "
+              "utilisées. Les encours des titres sont ceux d'aujourd'hui, faute d'historique "
+              "dans la source.")
 
 
 # --------------------------------------------------------------------------
@@ -335,11 +343,11 @@ def _chiffres_cles(ctx: dict) -> Table:
         ("Zone à 3 ans", fmt.pourcent(trois_ans["Taux"]) if trois_ans is not None else fmt.ABSENT,
          (f"{fmt.points_base(trois_ans['1 semaine'])} sur une semaine"
           if trois_ans is not None else "")),
-        ("Levé au primaire", fmt.milliards(primaire.get("Retenu"), 1),
+        ("Levé au primaire (Mds FCFA)", fmt.milliards(primaire.get("Retenu"), 1, False),
          f"{fmt.pluriel(primaire.get('Opérations', 0), 'adjudication')} dans la semaine"),
         ("Couverture médiane", fmt.fois(primaire.get("Couverture médiane")),
          "Soumissions sur enveloppe"),
-        ("Échangé au secondaire", fmt.milliards(secondaire["volume"], 1),
+        ("Échangé au secondaire (Mds FCFA)", fmt.milliards(secondaire["volume"], 1, False),
          f"Moyenne sur 12 semaines : {fmt.milliards(secondaire['moyenne_12'], 1)}"),
         ("Indice obligataire", fmt.nombre(benchmark.get("niveau")) if benchmark else fmt.ABSENT,
          (f"{fmt.pourcent(benchmark.get('annee'), 2, signe=True)} depuis janvier"
@@ -442,7 +450,7 @@ def note_quotidienne(ctx: dict, jour=None) -> bytes:
     """Note de deux à trois pages : ce qu'il faut savoir du marché ce jour-là."""
     jour = pd.Timestamp(jour if jour is not None else pd.Timestamp.today()).normalize()
     elements = _entete("Note quotidienne", f"Marché des titres publics de l'UMOA, "
-                                           f"{fmt.date_longue(jour)}")
+                                           f"{fmt.date_longue(jour)}", ctx.get("historique", False))
     elements += [_chiffres_cles(ctx), Spacer(1, 6),
                  section("À retenir"), *puces(com.faits_marquants(ctx)),
                  section("Signaux du jour"), *_signaux(ctx, 6),
@@ -469,7 +477,8 @@ def revue_hebdomadaire(ctx: dict) -> bytes:
     source = ca.courbes()
     courbes_ = ctx["courbes"]
     elements = _entete("Revue hebdomadaire",
-                       f"Marché des titres publics de l'UMOA, {periode}")
+                       f"Marché des titres publics de l'UMOA, {periode}",
+                       ctx.get("historique", False))
     elements += [_chiffres_cles(ctx), Spacer(1, 6), section("Synthèse"),
                  *puces(com.faits_marquants(ctx)), section("Signaux de la semaine"),
                  *_signaux(ctx, 10), PageBreak()]
@@ -569,7 +578,8 @@ def revue_hebdomadaire(ctx: dict) -> bytes:
 
     # Agenda et indice
     elements += [section("Agenda et offre nette"), *_agenda(ctx)]
-    offre = marche.offre_nette(marche.titres(), pd.Timestamp.today().normalize(), 4)
+    offre = marche.offre_nette(marche.titres(), ctx.get("jour", pd.Timestamp.today().normalize()),
+                               4, agenda=ctx["agenda"]["tout"] if ctx.get("historique") else None)
     if not offre.empty:
         par_pays = offre.groupby("Pays")[["Émissions (Mds FCFA)", "Tombées (Mds FCFA)",
                                           "Offre nette (Mds FCFA)"]].sum()
@@ -606,11 +616,15 @@ HORIZONS_RISQUE = {"Une semaine": 7, "Un mois": 28, "Trois mois": 91}
 def rapport_risque(positions: pd.DataFrame, nom: str, limites: dict | None = None,
                    ctx: dict | None = None) -> bytes:
     """Rapport d'environ cinq pages sur le risque du portefeuille `positions`."""
-    date = pd.Timestamp(ctx["date"]) if ctx else marche.date_de_reference()
+    date = marche.date_de_valorisation(ctx["date"] if ctx else None)
+    historique = date < marche.date_de_reference()
     titre = "Rapport de risque"
-    univers = marche.univers()
+    univers = marche.univers_a_date(date)
     valorise = pf.valoriser(positions, univers)
-    elements = _entete(titre, f"{nom}, valorisé au {fmt.date_longue(date)}")
+    elements = _entete(titre, f"{nom}, valorisé au {fmt.date_longue(date)}", historique)
+    if historique:
+        elements.append(note("Les positions sont celles du portefeuille actuel ; les titres "
+                             "non encore émis à cette date sont écartés."))
     source = ca.courbes()
     livre = pf.construire_livre(valorise, "Nominal (FCFA)", source) if not valorise.empty else None
     if livre is None:
@@ -624,8 +638,11 @@ def rapport_risque(positions: pd.DataFrame, nom: str, limites: dict | None = Non
         return _produire(titre, fmt.date_courte(date), f"Rapport de risque, {nom}", elements)
 
     resume = pf.synthese(valorise)
-    simulations = {h: risque.simulation_historique(livre, source, j)
-                   for h, j in HORIZONS_RISQUE.items()}
+    # Seules les fenêtres achevées à la date du rapport : rien de ce qui a suivi.
+    simulations = {}
+    for h, j in HORIZONS_RISQUE.items():
+        simulation = risque.simulation_historique(livre, source, j)
+        simulations[h] = simulation[simulation.index <= date]
     vars_ = {h: risque.valeur_en_risque(s, livre.valeur) for h, s in simulations.items()}
     var_mois = vars_["Un mois"]
     controle = pf.controler(valorise, limites, var_mois.get("VaR 99 % (part)"))
