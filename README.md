@@ -30,6 +30,7 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 | UMOA-Titres | [Courbe des taux](https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/) | Courbes des taux zéro coupon et lissés par pays émetteur, depuis 2018 | Hebdomadaire (vendredi) |
 | BRVM | [Cours des obligations](https://www.brvm.org/fr/cours-obligations/0) | Journée de cotation des obligations (cours différés de 15 min) | Quotidienne (jours ouvrés) |
 | BCEAO | [Réunions du Comité de Politique Monétaire](https://www.bceao.int/fr/reunions) et [communiqués de presse](https://www.bceao.int/fr/communique-presse) | Décisions du Comité depuis sa première réunion (septembre 2010) : taux directeur, guichet de prêt marginal, réserves obligatoires, date d'effet | Trimestrielle |
+| BCEAO | [Bulletin mensuel des statistiques](https://www.bceao.int/fr/publications/bulletins) | Partie II : dates d'effet officielles des taux directeurs, taux moyen pondéré des adjudications de refinancement, réserves obligatoires par pays, inflation par pays (depuis 2018) | Mensuelle (environ six semaines après le mois couvert) |
 
 ## Structure du dépôt
 
@@ -37,13 +38,14 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 ├── .github/workflows/
 │   └── actualisation-donnees.yml    # Actualisation automatique (GitHub Actions)
 ├── scripts/
-│   ├── run_all.py                   # Lance les 6 scrapers
+│   ├── run_all.py                   # Lance les 7 scrapers
 │   ├── scrape_marche_secondaire.py
 │   ├── scrape_calendrier_emissions.py
 │   ├── scrape_emissions_primaire.py
 │   ├── scrape_courbes_taux.py
 │   ├── scrape_brvm_obligations.py
 │   ├── scrape_politique_monetaire.py # Décisions du Comité de Politique Monétaire (BCEAO)
+│   ├── scrape_bulletin_statistiques.py # Bulletin mensuel BCEAO (taux, refinancement, inflation)
 │   ├── nettoyer_historique_brvm.py  # Archive BRVM 2018-2025 (import manuel)
 │   ├── resume_technique_marches.py  # Synthèse xlsx des deux marchés
 │   ├── construire_benchmark.py      # Indice obligataire base 100 (31/12/2019)
@@ -76,10 +78,13 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 │   │       ├── archives/                          # 1 fichier par jour de cotation
 │   │       └── historique/                        # Bulletins mensuels 2018-2025 nettoyés
 │   ├── bceao/
-│   │   └── politique_monetaire/
-│   │       └── communiques_cpm.csv                # Texte des communiqués du Comité
+│   │   ├── politique_monetaire/
+│   │   │   └── communiques_cpm.csv                # Texte des communiqués du Comité
+│   │   └── bulletin_statistiques/                 # Registre des bulletins lus, taux directeurs
+│   │                                              # et réserves obligatoires du bulletin
 │   ├── _bi/                         # CSV « prêts pour la BI », lus par Reporting ;
 │   │                                # politique_monetaire.csv : une ligne par réunion du Comité ;
+│   │                                # inflation_uemoa.csv, refinancement_bceao.csv : bulletin BCEAO ;
 │   │                                # emissions_primaire_retenues.csv : adjudications classiques
 │   ├── sources_conformite.json      # Journal des collectes (robots.txt, délais, requêtes)
 │   ├── synthese/

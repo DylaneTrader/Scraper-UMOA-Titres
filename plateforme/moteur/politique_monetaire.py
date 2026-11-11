@@ -337,3 +337,24 @@ def lire_primes(primes: pd.DataFrame) -> str:
             f"{fmt.nombre(abs(ecart), 0)}{fmt.INSECABLE}pb {position} du taux directeur ; "
             f"l'écart est supérieur ou égal à celui de {fmt.nombre(rang, 0)} % des semaines "
             f"observées depuis {historique.index.min().year}.")
+
+
+def lire_politique(bloc: dict) -> str:
+    """Le paragraphe des rapports : taux en vigueur, dernière décision, inflation, taux réel
+    et écart des titres à un an au taux directeur."""
+    if not bloc:
+        return ""
+    phrase = lire_situation(bloc)
+    inflation = bloc.get("Inflation")
+    if inflation is not None and inflation == inflation:
+        reel, mois = bloc["Taux réel"], bloc["Mois de l'inflation"]
+        lecture = (", une politique restrictive" if reel > 0.01
+                   else ", une politique accommodante" if reel < 0 else "")
+        phrase += (f" L'inflation de l'Union est de {fmt.pourcent(inflation, 1)} sur un an en "
+                   f"{fmt.mois_annee(mois)} : le taux directeur réel ressort à "
+                   f"{fmt.pourcent(reel, 1, signe=True)}{lecture}.")
+    ecart = bloc.get("Écart zone 1 an (pb)")
+    if ecart is not None and ecart == ecart:
+        phrase += (f" Les titres à un an rapportent en moyenne {fmt.pourcent(bloc['Zone 1 an'])}, "
+                   f"soit {fmt.nombre(ecart, 0)}{fmt.INSECABLE}pb au-dessus du taux directeur.")
+    return phrase

@@ -79,6 +79,14 @@ le communiqué ne cite pas est déduit de l'écart en vigueur, et signalé comme
   déformation de courbe par la transmission estimée, puis le portefeuille actif ou
   l'univers est revalorisé ligne à ligne, à comparer à une translation complète.
 
+Le **bulletin mensuel des statistiques** de la BCEAO (`scripts/scrape_bulletin_statistiques.py`,
+lu depuis 2018) complète ces décisions : dates d'effet officielles des modifications de taux
+(elles priment sur celles des communiqués, l'écart est gardé), coefficients de réserves
+obligatoires, taux moyen pondéré des adjudications de refinancement et inflation par pays.
+La page en tire le taux directeur réel (taux directeur moins inflation de l'Union) ; la note
+quotidienne, la revue hebdomadaire et le classeur reprennent le taux directeur, le taux réel
+et, pour la revue, les dernières réunions et l'inflation par pays.
+
 Limite : les courbes ne sont publiées que depuis 2019, ce qui laisse peu de décisions de
 taux pour estimer la transmission ; elle donne un ordre de grandeur, et la page affiche
 son écart-type.

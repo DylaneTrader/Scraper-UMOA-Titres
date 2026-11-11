@@ -200,17 +200,53 @@ def extraire_decision(texte: str) -> dict:
     }
 
 
-def construire_decisions(communiques: pd.DataFrame) -> pd.DataFrame:
+DOSSIER_COMMUNIQUES = DOSSIER_BI.parent / "bceao" / "politique_monetaire"
+DOSSIER_BULLETIN = DOSSIER_BI.parent / "bceao" / "bulletin_statistiques"
+
+SOURCE_BULLETIN, SOURCE_COMMUNIQUE, SOURCE_CONVENTION = (
+    "Bulletin mensuel des statistiques", "Communiqué", "Lendemain de la réunion (convention)")
+
+
+def charger_communiques() -> pd.DataFrame:
+    """Texte archivé des communiqués du Comité."""
+    chemin = DOSSIER_COMMUNIQUES / "communiques_cpm.csv"
+    if not chemin.exists():
+        return pd.DataFrame()
+    return _dates(pd.read_csv(chemin, encoding="utf-8-sig"),
+                  ["Date de réunion", "Date de publication"])
+
+
+def charger_bulletin() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
+    """Modifications des taux directeurs et réserves obligatoires lues dans le bulletin
+    mensuel des statistiques, quand le scraper du bulletin les a produites."""
+    sortie = []
+    for nom, dates in (("taux_directeurs_bulletin.csv", []),
+                       ("reserves_obligatoires.csv", ["Début"])):
+        chemin = DOSSIER_BULLETIN / nom
+        sortie.append(_dates(pd.read_csv(chemin, encoding="utf-8"), dates)
+                      if chemin.exists() else None)
+    return sortie[0], sortie[1]
+
+
+def construire_decisions(communiques: pd.DataFrame, modifications: pd.DataFrame | None = None,
+                         reserves: pd.DataFrame | None = None) -> pd.DataFrame:
     """Une ligne par réunion du Comité, taux et décision extraits.
 
     `communiques` porte au moins « Date de réunion », « Titre », « Lien » et « Texte ».
     Quand le texte ne dit pas le sens de la décision, il est déduit de la variation du
-    taux directeur d'une réunion à l'autre. La date d'effet d'un changement non annoncée
-    dans le texte est prise au lendemain de la réunion, convention de la BCEAO.
+    taux directeur d'une réunion à l'autre.
+
+    Date d'effet d'un changement, par ordre de préférence : celle du tableau des taux
+    directeurs du bulletin mensuel des statistiques (`modifications`, source officielle),
+    celle annoncée par le communiqué, sinon le lendemain de la réunion. L'écart entre le
+    bulletin et le communiqué est gardé, pour contrôle. Les réserves obligatoires que le
+    communiqué ne cite pas sont lues dans le tableau du bulletin (`reserves`).
     """
     colonnes = ["Date de réunion", "Taux directeur", "Guichet de prêt marginal",
                 "Réserves obligatoires", "Décision", "Variation (pb)", "Date d'effet",
-                "Variation du guichet (pb)", "Guichet déduit", "Titre", "Lien"]
+                "Source de la date d'effet", "Date d'effet annoncée",
+                "Écart de date d'effet (jours)", "Variation du guichet (pb)", "Guichet déduit",
+                "Titre", "Lien"]
     if communiques is None or communiques.empty:
         return pd.DataFrame(columns=colonnes)
     lignes = []
@@ -242,11 +278,6 @@ def construire_decisions(communiques: pd.DataFrame) -> pd.DataFrame:
     # La variation mesurée l'emporte sur le verbe : un communiqué qui « maintient » un
     # taux tout en relevant l'autre borne du corridor reste une décision de taux.
     cadre["Décision"] = np.where(deduit != "", deduit, cadre["Décision"])
-    change = cadre["Décision"].isin([HAUSSE, BAISSE])
-    lendemain = cadre["Date de réunion"] + pd.Timedelta(days=1)
-    annonce = cadre["Date d'effet annoncée"].where(
-        cadre["Date d'effet annoncée"] >= cadre["Date de réunion"])
-    cadre["Date d'effet"] = annonce.fillna(lendemain).where(change)
     # Guichet non cité : le Comité déplace les deux bornes ensemble (« les taux directeurs »),
     # l'écart au taux directeur est donc reconduit. La valeur est signalée comme déduite.
     cadre["Guichet déduit"] = cadre["Guichet de prêt marginal"].isna() \
@@ -258,6 +289,40 @@ def construire_decisions(communiques: pd.DataFrame) -> pd.DataFrame:
     precedent_guichet = cadre["Guichet de prêt marginal"].ffill().shift(1)
     cadre["Variation du guichet (pb)"] = 0.0 + ((cadre["Guichet de prêt marginal"]
                                           - precedent_guichet) * 10_000).round(1)
+
+    # Date d'effet : de toute modification d'une borne du corridor (décembre 2016 n'a
+    # relevé que le guichet).
+    change = (cadre["Décision"].isin([HAUSSE, BAISSE])
+              | (cadre["Variation du guichet (pb)"].abs() > 0.5))
+    lendemain = cadre["Date de réunion"] + pd.Timedelta(days=1)
+    annonce = cadre["Date d'effet annoncée"].where(
+        cadre["Date d'effet annoncée"] >= cadre["Date de réunion"])
+    provisoire = annonce.fillna(lendemain).where(change)
+    cadre["Source de la date d'effet"] = np.where(
+        change, np.where(annonce.notna(), SOURCE_COMMUNIQUE, SOURCE_CONVENTION), "")
+    cadre["Date d'effet"] = provisoire
+    cadre["Écart de date d'effet (jours)"] = np.nan
+    if modifications is not None and not modifications.empty:
+        from .bulletin_bceao import rapprocher_modifications
+        officielles = rapprocher_modifications(modifications, cadre).set_index(
+            "Date de réunion")["Date d'effet (bulletin)"]
+        bulletin = cadre["Date de réunion"].map(officielles).where(change)
+        trouve = bulletin.notna()
+        cadre.loc[trouve, "Écart de date d'effet (jours)"] = (
+            bulletin[trouve] - provisoire[trouve]).dt.days
+        cadre.loc[trouve, "Date d'effet"] = bulletin[trouve]
+        cadre.loc[trouve, "Source de la date d'effet"] = SOURCE_BULLETIN
+    if reserves is not None and not reserves.empty:
+        # Coefficient de l'Union : commun aux huit pays depuis décembre 2010.
+        pays = [c for c in reserves.columns if c not in ("Début", "Bulletin")]
+        uniforme = reserves[pays].nunique(axis=1, dropna=False) == 1
+        periodes = reserves.loc[uniforme, ["Début", pays[0]]].sort_values("Début")
+        if not periodes.empty:
+            lu = pd.merge_asof(cadre[["Date de réunion"]].sort_values("Date de réunion"),
+                               periodes.rename(columns={pays[0]: "_ro"}),
+                               left_on="Date de réunion", right_on="Début")
+            cadre["Réserves obligatoires"] = cadre["Réserves obligatoires"].fillna(
+                cadre["Date de réunion"].map(lu.set_index("Date de réunion")["_ro"]))
     return cadre[colonnes]
 
 
@@ -270,7 +335,7 @@ def decisions() -> pd.DataFrame:
     if not FICHIER_BI.exists():
         return pd.DataFrame()
     cadre = pd.read_csv(FICHIER_BI, encoding="utf-8")
-    return _dates(cadre, ["Date de réunion", "Date d'effet"])
+    return _dates(cadre, ["Date de réunion", "Date d'effet", "Date d'effet annoncée"])
 
 
 def serie_taux_directeur(cadre: pd.DataFrame | None = None, fin=None,
