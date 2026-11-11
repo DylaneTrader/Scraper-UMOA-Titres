@@ -37,6 +37,7 @@ L'application suit le thème clair ou sombre du système et s'adapte au téléph
 | | Titres | Univers des titres vivants valorisés et fiche de chaque titre (sensibilité par maturité, historique des rendements traités, flux, adjudications, comparables) |
 | | Calendrier | Agenda des adjudications, offre nette (émissions moins remboursements), capital à rembourser |
 | | Indice obligataire | Indice coté, non coté et composite (part du coté réglable), performances, contributions, limites de construction |
+| | Politique monétaire | Taux directeurs de la BCEAO depuis 2010, taux directeur face aux courbes, réaction des courbes aux décisions du Comité, impact estimé d'une décision sur un portefeuille |
 | Portefeuille et risque | Portefeuille | Import ou saisie des positions, valorisation, expositions face à l'univers, flux à venir, limites de gestion |
 | | Risque | Sensibilités par maturité et par émetteur, valeur en risque historique (1 semaine, 1 mois, 3 mois), tests de résistance et scénario composé, délai de cession, écart au marché |
 | | Simulation d'ordres | Le prix proposé est-il dans le marché, le portefeuille avant et après l'ordre, contrôle des limites avant opération |
@@ -58,6 +59,29 @@ l'ouverture pour parcourir l'outil. Pour travailler sur le sien, page Portefeuil
 Le nominal est le **nominal résiduel** détenu, en FCFA. Les positions restent dans la session
 du navigateur : les enregistrer en CSV pour les retrouver. Les limites de gestion se règlent
 page Portefeuille, onglet Limites (défauts dans `config.py`).
+
+## Politique monétaire
+
+La page **Politique monétaire** (rubrique Marchés) s'appuie sur les décisions du Comité de
+Politique Monétaire de la BCEAO, collectées par `scripts/scrape_politique_monetaire.py`
+depuis la première réunion du Comité (septembre 2010). Les taux sont lus dans le texte de
+chaque communiqué (`traitements/politique_monetaire.py`) ; un guichet de prêt marginal que
+le communiqué ne cite pas est déduit de l'écart en vigueur, et signalé comme tel.
+
+- **Historique des taux** : taux directeur et guichet de prêt marginal en escalier, à
+  partir de leur date d'effet, et la liste des réunions avec un lien vers chaque communiqué.
+- **Taux directeur et courbes** : taux moyens de la zone face au taux directeur, écart en
+  points de base, rendements servis en adjudication (bons et obligations).
+- **Réaction des courbes** : étude d'événements autour de chaque réunion (une, quatre et
+  treize semaines), réunions de maintien comme témoin, et transmission par maturité
+  (variation des courbes pour 100 pb de variation du taux directeur).
+- **Impact sur un portefeuille** : une décision supposée du Comité est traduite en
+  déformation de courbe par la transmission estimée, puis le portefeuille actif ou
+  l'univers est revalorisé ligne à ligne, à comparer à une translation complète.
+
+Limite : les courbes ne sont publiées que depuis 2019, ce qui laisse peu de décisions de
+taux pour estimer la transmission ; elle donne un ordre de grandeur, et la page affiche
+son écart-type.
 
 ## Les rapports
 
