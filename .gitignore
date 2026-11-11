@@ -18,5 +18,5 @@ venv/
 **/*.pbix.tmp
 
 # Rapports produits localement (python -m plateforme.rapports) et cache des calculs
-rapports/
+/rapports/
 .cache/
