@@ -214,16 +214,6 @@ URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
  obligations-du-tresor-de-la-guinee-bissau-du-16-11-2026/
 END:VEVENT
 BEGIN:VEVENT
-UID:48371-emission@www.umoatitres.org
-DTSTART;TZID=Africa/Dakar:20261113T090000
-DTEND;TZID=Africa/Dakar:20261113T103000
-DTSTAMP;TZID=Africa/Dakar:20261009T141934
-SUMMARY:Emission simultanée de Bons et d’Obligations du Trésor du Togo 
- du 13.11.2026
-URL:https://www.umoatitres.org/fr/emission/emission-simultanee-de-bons-et-d
- obligations-du-tresor-du-togo-du-13-11-2026/
-END:VEVENT
-BEGIN:VEVENT
 UID:48369-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20261111T090000
 DTEND;TZID=Africa/Dakar:20261111T103000
