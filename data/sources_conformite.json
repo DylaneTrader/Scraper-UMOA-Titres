@@ -11,7 +11,7 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-12T23:20:16+00:00"
+    "controle_le": "2026-11-13T23:22:51+00:00"
   },
   "www.umoatitres.org": {
     "domaine": "www.umoatitres.org",
@@ -28,7 +28,7 @@
     ],
     "requetes_derniere_execution": 2,
     "urls_refusees": [],
-    "controle_le": "2026-11-12T23:21:07+00:00"
+    "controle_le": "2026-11-13T23:24:30+00:00"
   },
   "www.brvm.org": {
     "domaine": "www.brvm.org",
@@ -42,7 +42,7 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-12T23:21:09+00:00"
+    "controle_le": "2026-11-13T23:24:33+00:00"
   },
   "www.bceao.int": {
     "domaine": "www.bceao.int",
@@ -64,6 +64,6 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-12T23:21:13+00:00"
+    "controle_le": "2026-11-13T23:24:38+00:00"
   }
 }

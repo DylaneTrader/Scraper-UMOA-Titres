@@ -5,6 +5,15 @@ BEGIN:VTIMEZONE
 TZID:Africa/Dakar
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:49519-emission@www.umoatitres.org
+DTSTART;TZID=Africa/Dakar:20261116T090000
+DTEND;TZID=Africa/Dakar:20261116T103000
+DTSTAMP;TZID=Africa/Dakar:20261113T183106
+SUMMARY:Emission de Bons du Trésor du Sénégal du 16.11.2026
+URL:https://www.umoatitres.org/fr/emission/emission-de-bons-du-tresor-du-se
+ negal-du-16-11-2026/
+END:VEVENT
+BEGIN:VEVENT
 UID:48961-emission@www.umoatitres.org
 DTSTART;TZID=Africa/Dakar:20250722T090000
 DTEND;TZID=Africa/Dakar:20250722T103000
