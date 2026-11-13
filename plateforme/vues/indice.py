@@ -74,10 +74,20 @@ with gauche, ui.carte("niveaux", "Les trois indices",
         {"Indice coté": fenetre["Indice coté"], "Indice non coté": fenetre["Indice non coté"],
          nom_composite: fenetre["Composite"]}, unite="", accent=nom_composite,
         couleurs={nom_composite: theme.jetons()["primaire"]}, hauteur=360), "indice_niveaux")
-    ui.lecture(com.lire_benchmark(ctx["benchmark"]) if abs(part_cotee - 0.30) < 1e-9 else
-               f"Avec {fmt.pourcent(part_cotee, 0)} de coté, le composite est à "
-               f"{fmt.nombre(cadre['Composite'].iloc[-1])} contre "
-               f"{fmt.nombre(cadre['Indice obligataire (30/70)'].iloc[-1])} pour le 30/70 publié.")
+    sur_periode = {"1 an": "Sur un an", "3 ans": "Sur trois ans",
+                   "Depuis 2019": "Depuis fin 2019"}[periode]
+    variations_periode = {nom: fenetre[nom].iloc[-1] / fenetre[nom].iloc[0] - 1
+                          for nom in ("Composite", "Indice coté", "Indice non coté")}
+    niveau = (com.lire_benchmark(ctx["benchmark"]) if abs(part_cotee - 0.30) < 1e-9 else
+              f"Avec {fmt.pourcent(part_cotee, 0)} de coté, le composite est à "
+              f"{fmt.nombre(cadre['Composite'].iloc[-1])} contre "
+              f"{fmt.nombre(cadre['Indice obligataire (30/70)'].iloc[-1])} pour le 30/70 publié.")
+    ui.lecture(f"{niveau} {sur_periode}, l'évolution est de "
+               f"{fmt.pourcent(variations_periode['Composite'], 2, signe=True)} pour le "
+               f"composite, {fmt.pourcent(variations_periode['Indice coté'], 2, signe=True)} "
+               f"pour le coté et "
+               f"{fmt.pourcent(variations_periode['Indice non coté'], 2, signe=True)} pour le "
+               "non coté.")
     ui.donnees(fenetre.reset_index()[["Date", "Composite", "Indice coté", "Indice non coté",
                                       "Rendement composite", "Couverture"]],
                "indice_obligataire", {"Composite": fmt.nombre, "Indice coté": fmt.nombre,
@@ -124,9 +134,9 @@ with droite, ui.carte("contributions", "D'où vient la performance",
     non_cotee = contributions["Contribution non cotée"].sum() * 100
     gr.afficher(gr.barres_horizontales(["Sous-indice non coté", "Sous-indice coté"],
                                        [non_cotee, cotee], "pts", 1), "indice_contributions")
-    ui.lecture(f"Sur la période, le non coté apporte {fmt.nombre(non_cotee, 1)} points de "
+    ui.lecture(f"{sur_periode}, le non coté apporte {fmt.nombre(non_cotee, 1)} points de "
                f"rendement cumulé et le coté {fmt.nombre(cotee, 1)}. "
-               f"{fmt.pluriel(int(contributions['Repli'].sum()), 'mois')} sans cotation BRVM "
+               f"{fmt.pluriel(int(contributions['Repli'].sum()), 'mois', 'mois')} sans cotation BRVM "
                "comptent pour le seul non coté.")
 
 with ui.carte("limites", "Ce que l'indice ne mesure pas",

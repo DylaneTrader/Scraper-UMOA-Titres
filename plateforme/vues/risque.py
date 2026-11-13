@@ -240,6 +240,14 @@ with onglets[2]:
             "M FCFA" if sur_portefeuille else "Mds FCFA", 1,
             couleurs=[theme.couleur_pays(p) for p in par_pays.index],
             texte=[montant(v, True) for v in par_pays]), "risque_scenario_pays")
+        if len(par_pays):
+            ui.lecture(f"Sous « {nom} », le périmètre varie de "
+                       f"{fmt.pourcent(ligne['Variation'], 2, signe=True)}. Effet le plus "
+                       f"défavorable : {par_pays.index[0]} ({montant(par_pays.iloc[0], True)})"
+                       + (f" ; {'le plus favorable' if par_pays.iloc[-1] >= 0 else 'le moins défavorable'}"
+                          f" : {par_pays.index[-1]} "
+                          f"({montant(par_pays.iloc[-1], True)})."
+                          if len(par_pays) > 1 and par_pays.iloc[-1] > par_pays.iloc[0] else "."))
     with ui.carte("lignes_scenario", f"Lignes les plus touchées : {nom}",
                   "Choc appliqué à la vie moyenne du titre et variation de prix qui en résulte."):
         detail = risque.appliquer(livre, choisi).sort_values("Résultat").head(15)
@@ -273,6 +281,18 @@ with onglets[2]:
             "l'écart avec le résultat mesure ce que la rotation, le choc propre et la convexité "
             "ajoutent. C'est la raison de revaloriser ligne à ligne plutôt que de multiplier "
             "une duration par un choc.</div>", unsafe_allow_html=True)
+        approximation = -duration * translation / 10_000
+        composantes = [f"translation de {fmt.points_base(translation)}"]
+        if court or long_:
+            composantes.append(f"{fmt.points_base(court)} à 3 mois et "
+                               f"{fmt.points_base(long_)} à 10 ans")
+        if pays_choc != "Aucun" and ecart:
+            composantes.append(f"{fmt.points_base(ecart)} sur {com.article(pays_choc)}")
+        ui.lecture(f"Ce scénario ({fmt.liste(composantes)}) ferait varier le périmètre de "
+                   f"{fmt.pourcent(issue['Variation'], 2, signe=True)}, soit "
+                   f"{montant(issue['Résultat'], True)} ; la duration seule en annonçait "
+                   f"{fmt.pourcent(approximation, 2, signe=True)}, un écart de "
+                   f"{fmt.points_base((issue['Variation'] - approximation) * 10_000)}.")
 
 # --------------------------------------------------- liquidité et concentration
 if sur_portefeuille:

@@ -172,14 +172,20 @@ with onglet_convexite:
         figure.update_yaxes(title_text="Variation du prix", ticksuffix=" %", zeroline=True)
         gr.afficher(figure, "horizon_convexite")
         metriques = sim.metriques(obligation, taux_achat, date)
-        haut = courbe[courbe["Choc (pb)"] == 200]
+        # Le choc lu est celui de l'onglet Scénario s'il est réglé, sinon une hausse de 200 pb.
+        choc_lu = int(round(choc / 25) * 25) if choc else 200
+        haut = courbe[courbe["Choc (pb)"] == choc_lu]
         if len(haut):
-            ecart = (haut["Variation"].iloc[0] - haut["Variation (duration)"].iloc[0]) * 100
+            variation_prix = haut["Variation"].iloc[0]
+            ecart = (abs(variation_prix) - abs(haut["Variation (duration)"].iloc[0])) * 100
             ui.lecture(f"Duration modifiée {fmt.nombre(metriques['Duration modifiée'])}, "
-                       f"convexité {fmt.nombre(metriques['Convexité'], 1)}. Pour une hausse de "
-                       f"200 pb, le prix baisserait de "
-                       f"{fmt.pourcent(-haut['Variation'].iloc[0], 2)}, soit "
-                       f"{fmt.nombre(ecart, 2)} point de moins que ne l'indique la duration seule.")
+                       f"convexité {fmt.nombre(metriques['Convexité'], 1)}. Pour une "
+                       f"{'hausse' if choc_lu > 0 else 'baisse'} de {abs(choc_lu)} pb du "
+                       f"rendement, le prix {'baisserait' if variation_prix < 0 else 'monterait'}"
+                       f" de {fmt.pourcent(abs(variation_prix), 2)}, soit "
+                       f"{fmt.nombre(abs(ecart), 2)} point de "
+                       f"{'plus' if ecart > 0 else 'moins'} que ne l'indique la duration "
+                       "seule.")
 
 # ------------------------------------------------------------ conserver ou vendre
 with onglet_arbitrage:

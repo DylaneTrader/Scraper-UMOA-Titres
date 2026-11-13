@@ -158,7 +158,7 @@ with droite, ui.carte("courbe", "Courbe de taux",
     gr.afficher(gr.courbes(traces, hauteur=320), "emetteur_courbe")
     valeurs = source.aux_tenors(pays, date, (1.0, 3.0, 5.0, 10.0))
     ui.lecture(com.lire_courbe_pays(pays, dict(zip((1.0, 3.0, 5.0, 10.0), valeurs)),
-                                    fiche["Pente"], fiche["Variation 1 mois"]))
+                                    fiche["Pente"], fiche["Variation 1 mois"], "sur un mois"))
 
 gauche, droite = st.columns(2, gap="medium")
 with gauche, ui.carte("cout", "Rendement servi aux adjudications",

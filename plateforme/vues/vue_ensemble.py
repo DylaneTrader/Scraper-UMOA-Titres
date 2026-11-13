@@ -82,7 +82,7 @@ def _carte_taux() -> None:
             sous_texte=ecarts.map(lambda v: fmt.points_base(v) if pd.notna(v) else None),
             entetes=[fmt.duree(t) for t in niveaux.columns], premiere_colonne="Taux en %")
             + ui.legende_polarite(), unsafe_allow_html=True)
-        ui.lecture(com.lire_zone(courbes_) + " " + com.lire_mouvements(courbes_))
+        ui.lecture(com.lire_variations(variations, horizon, date=courbes_["date"]))
         st.page_link(etat.PAGES["courbes"], label="Analyser les courbes",
                      icon=":material/show_chart:")
 

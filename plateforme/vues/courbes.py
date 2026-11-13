@@ -125,7 +125,8 @@ with onglet_jour:
             phrases.append(com.lire_courbe_pays(
                 pays, dict(zip((1.0, 3.0, 5.0, 10.0), valeurs)),
                 pentes_jour["Pente 2-10 ans"].get(pays, np.nan),
-                ligne[comparaison].iloc[0] if len(ligne) else np.nan))
+                ligne[comparaison].iloc[0] if len(ligne) else np.nan,
+                com.libelle_horizon(comparaison)))
         ui.faits(phrases)
 
 # ------------------------------------------------------------------ variations
@@ -140,8 +141,8 @@ with onglet_variations:
             tableau, lambda v: fmt.nombre(v, 0, signe=True), amplitude=80.0,
             entetes=[fmt.duree(t) for t in tableau.columns], premiere_colonne="En pb")
             + ui.legende_polarite(), unsafe_allow_html=True)
-        ui.lecture(com.lire_mouvements(ctx["courbes"])
-                   if comparaison == "1 semaine" and pd.Timestamp(date) == ctx["date"] else "")
+        ui.lecture(com.lire_variations(variations, comparaison, pays_choisis, 3.0,
+                                       variations["Date de courbe"].max()))
 
     gauche, droite = st.columns(2, gap="medium")
     with gauche, ui.carte("classement", "Classement des mouvements",
@@ -154,6 +155,7 @@ with onglet_variations:
         else:
             gr.afficher(gr.barres_horizontales(list(colonne.index), colonne.to_numpy(), "pb", 0,
                                                polarite=True), "courbes_classement")
+            ui.lecture(com.lire_classement(colonne, tenor, comparaison))
     with droite, ui.carte("zone", "Mouvement moyen de la zone",
                           "Moyenne des variations des émetteurs, maturité par maturité : la "
                           "part du mouvement commune à tous."):
@@ -161,6 +163,7 @@ with onglet_variations:
         gr.afficher(gr.barres_horizontales([fmt.duree(t) for t in moyenne.index],
                                            moyenne.to_numpy(), "pb", 0, polarite=True),
                     "courbes_zone")
+        ui.lecture(com.lire_mouvement_zone(moyenne, comparaison))
 
 # ------------------------------------------------------------------ historique
 with onglet_histoire:
@@ -261,14 +264,17 @@ with onglet_ecarts:
         gr.afficher(gr.lignes_temps({p: historique[p].dropna() for p in pays_choisis
                                      if p in historique}, unite="pb", decimales=0, hauteur=320,
                                     zero=True, titre_y="Pente 2-5 ans"), "courbes_pentes")
-        ui.note("La pente 2-5 ans est tracée parce qu'elle est publiée par tous les émetteurs ; "
-                "le 10 ans manque pour le Niger et la Guinée-Bissau.")
+        sans_10_ans = [p for p in table.index if pd.isna(table.loc[p, "Pente 2-10 ans"])]
+        ui.note("La pente 2-5 ans est tracée parce qu'elle est publiée par tous les émetteurs"
+                + (f" ; le 10 ans manque pour {fmt.liste([com.article(p) for p in sans_10_ans])}."
+                   if sans_10_ans else "."))
 
 # -------------------------------------------------------------------- facteurs
 with onglet_facteurs:
     pays_acp = st.selectbox("Émetteur analysé", pays_choisis, key="courbes_pays_acp")
     tenors_acp = (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0)
     bloc = source.panel(tenors=tenors_acp, pays=[pays_acp])
+    bloc = bloc[bloc.index <= pd.Timestamp(date)] if not bloc.empty else bloc
     resultat = ca.acp(ca.variations_periodiques(bloc[pays_acp])) if not bloc.empty else {}
     gauche, droite = st.columns([1.5, 1], gap="medium")
     with gauche, ui.carte("acp", "Les trois mouvements types de la courbe",
