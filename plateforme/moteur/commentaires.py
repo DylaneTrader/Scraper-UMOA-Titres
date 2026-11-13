@@ -124,7 +124,118 @@ def lire_mouvements(bloc: dict) -> str:
     return phrase or "Les courbes à 3 ans sont pratiquement inchangées sur la semaine."
 
 
-def lire_courbe_pays(pays: str, niveaux: dict, pente_pb, variation_3_ans_pb) -> str:
+LIBELLES_HORIZON = {"1 semaine": "sur une semaine", "1 mois": "sur un mois",
+                    "3 mois": "sur trois mois", "6 mois": "sur six mois", "1 an": "sur un an",
+                    "Début d'année": "depuis le début de l'année"}
+
+
+def libelle_horizon(horizon: str) -> str:
+    """« 1 mois » devient « sur un mois », « Début d'année » « depuis le début de l'année »."""
+    return LIBELLES_HORIZON.get(horizon, f"sur {horizon}")
+
+
+def sujet_emetteurs(pays: list[str] | None, tous: list[str] | None = None,
+                    nom: str = "le taux") -> str:
+    """« le taux de la Côte d'Ivoire », « le taux moyen des trois émetteurs choisis » ou
+    « le taux souverain moyen de la zone », selon la sélection."""
+    if pays and len(pays) == 1:
+        return f"{nom} {de(pays[0])}"
+    if pays is None or (tous is not None and set(tous) <= set(pays)):
+        return f"{nom} souverain moyen de la zone"
+    return f"{nom} moyen des {fmt.en_lettres(len(pays))} émetteurs choisis"
+
+
+def lire_variations(variations: pd.DataFrame, horizon: str, pays: list[str] | None = None,
+                    tenor: float = 3.0, date=None) -> str:
+    """Niveau et mouvement à une maturité sur l'horizon choisi, pour les émetteurs choisis :
+    niveau moyen, plus forte hausse et plus forte baisse, courbes inchangées."""
+    tous = sorted(variations["Pays"].unique())
+    table = variations if pays is None else variations[variations["Pays"].isin(pays)]
+    periode = libelle_horizon(horizon)
+    a_tenor = table[table["Maturité"] == tenor].set_index("Pays")
+    niveaux = a_tenor["Taux"].dropna() if "Taux" in a_tenor else pd.Series(dtype=float)
+    if niveaux.empty or horizon not in a_tenor:
+        return f"Aucune courbe publiée à {fmt.duree(tenor)} pour les émetteurs choisis."
+    choisis = list(niveaux.index)
+    moyenne = a_tenor.loc[choisis, horizon].mean()
+    debut = f"Au {fmt.jour_mois(date)}, " if date is not None else ""
+    phrase = majuscule(f"{debut}{sujet_emetteurs(choisis, tous)} à {fmt.duree(tenor)} est de "
+                       f"{fmt.pourcent(niveaux.mean())}, {mouvement(moyenne)} {periode}.")
+    if len(choisis) > 1:
+        mouvements = a_tenor.loc[choisis, horizon].dropna()
+        morceaux = []
+        if len(mouvements) and mouvements.min() < -0.5:
+            morceaux.append(f"plus forte baisse pour {article(mouvements.idxmin())} "
+                            f"({fmt.points_base(mouvements.min())})")
+        if len(mouvements) and mouvements.max() > 0.5:
+            morceaux.append(f"plus forte hausse pour {article(mouvements.idxmax())} "
+                            f"({fmt.points_base(mouvements.max())})")
+        if morceaux:
+            phrase += f" À {fmt.duree(tenor)}, " + " ; ".join(morceaux) + "."
+        elif len(mouvements):
+            phrase += (f" Les courbes à {fmt.duree(tenor)} sont pratiquement inchangées "
+                       f"{periode}.")
+    inchangees = [p for p, bloc in table.groupby("Pays")
+                  if bloc[horizon].notna().any() and (bloc[horizon].dropna().abs() < 0.05).all()]
+    inchangees = [p for p in tous if p in inchangees]
+    if inchangees:
+        sujet = (f"La courbe {de(inchangees[0])} est inchangée" if len(inchangees) == 1
+                 else f"{majuscule(fmt.en_lettres(len(inchangees)))} courbes sont inchangées "
+                      f"({fmt.liste(inchangees)})")
+        phrase += f" {sujet} {periode}"
+        phrase += (", ce qui peut tenir à une absence de mise à jour."
+                   if horizon != "1 semaine" else
+                   " par rapport à la publication précédente.")
+    return phrase
+
+
+def lire_classement(mouvements: pd.Series, tenor: float, horizon: str) -> str:
+    """Le classement des variations à une maturité : extrêmes et moyenne."""
+    mouvements = mouvements.dropna()
+    if mouvements.empty:
+        return ""
+    periode = libelle_horizon(horizon)
+    if len(mouvements) == 1:
+        return (f"À {fmt.duree(tenor)}, le taux {de(mouvements.index[0])} est "
+                f"{mouvement(mouvements.iloc[0])} {periode}.")
+    haut, bas = mouvements.idxmax(), mouvements.idxmin()
+    return (f"À {fmt.duree(tenor)} et {periode}, les mouvements vont de "
+            f"{fmt.points_base(mouvements[bas])} pour {article(bas)} à "
+            f"{fmt.points_base(mouvements[haut])} pour {article(haut)} ; "
+            f"{fmt.pluriel(int((mouvements > 0.5).sum()), 'hausse')}, "
+            f"{fmt.pluriel(int((mouvements < -0.5).sum()), 'baisse')}, mouvement moyen "
+            f"de {fmt.points_base(mouvements.mean())}.")
+
+
+def lire_mouvement_zone(moyenne: pd.Series, horizon: str) -> str:
+    """Forme du mouvement moyen : translation, pentification ou aplatissement."""
+    moyenne = moyenne.dropna()
+    if moyenne.empty:
+        return ""
+    periode = libelle_horizon(horizon)
+    court = moyenne[moyenne.index <= 1.0].mean()
+    long_ = moyenne[moyenne.index >= 5.0].mean()
+    plus_fort = moyenne.abs().idxmax()
+    phrase = (f"{majuscule(periode)}, le plus fort mouvement moyen porte sur le "
+              f"{fmt.duree(plus_fort)} ({fmt.points_base(moyenne[plus_fort])}).")
+    if fmt.manquant(court) or fmt.manquant(long_):
+        return phrase
+    ecart = long_ - court
+    if abs(ecart) < 5:
+        forme = ("les maturités courtes et longues ont bougé d'autant, le mouvement est une "
+                 "translation")
+    elif ecart > 0:
+        forme = ("le long terme a monté plus (ou baissé moins) que le court terme : les courbes "
+                 "se sont pentifiées")
+    else:
+        forme = ("le court terme a monté plus (ou baissé moins) que le long terme : les courbes "
+                 "se sont aplaties")
+    return (phrase + f" En moyenne, {fmt.points_base(court)} jusqu'à un an et "
+            f"{fmt.points_base(long_)} à cinq ans et au-delà : {forme}.")
+
+
+def lire_courbe_pays(pays: str, niveaux: dict, pente_pb, variation_3_ans_pb,
+                     periode: str = "sur la période comparée") -> str:
     """Portrait d'une courbe : son niveau court, moyen et long, sa forme, son mouvement."""
     parties = [f"{fmt.duree(t)} à {fmt.pourcent(v)}" for t, v in niveaux.items()
                if not fmt.manquant(v)]
@@ -135,7 +246,7 @@ def lire_courbe_pays(pays: str, niveaux: dict, pente_pb, variation_3_ans_pb) -> 
         phrase += (f" La courbe est {qualifier_pente(pente_pb)} entre 2 et 10 ans "
                    f"({fmt.points_base(pente_pb)}).")
     if not fmt.manquant(variation_3_ans_pb):
-        phrase += f" Le 3 ans est {mouvement(variation_3_ans_pb)} sur la période comparée."
+        phrase += f" Le 3 ans est {mouvement(variation_3_ans_pb)} {periode}."
     return phrase
 
 
@@ -163,9 +274,14 @@ def lire_ecarts(ecarts: pd.Series, tenor: float, reference: str) -> str:
         return ""
     haut, bas = ecarts.idxmax(), ecarts.idxmin()
     cible = "la moyenne de la zone" if reference == "UEMOA" else article(reference)
-    return (f"À {fmt.duree(tenor)}, {article(haut)} paie {fmt.nombre(ecarts[haut], 0)} pb de "
-            f"plus que {cible} et {article(bas)} {fmt.nombre(abs(ecarts[bas]), 0)} pb de "
-            f"{'moins' if ecarts[bas] < 0 else 'plus'} : "
+
+    def _ecart(valeur) -> str:
+        return (f"{fmt.nombre(abs(valeur), 0)} pb de {'moins' if valeur < 0 else 'plus'}")
+
+    if haut == bas:
+        return f"À {fmt.duree(tenor)}, {article(haut)} paie {_ecart(ecarts[haut])} que {cible}."
+    return (f"À {fmt.duree(tenor)}, {article(haut)} paie {_ecart(ecarts[haut])} que {cible} et "
+            f"{article(bas)} {_ecart(ecarts[bas])} : "
             f"{fmt.nombre(ecarts[haut] - ecarts[bas], 0)} pb séparent les deux extrêmes.")
 
 
@@ -235,11 +351,13 @@ def lire_primaire(synthese: dict, periode: str = "sur la semaine",
     return phrase
 
 
-def lire_annee_primaire(annee: dict, precedente: dict, millesime: int) -> str:
+def lire_annee_primaire(annee: dict, precedente: dict, millesime: int,
+                        sujet: str = "les Trésors") -> str:
     if not annee.get("Opérations"):
         return ""
     adjudications = fmt.pluriel(annee["Opérations"], "adjudication")
-    phrase = (f"Depuis le début de {millesime}, les Trésors ont levé "
+    verbe = "a levé" if sujet.split(" ")[0] in ("le", "la") else "ont levé"
+    phrase = (f"Depuis le début de {millesime}, {sujet} {verbe} "
               f"{fmt.milliards(annee['Retenu'], 0)} en {adjudications}")
     reference = precedente.get("Retenu")
     if reference:
@@ -266,9 +384,54 @@ def lire_prime(prime_pb, pays: str | None = None) -> str:
             "la demande a tiré le rendement vers le bas.")
 
 
+def lire_primes_medianes(medianes: pd.Series, periode: str) -> str:
+    """Primes médianes par émetteur sur la période : qui paie le plus, qui le moins."""
+    medianes = medianes.dropna()
+    if medianes.empty:
+        return ""
+
+    def _une(pays: str, prime: float) -> str:
+        if abs(prime) < 10:
+            return (f"{article(pays)} emprunte en médiane au niveau de sa courbe "
+                    f"({fmt.points_base(prime)})")
+        if prime > 0:
+            return (f"{article(pays)} paie en médiane {fmt.nombre(prime, 0)} pb de plus que sa "
+                    "courbe")
+        return (f"{article(pays)} emprunte en médiane {fmt.nombre(-prime, 0)} pb sous sa "
+                "courbe")
+
+    haut, bas = medianes.idxmax(), medianes.idxmin()
+    if haut == bas:
+        return majuscule(f"{periode}, {_une(haut, medianes[haut])}.")
+    return majuscule(f"{periode}, {_une(haut, medianes[haut])} ; à l'autre extrémité, "
+                     f"{_une(bas, medianes[bas])}.")
+
+
 # --------------------------------------------------------------------------
 # Marché secondaire
 # --------------------------------------------------------------------------
+def lire_volumes(serie: pd.Series, par_pays: pd.Series, rendement: float, periode: str,
+                 unite: str = "semaine") -> str:
+    """Activité de la période choisie, pour les émetteurs choisis : total, moyenne par
+    semaine ou par mois, période la plus active, premier émetteur, rendement."""
+    serie = serie.dropna()
+    total = float(serie.sum())
+    if serie.empty or total <= 0:
+        return f"Aucune transaction {periode} pour les émetteurs choisis."
+    pic = serie.idxmax()
+    plus_actif = (f"La semaine la plus active est celle du {fmt.date_courte(pic)}"
+                  if unite == "semaine" else f"Le mois le plus actif est {fmt.mois_annee(pic)}")
+    phrase = (f"{majuscule(periode)}, {fmt.milliards(total)} ont été échangés, soit "
+              f"{fmt.milliards(serie.mean())} en moyenne par {unite}. {plus_actif}, avec "
+              f"{fmt.milliards(serie.max())}.")
+    par_pays = par_pays.dropna()
+    if len(par_pays) > 1:
+        phrase += (f" Premier émetteur échangé : {par_pays.index[0]} "
+                   f"({fmt.pourcent(par_pays.iloc[0] / total, 0)} du volume).")
+    if not fmt.manquant(rendement):
+        phrase += f" Rendement moyen pondéré des échanges : {fmt.pourcent(rendement)}."
+    return phrase
+
 def lire_secondaire(bloc: dict) -> str:
     if not bloc.get("lignes"):
         return "Aucune transaction publiée sur le marché secondaire cette semaine."

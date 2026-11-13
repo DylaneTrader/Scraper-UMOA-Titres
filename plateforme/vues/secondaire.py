@@ -13,6 +13,8 @@ from plateforme.moteur import commentaires as com, formats as fmt, marche
 from plateforme.ui import composants as ui, etat, graphiques as gr, theme
 
 PERIODES = {"3 mois": 91, "12 mois": 365, "3 ans": 3 * 365, "Tout l'historique": None}
+EN_CLAIR = {"3 mois": "sur les trois derniers mois", "12 mois": "sur les douze derniers mois",
+            "3 ans": "sur les trois dernières années", "Tout l'historique": "sur tout l'historique"}
 SCORES = [qualite_prix.SCORE_A, qualite_prix.SCORE_B, qualite_prix.SCORE_C, "Non évaluable"]
 
 ctx = etat.contexte()
@@ -91,8 +93,10 @@ with onglet_activite:
         gr.afficher(gr.barres_temps({p: serie[p] for p in pays_choisis if p in serie},
                                     hauteur=340, largeur_jours=5 if hebdomadaire else 22),
                     "secondaire_volumes")
-        if pd.Timestamp(date_fin) >= ctx["secondaire"]["debut"]:
-            ui.lecture(com.lire_secondaire(ctx["secondaire"]))
+        ui.lecture(com.lire_volumes(
+            serie.sum(axis=1), donnees.groupby("Pays")["Volume global (Mds FCFA)"].sum()
+            .sort_values(ascending=False), rendement, EN_CLAIR[periode],
+            "semaine" if hebdomadaire else "mois"))
         ui.donnees(serie.reset_index(), "volumes_secondaire",
                    {p: fmt.nombre for p in serie.columns})
 
@@ -116,11 +120,23 @@ with onglet_activite:
                     ).reindex(pays_choisis).dropna().sort_values(ascending=False)
         gr.afficher(gr.barres_horizontales(list(rotation.index), rotation.to_numpy() * 100, "%",
                                            0), "secondaire_rotation")
-        ui.lecture(f"Sur un an, {com.article(rotation.index[0])} a échangé "
-                   f"{fmt.pourcent(rotation.iloc[0], 0)} de son encours vivant, "
-                   f"{com.article(rotation.index[-1])} {fmt.pourcent(rotation.iloc[-1], 0)}. "
-                   f"Pour l'ensemble de la zone : "
-                   f"{fmt.pourcent(annuel['Volume global (Mds FCFA)'].sum() / encours.sum(), 0)}.")
+        encours_choisis = encours.reindex(pays_choisis).sum()
+        volume_choisis = annuel.loc[annuel["Pays"].isin(pays_choisis),
+                                    "Volume global (Mds FCFA)"].sum()
+        ensemble = (fmt.pourcent(volume_choisis / encours_choisis, 0)
+                    if encours_choisis else fmt.ABSENT)
+        if rotation.empty:
+            ui.lecture("Aucun encours vivant connu pour les émetteurs choisis.")
+        elif len(rotation) == 1:
+            ui.lecture(f"Sur un an, {com.article(rotation.index[0])} a échangé "
+                       f"{fmt.pourcent(rotation.iloc[0], 0)} de son encours vivant.")
+        else:
+            ui.lecture(f"Sur un an, {com.article(rotation.index[0])} a échangé "
+                       f"{fmt.pourcent(rotation.iloc[0], 0)} de son encours vivant, "
+                       f"{com.article(rotation.index[-1])} {fmt.pourcent(rotation.iloc[-1], 0)}. "
+                       + ("Pour l'ensemble de la zone : "
+                          if len(pays_choisis) == len(config.PAYS)
+                          else "Pour l'ensemble des émetteurs choisis : ") + f"{ensemble}.")
 
 # ---------------------------------------------------------- rendements traités
 with onglet_rendements:
@@ -168,8 +184,13 @@ with onglet_rendements:
         ecarts = ecarts.sort_values(ascending=False)
         gr.afficher(gr.barres_horizontales(list(ecarts.index), ecarts.to_numpy(), "pb", 0,
                                            polarite=True), "secondaire_ecarts")
-        ui.lecture(f"Écart médian de l'ensemble : "
-                   f"{fmt.points_base(fiables['Écart Z (pb)'].median())}. Un écart négatif "
+        extremes = ""
+        if len(ecarts) > 1:
+            extremes = (f" De {fmt.points_base(ecarts.iloc[-1])} pour "
+                        f"{com.article(ecarts.index[-1])} à {fmt.points_base(ecarts.iloc[0])} "
+                        f"pour {com.article(ecarts.index[0])}.")
+        ui.lecture(f"{com.majuscule(EN_CLAIR[periode])}, écart médian des émetteurs choisis : "
+                   f"{fmt.points_base(fiables['Écart Z (pb)'].median())}.{extremes} Un écart négatif "
                    "durable signifie que les titres se traitent à un rendement inférieur à "
                    "celui de la courbe publiée : c'est cet écart, émetteur par émetteur, qui "
                    "sert à valoriser les titres sans transaction récente.")

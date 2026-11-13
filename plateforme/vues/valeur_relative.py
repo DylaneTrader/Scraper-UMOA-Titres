@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from plateforme import config
-from plateforme.moteur import attribution, formats as fmt
+from plateforme.moteur import attribution, commentaires as com, formats as fmt
 from plateforme.ui import composants as ui, etat, graphiques as gr, theme
 
 ctx = etat.contexte()
@@ -107,9 +107,20 @@ with onglet_carte:
             list(par_pays.index), par_pays["median"].to_numpy(), "pb", 0, polarite=True,
             texte=[f"{fmt.points_base(m)} · {fmt.pluriel(n, 'titre')}"
                    for m, n in zip(par_pays["median"], par_pays["count"])]), "vr_ecarts_pays")
-        ui.lecture("Pour juger un titre, on retire cet écart commun : ce qui reste, l'écart à "
-                   "l'émetteur, est propre au titre. C'est la colonne qui classe l'onglet "
-                   "suivant.")
+        constat = ""
+        if len(par_pays) > 1:
+            constat = (f"Sur les titres traités depuis moins de {age_max} jours, l'écart médian "
+                       f"va de {fmt.points_base(par_pays['median'].iloc[-1])} pour "
+                       f"{com.article(par_pays.index[-1])} à "
+                       f"{fmt.points_base(par_pays['median'].iloc[0])} pour "
+                       f"{com.article(par_pays.index[0])}. ")
+        elif len(par_pays) == 1:
+            constat = (f"Sur les titres traités depuis moins de {age_max} jours, "
+                       f"{com.article(par_pays.index[0])} se traite en médiane à "
+                       f"{fmt.points_base(par_pays['median'].iloc[0])} de sa courbe. ")
+        ui.lecture(constat + "Pour juger un titre, on retire cet écart commun : ce qui reste, "
+                   "l'écart à l'émetteur, est propre au titre. C'est la colonne qui classe "
+                   "l'onglet suivant.")
 
 # ------------------------------------------------------ décotés et surcotés
 with onglet_classement:
@@ -198,6 +209,13 @@ with onglet_portage:
                 "Roulement (part)": lambda v: fmt.pourcent(v, 2, signe=True),
                 "Rendement annualisé": fmt.pourcent,
                 "Coussin (pb)": lambda v: fmt.nombre(v, 0)}, hauteur=400)
+            meilleur = meilleurs.iloc[0]
+            ui.lecture(f"Sur {fmt.duree(horizon)}, à courbe et écart inchangés, le meilleur "
+                       f"portage de la sélection est {meilleur['ISIN']} ({meilleur['Pays']}) : "
+                       f"{fmt.pourcent(meilleur['Rendement annualisé'])} annualisés, pour une "
+                       f"duration de {fmt.nombre(meilleur['Duration'])}. Médiane des "
+                       f"{fmt.pluriel(len(detail), 'titre')} éligibles : "
+                       f"{fmt.pourcent(detail['Rendement annualisé'].median())}.")
         ui.methode("Chaque titre est revalorisé à l'horizon sur la courbe d'aujourd'hui, avec le "
                    "même écart : la différence de valeur, coupons et remboursements compris, se "
                    "partage entre **portage** (le rendement d'achat appliqué à la durée) et "

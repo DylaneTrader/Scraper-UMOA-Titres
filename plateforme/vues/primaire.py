@@ -12,6 +12,9 @@ from plateforme.moteur import commentaires as com, formats as fmt, marche
 from plateforme.ui import composants as ui, etat, graphiques as gr, theme
 
 PERIODES = {"12 mois": 365, "3 ans": 3 * 365, "Tout l'historique": None}
+#: La période choisie, dite dans une phrase de lecture.
+EN_CLAIR = {"Année en cours": "depuis le début de l'année", "12 mois": "sur les douze derniers mois",
+            "3 ans": "sur les trois dernières années", "Tout l'historique": "sur tout l'historique"}
 
 ctx = etat.contexte()
 detail_complet = etat.adjudications()
@@ -46,6 +49,10 @@ def _filtrer(table: pd.DataFrame) -> pd.DataFrame:
 
 
 ops, detail = _filtrer(operations_completes), _filtrer(detail_complet)
+en_clair = EN_CLAIR[periode]
+selection = ("les huit Trésors" if len(pays_choisis) == len(config.PAYS)
+             else com.article(pays_choisis[0]) if len(pays_choisis) == 1
+             else f"les {fmt.en_lettres(len(pays_choisis))} émetteurs choisis")
 resume = marche.synthese_primaire(ops)
 ui.kpis([
     ui.indicateur("Montant levé", fmt.milliards(resume["Retenu"], 0, False),
@@ -79,10 +86,7 @@ with onglet_volumes:
                   "adjudications ciblées sont hors périmètre."):
         gr.afficher(gr.barres_temps({p: mensuel[p] for p in pays_choisis if p in mensuel},
                                     hauteur=340, largeur_jours=22), "primaire_volumes")
-        ui.lecture(com.lire_primaire(resume, periode=f"sur la période ({periode.lower()})")
-                   + " " + com.lire_annee_primaire(ctx["primaire"]["annee"],
-                                                   ctx["primaire"]["annee_precedente"],
-                                                   date_fin.year))
+        ui.lecture(com.lire_primaire(resume, periode=en_clair))
         ui.donnees(mensuel.reset_index().rename(columns={"Mois de l'opération": "Mois"}),
                    "levees_mensuelles", {p: fmt.nombre for p in mensuel.columns})
 
@@ -99,8 +103,8 @@ with onglet_volumes:
                          annotation_font=dict(size=11, color=theme.jetons()["encre2"]))
         gr.afficher(figure, "primaire_couverture")
         sous = ops[ops["Taux de couverture"] < 1]
-        ui.lecture(f"Sur la période, {fmt.pluriel(len(sous), 'adjudication')} sur "
-                   f"{len(ops)} n'ont pas couvert leur enveloppe "
+        ui.lecture(f"{com.majuscule(en_clair)}, {fmt.pluriel(len(sous), 'adjudication')} sur "
+                   f"{len(ops)} {'ont' if len(sous) > 1 else 'a'} laissé l'enveloppe non couverte "
                    f"({fmt.pourcent(len(sous) / len(ops), 0)}). Couverture médiane : "
                    f"{fmt.fois(resume['Couverture médiane'])}.")
     with droite, ui.carte("cumul", "Levées cumulées depuis le 1er janvier",
@@ -124,6 +128,14 @@ with onglet_volumes:
                             ticktext=["janv.", "mars", "mai", "juil.", "sept.", "nov."])
         figure.update_yaxes(ticksuffix=" Mds")
         gr.afficher(figure, "primaire_cumul")
+        jour_base = base["Date de l'opération"]
+        annee_en_cours = base[(jour_base.dt.year == date_fin.year) & (jour_base <= date_fin)]
+        meme_date = date_fin - pd.DateOffset(years=1)
+        annee_passee = base[(jour_base.dt.year == date_fin.year - 1) & (jour_base <= meme_date)]
+        ui.lecture(com.lire_annee_primaire(marche.synthese_primaire(annee_en_cours),
+                                           marche.synthese_primaire(annee_passee),
+                                           date_fin.year, selection)
+                   or f"Aucune adjudication en {date_fin.year} pour {selection}.")
 
     with ui.carte("emetteurs", "Par émetteur sur la période",
                   "Montants de l'opération entière ; couverture et prime en médiane."):
@@ -161,12 +173,14 @@ with onglet_cout:
                 unsafe_allow_html=True)
             plus_cher = grille.stack().idxmax()
             moins_cher = grille.stack().idxmin()
-            ui.lecture(f"Rendement le plus élevé servi sur trois mois : "
+            constat = (f"Rendement le plus élevé servi sur trois mois : "
                        f"{fmt.pourcent(grille.stack().max())} ({plus_cher[0]}, "
-                       f"{fmt.duree(plus_cher[1])}). Le plus bas : "
-                       f"{fmt.pourcent(grille.stack().min())} ({moins_cher[0]}, "
-                       f"{fmt.duree(moins_cher[1])}). Les BAT sont convertis en rendement "
-                       "actuariel pour être comparables aux obligations.")
+                       f"{fmt.duree(plus_cher[1])}).")
+            if grille.stack().size > 1:
+                constat += (f" Le plus bas : {fmt.pourcent(grille.stack().min())} "
+                            f"({moins_cher[0]}, {fmt.duree(moins_cher[1])}).")
+            ui.lecture(constat + " Les BAT sont convertis en rendement actuariel pour être "
+                       "comparables aux obligations.")
 
     gauche, droite = st.columns(2, gap="medium")
     with gauche, ui.carte("cout_temps", "Rendement servi dans le temps",
@@ -184,6 +198,23 @@ with onglet_cout:
         trimestriel = (agrege["_r"] / agrege["_p"].where(agrege["_p"] > 0)).unstack("Pays") * 100
         gr.afficher(gr.lignes_temps({p: trimestriel[p].dropna() for p in pays_choisis
                                      if p in trimestriel}, hauteur=320), "primaire_cout")
+        if not trimestriel.empty:
+            dernier = trimestriel.index.max()
+            derniers = trimestriel.loc[dernier].dropna()
+            if len(derniers):
+                rang = (dernier.month - 1) // 3 + 1
+                trimestre = f"{'1er' if rang == 1 else f'{rang}e'} trimestre {dernier.year}"
+                if len(derniers) == 1:
+                    phrase = (f"À {fmt.duree(tenor)}, au {trimestre}, le rendement moyen servi "
+                              f"{com.de(derniers.index[0])} est de "
+                              f"{fmt.pourcent(derniers.iloc[0] / 100)}")
+                else:
+                    phrase = (f"À {fmt.duree(tenor)}, au {trimestre}, le rendement servi le plus "
+                              f"élevé est celui {com.de(derniers.idxmax())} "
+                              f"({fmt.pourcent(derniers.max() / 100)}), le plus bas celui "
+                              f"{com.de(derniers.idxmin())} "
+                              f"({fmt.pourcent(derniers.min() / 100)})")
+                ui.lecture(phrase + ".")
     with droite, ui.carte("face_courbe", "Les adjudications face à la courbe",
                           "Chaque point est un titre adjugé ; la ligne est la courbe du jour "
                           "de l'émetteur. En couleur, les trois derniers mois."):
@@ -217,6 +248,20 @@ with onglet_cout:
         figure.update_xaxes(range=[0, max(10.5, bloc["Maturité (années)"].max() + 0.5)
                                    if len(bloc) else 10.5])
         gr.afficher(figure, "primaire_face_courbe")
+        trois_mois = bloc[recents]
+        primes_recentes = (trois_mois["Prime à l'émission (pb)"].dropna()
+                           if "Prime à l'émission (pb)" in trois_mois else pd.Series(dtype=float))
+        if trois_mois.empty:
+            ui.lecture(f"Aucun titre adjugé pour {com.article(pays)} sur les trois derniers mois.")
+        else:
+            phrase = (f"{com.majuscule(com.article(pays))} : "
+                      f"{fmt.pluriel(len(trois_mois), 'titre')} adjugé"
+                      f"{'s' if len(trois_mois) > 1 else ''} sur trois mois, pour "
+                      f"{fmt.milliards(trois_mois['Montant retenu (Mds FCFA)'].sum())} retenus.")
+            if len(primes_recentes):
+                phrase += (f" Prime médiane face à la courbe de la veille : "
+                           f"{fmt.points_base(primes_recentes.median())}.")
+            ui.lecture(phrase)
 
 # ------------------------------------------------------------- prime à l'émission
 with onglet_prime:
@@ -232,8 +277,7 @@ with onglet_prime:
         else:
             gr.afficher(gr.barres_horizontales(list(medianes.index), medianes.to_numpy(), "pb", 0,
                                                polarite=True), "primaire_prime_pays")
-            ui.lecture(com.lire_prime(medianes.iloc[0], medianes.index[0]) + " "
-                       + com.lire_prime(medianes.iloc[-1], medianes.index[-1]))
+            ui.lecture(com.lire_primes_medianes(medianes, en_clair))
     with droite, ui.carte("prime_temps", "Prime à l'émission dans le temps",
                           "Médiane mensuelle des opérations des émetteurs choisis, en points "
                           "de base."):

@@ -342,6 +342,56 @@ def test_commentaires_sans_valeur_manquante():
     assert commentaires.lire_var({}, 28) == "Simulation indisponible."
 
 
+def _variations_test() -> pd.DataFrame:
+    """Trois pays, deux maturités, variations sur une semaine et sur un an."""
+    lignes = []
+    for pays, taux, semaine, an in (("Sénégal", 0.08, 10.0, -50.0), ("Mali", 0.07, -6.0, 20.0),
+                                    ("Togo", 0.06, 0.0, 0.0)):
+        for tenor in (1.0, 3.0):
+            lignes.append({"Pays": pays, "Maturité": tenor, "Date de courbe": DATE,
+                           "Taux": taux, "1 semaine": semaine, "1 an": an})
+    return pd.DataFrame(lignes)
+
+
+def test_commentaires_suivent_horizon_et_selection():
+    """La lecture des variations change avec l'horizon et la liste d'émetteurs choisis :
+    elle n'est pas figée sur la semaine et la zone entière."""
+    def _clair(fonction):
+        return lambda *a, **k: fonction(*a, **k).replace(fmt.INSECABLE, " ").replace(
+            fmt.FINE, " ")
+
+    commentaires_ = {nom: _clair(getattr(commentaires, nom)) for nom in (
+        "lire_variations", "lire_classement", "lire_mouvement_zone", "lire_primes_medianes",
+        "lire_volumes")}
+    variations = _variations_test()
+    semaine = commentaires_["lire_variations"](variations, "1 semaine", date=DATE)
+    an = commentaires_["lire_variations"](variations, "1 an", date=DATE)
+    assert "sur une semaine" in semaine and "sur un an" in an
+    assert "plus forte hausse pour le Sénégal (+10 pb)" in semaine
+    assert "plus forte baisse pour le Sénégal (−50 pb)" in an
+    assert "La courbe du Togo est inchangée" in semaine
+    assert "zone" in semaine
+    deux = commentaires_["lire_variations"](variations, "1 an", ["Sénégal", "Mali"], date=DATE)
+    assert "deux émetteurs choisis" in deux and "Togo" not in deux
+    seul = commentaires_["lire_variations"](variations, "1 an", ["Mali"], date=DATE)
+    assert "le taux du Mali" in seul and "en hausse de 20 pb sur un an" in seul
+
+    classement = commentaires_["lire_classement"](pd.Series({"Sénégal": 10.0, "Mali": -6.0}), 3.0,
+                                              "1 mois")
+    assert "sur un mois" in classement and "−6 pb pour le Mali" in classement
+    zone = commentaires_["lire_mouvement_zone"](pd.Series({0.5: 2.0, 1.0: 2.0, 5.0: 30.0,
+                                                       10.0: 40.0}), "6 mois")
+    assert zone.startswith("Sur six mois") and "pentifiées" in zone
+
+    primes = commentaires_["lire_primes_medianes"](pd.Series({"Sénégal": 25.0, "Bénin": -15.0}),
+                                               "sur les trois dernières années")
+    assert primes.startswith("Sur les trois dernières années") and "Bénin" in primes
+    volumes = commentaires_["lire_volumes"](
+        pd.Series([10.0, 30.0], index=pd.to_datetime(["2026-05-01", "2026-06-01"])),
+        pd.Series({"Mali": 30.0, "Togo": 10.0}), 0.065, "sur les trois derniers mois", "mois")
+    assert "40,0" in volumes and "juin 2026" in volumes and "Mali (75 %" in volumes
+
+
 # ----------------------------------------------- propriétés sur données réelles
 def test_donnees_reelles_rendements_recalcules():
     """Sur 2019-2023, quand le rendement publié était précis, le recalcul depuis le prix le
