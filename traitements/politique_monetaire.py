@@ -329,13 +329,26 @@ def construire_decisions(communiques: pd.DataFrame, modifications: pd.DataFrame 
 # --------------------------------------------------------------------------
 # Lecture des données préparées
 # --------------------------------------------------------------------------
+def signature_fichier(chemin) -> str:
+    """Taille et date de modification d'un fichier : la clé de cache change dès que le
+    fichier est actualisé, sans attendre un redémarrage de l'application."""
+    if not chemin.exists():
+        return ""
+    etat = chemin.stat()
+    return f"{etat.st_size}-{etat.st_mtime_ns}"
+
+
 @_cache
-def decisions() -> pd.DataFrame:
-    """Décisions du Comité de Politique Monétaire (``data/_bi/politique_monetaire.csv``)."""
-    if not FICHIER_BI.exists():
+def _decisions(signature: str) -> pd.DataFrame:
+    if not signature:
         return pd.DataFrame()
     cadre = pd.read_csv(FICHIER_BI, encoding="utf-8")
     return _dates(cadre, ["Date de réunion", "Date d'effet", "Date d'effet annoncée"])
+
+
+def decisions() -> pd.DataFrame:
+    """Décisions du Comité de Politique Monétaire (``data/_bi/politique_monetaire.csv``)."""
+    return _decisions(signature_fichier(FICHIER_BI)).copy()
 
 
 def serie_taux_directeur(cadre: pd.DataFrame | None = None, fin=None,

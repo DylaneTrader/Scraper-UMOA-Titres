@@ -44,8 +44,6 @@ def _adjudications() -> pd.DataFrame:
 
 
 situation = pmo.situation(decisions)
-politique = ctx.get("politique") or {}
-mois_inflation = politique.get("Mois de l'inflation")
 inflation = bulletin_bceao.inflation_uemoa()
 refinancement = bulletin_bceao.taux_refinancement()
 niveaux = _niveaux()
@@ -61,11 +59,6 @@ ui.kpis([
                   note="Taux auquel la BCEAO prête aux banques"),
     ui.indicateur("Guichet de prêt marginal", fmt.pourcent(situation["Guichet de prêt marginal"]),
                   note="Plafond du corridor"),
-    ui.indicateur("Taux directeur réel", fmt.pourcent(politique.get("Taux réel"), 1, signe=True)
-                  if politique.get("Taux réel") is not None else fmt.ABSENT,
-                  note=(f"Inflation de l'Union : {fmt.pourcent(politique['Inflation'], 1)} en "
-                        f"{fmt.mois_annee(mois_inflation)}"
-                        if politique.get("Inflation") is not None else "Bulletin non lu")),
     ui.indicateur("Dernier changement",
                   fmt.points_base(changement["Variation (pb)"]) if changement is not None
                   else fmt.ABSENT,
@@ -106,10 +99,11 @@ with onglets[0]:
     with ui.carte("decisions", "Les réunions du Comité",
                   "Une ligne par réunion, la plus récente en tête. Taux lus dans le texte du "
                   "communiqué de presse publié par la BCEAO."):
-        table = decisions.sort_values("Date de réunion", ascending=False)[
-            ["Date de réunion", "Décision", "Taux directeur", "Guichet de prêt marginal",
-             "Réserves obligatoires", "Variation (pb)", "Date d'effet",
-             "Source de la date d'effet", "Lien"]]
+        colonnes = [c for c in ["Date de réunion", "Décision", "Taux directeur",
+                                "Guichet de prêt marginal", "Réserves obligatoires",
+                                "Variation (pb)", "Date d'effet", "Source de la date d'effet",
+                                "Lien"] if c in decisions.columns]
+        table = decisions.sort_values("Date de réunion", ascending=False)[colonnes]
         ui.tableau(table, {"Taux directeur": fmt.pourcent,
                            "Guichet de prêt marginal": fmt.pourcent,
                            "Réserves obligatoires": lambda v: fmt.pourcent(v, 1),
