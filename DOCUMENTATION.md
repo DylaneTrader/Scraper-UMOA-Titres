@@ -119,9 +119,19 @@ inspectant le HTML et le trafic réseau :
 | Source | Ce qu'on voit | Ce qu'on utilise réellement |
 |---|---|---|
 | Marché secondaire | Un aperçu Google Sheets intégré | **Export xlsx direct** du Google Sheet public (`/export?format=xlsx`) |
-| Calendrier des émissions | Un calendrier interactif (plugin WordPress « Calendarize It ») | **Flux JSON caché** `?rhc_action=get_calendar_events` + flux **iCal** |
-| Courbes de taux | Une liste de liens de téléchargement | Un **fichier xlsx par semaine**, motif `COURBES-DE-TAUX…DD.MM.YYYY.xlsx` |
+| Calendrier des émissions | Agenda des émissions annoncées et planifiées | **API JSON** `umoatitres.org/wp-json/uemoa/v1/emissions?status=avenir|planifiee&post_id=374` |
+| Émissions du marché primaire | Tableau des émissions réalisées | **Même API**, `status=passe` (21 647 lignes depuis 2014 au 24/11/2026) |
+| Courbes de taux | Courbes par pays | **Fichier JSON** `umoatitres.org/wp-content/uploads/umoa-titres/courbes-taux.json` (secours : `/wp-json/courbe-de-taux/v1/data`) |
 | Obligations BRVM | Un tableau HTML | Le **tableau HTML** parsé directement (pas de pagination réelle) |
+
+> **Refonte d'umoatitres.org (novembre 2026).** `www.umoatitres.org` redirige vers
+> `umoatitres.org` et les adresses n'ont plus de préfixe `/fr/`. Les anciennes
+> pages (`/fr/notices-data-results/`, `/fr/ressources-2/courbe-des-taux/`, flux
+> « Calendarize It ») renvoient 404. Le robots.txt d'`umoatitres.org` est vide
+> (rien n'est interdit) ; le site est servi derrière Cloudflare et Kinsta. Les
+> trois scrapers lisent désormais les flux JSON ci-dessus, via
+> [`scripts/umoa_api.py`](scripts/umoa_api.py), toujours à travers `conformite.py`
+> (robots.txt lu, aucun contournement d'un refus).
 
 > Méthode reproductible : ouvrir la page, `F12` → onglet **Réseau**, filtrer sur
 > `XHR`/`Fetch` et recharger. Les données arrivent souvent via un appel JSON ou
@@ -157,28 +167,45 @@ sorties sous `data/`.
 
 ### 4.2 Calendrier des émissions — [`scrape_calendrier_emissions.py`](scripts/scrape_calendrier_emissions.py)
 
-- Interroge le **flux JSON** du calendrier par **fenêtres de 6 mois** (de 2017 à
-  +24 mois), en dédoublonnant les événements.
-- Déduit le **pays** et le **type d'instrument** (BAT, OAT, émission simultanée)
-  à partir du titre de chaque émission.
-- Marque le **statut** (À venir / Passée) selon la date.
-- Écrit `calendrier_emissions.xlsx` + `.csv`, et archive le **flux iCal** complet
-  (`.ics`) — utile pour l'abonnement agenda.
+- Interroge l'API des émissions pour `status=avenir` (avis publié) et
+  `status=planifiee` (calendrier prévisionnel du Trésor).
+- Regroupe les lignes (une par titre) en **un événement par opération** : pays +
+  date de l'opération + fiche d'émission. L'instrument vient des champs `ins` et
+  `tl` (émission simultanée si `ES`), le slug de la fiche servant de repli. Le
+  titre est composé à partir de ces champs (ex. « Émission de Bons du Trésor :
+  Sénégal, 16/11/2026 »), la source n'en publiant pas.
+- Pour un même pays et un même jour, l'émission annoncée l'emporte sur la planifiée.
+- **Fusion avec l'historique** : les événements passés (1 727 lignes de l'ancien
+  flux, depuis 2017) sont conservés ; les événements futurs sont remplacés par
+  l'état actuel de la source (une séance reportée ou annulée sort de l'agenda).
+- Écrit `calendrier_emissions.xlsx` + `.csv` + `.ics` (généré localement par
+  `traitements.calendrier.ics`, l'ancien flux iCal ayant disparu), ainsi que
+  `emissions_a_venir.csv` et `emissions_planifiees.csv` (une ligne par titre, au
+  format de `emissions_primaire.csv`).
+- Colonnes inchangées. Pour les événements issus de l'API, `Identifiant` est le
+  slug de la fiche (et non plus `48411-emission`) et `Derniere_modification` est
+  vide : l'API ne publie pas d'horodatage, donc le « préavis » n'est mesurable que
+  sur l'historique.
 
 ### 4.3 Courbes de taux — [`scrape_courbes_taux.py`](scripts/scrape_courbes_taux.py)
 
-- Lit la liste des fichiers hebdomadaires sur la page (regex sur les liens),
-  déduplique par date.
-- **Incrémental** : ne télécharge que les dates absentes de l'historique
-  consolidé (`courbes_taux_historique.csv`). Sauvegarde intermédiaire tous les
-  20 fichiers → un backfill interrompu **reprend** où il s'était arrêté.
-- Parse chaque feuille pays (ancrage sur la cellule « Maturité »).
+- Lit le fichier JSON des courbes (point d'API de secours en cas d'échec) : 406
+  publications du 31/12/2018 au 20/11/2026 au 24/11/2026. Chaque publication porte,
+  pour les 8 pays, des points `{maturite, zero_coupon, taux_apres_lissage}` en
+  **pourcentage, sous forme de chaînes** : ils sont convertis en nombres et
+  **divisés par 100** (l'historique est stocké en décimal).
+- `Maturite` garde le libellé (« 3 mois », « 1 an », « 10 ans ») ;
+  `Maturite_annees` en est la conversion numérique (3 mois -> 0,25).
+- Le fichier contient tout l'historique : il est relu en entier, puis **fusionné**
+  avec `courbes_taux_historique.csv` (clé date + pays + maturité, la source
+  l'emportant ; les points absents de la source sont conservés).
 - Produit :
   - l'**historique consolidé** (csv + xlsx avec une feuille pivot « dernière courbe ») ;
-  - le **dernier fichier brut** ;
+  - le **dernier fichier brut** (`fichiers_bruts/courbes-taux.json`, qui remplace
+    les xlsx hebdomadaires) ;
   - **17 graphiques** (matplotlib) : une courbe par pays, une comparaison
     inter-pays, une évolution 1/5/10 ans par pays.
-- Volume : ~33 000 points sur 300+ dates depuis 2019.
+- Volume : ~35 000 points sur 400+ dates depuis fin 2018.
 
 ### 4.4 Obligations BRVM — [`scrape_brvm_obligations.py`](scripts/scrape_brvm_obligations.py)
 
@@ -189,23 +216,51 @@ sorties sous `data/`.
 
 ### 4.5 Émissions du marché primaire — [`scrape_emissions_primaire.py`](scripts/scrape_emissions_primaire.py)
 
-- Source : [Avis, données et résultats](https://www.umoatitres.org/fr/notices-data-results/).
-  La page rend **côté serveur** ses trois tableaux (DataTables ne fait que la
-  pagination côté client) : un seul GET suffit, mais le HTML pèse ~4,5 Mo.
-- Trois tableaux repérés par leur `id` : `emission-hub-passees` (~4 000
-  adjudications depuis 2014), `emission-hub-avenir` (avis publiés) et
-  `emission-hub-planifie` (calendrier prévisionnel).
-- Les colonnes sont repérées par leur **classe CSS** (`tb-isin`, `tb-montant`…)
-  plutôt que par leur position, pour résister à un réordonnancement de la source.
-- Plusieurs colonnes utiles sont en `display:none` mais bien présentes dans le
-  HTML : taux d'intérêt facial, précisions (rachat, échange, OdR, BSR…), état de
-  l'opération et clé de regroupement des émissions simultanées.
-- Le HTML contient un commentaire mal fermé (`--!>`) qui fait dérailler
-  `html.parser` : **lxml est indispensable** (d'où son ajout à `requirements.txt`).
-- Pièges de lecture : `--` signale une valeur absente ; un rachat ou un échange
-  est saisi en **montant négatif** ; une ligne fantôme (sans aucune donnée) est
-  écartée. Surtout, le **montant annoncé est celui de l'opération entière**,
-  répété à l'identique sur chaque titre d'une émission simultanée — cf. § 5.
+- Source : `https://umoatitres.org/wp-json/uemoa/v1/emissions?status=passe&post_id=374`,
+  réponse `{rows, pays_list, flags}`. L'API peut répondre **503** pendant la
+  préparation des données : `umoa_api.telecharger_json` réessaie (relances de la
+  session, puis deux pauses de 20 et 60 s). Un refus (robots.txt, 401, 403) n'est
+  jamais réessayé.
+- Les champs courts de l'API sont convertis vers les **colonnes historiques**, pour
+  que la préparation BI, `traitements/` et Power BI restent inchangés :
+
+| Champ API | Libellé officiel | Colonne du CSV | Conversion |
+|---|---|---|---|
+| `pays` | Émetteur | `Pays`, `Émetteur` | slug -> nom normalisé ; `Émetteur` = libellé de `pays_list` |
+| `tl` | Titre | `Type d'émission`, `Titre n°` | « ES (Titre 2) » -> ES, 2 ; vide -> Simple |
+| `ins` | Instrument | `Instrument` | BAT / OAT |
+| `pre` | Précisions | `Précisions` | null -> vide |
+| `ref` | Date de l'opération | `Date de l'opération` | AAAAMMJJ -> AAAA-MM-JJ |
+| `dat` | Date de valeur | `Date de valeur` | idem |
+| `ech` | Échéance | `Échéance` | idem |
+| `mat` | Maturité | `Maturité (mois)` | nombre (mois) |
+| `dif` | Différé | `Différé (années)` | nombre |
+| `mt`, `ms`, `mr` | Montant, soumis, retenu | `Montant …`, `Montant soumis …`, `Montant retenu … (millions FCFA)` | nombre |
+| `isin` | ISIN | `ISIN` | |
+| `tx` | Taux d'intérêt | `Taux d'intérêt (%)` + `Taux d'intérêt multiple` | « multiple » -> vide et indicateur à vrai |
+| `pm`, `ppm` | Prix marginal, moyen pondéré | `Prix marginal`, `Prix moyen pondéré` | nombre |
+| `tm`, `tmp`, `rmp` | Taux marginal, moyen pondéré, rendement moyen pondéré | `… (%)` | nombre, **en %** comme avant |
+| `am` | Type d'amortissement | `Type d'amortissement` | |
+| `pd` | Pondération | `Pondération (%)` | nombre |
+| `eta` | État | `État` | « à venir » -> « annoncée » (libellé historique) |
+| `url` | (fiche) | `Lien` | URL de la fiche ; son slug rapproche ancien et nouveau site |
+| (calculé) | | `Opération` | « ES - Sénégal 20/11/2026 » ou « Sénégal 20/11/2026 » |
+
+- **Fusion avec l'historique** : un couple **ISIN + date de l'opération** présent
+  dans la source remplace en bloc toutes les lignes historiques de ce couple ; les
+  couples absents de la source sont conservés. Le remplacement se fait par groupe
+  et non ligne à ligne, car le couple n'est pas unique : un même ISIN est parfois
+  adjugé deux fois le même jour (émission et échange, ou rachat et émission sur
+  deux fiches), 94 lignes de l'historique au 24/11/2026. Sans ISIN (émissions
+  annulées, reportées), le groupe est pays + date de l'opération. Un groupe qui
+  compte moins de lignes dans la source que dans l'historique est signalé par un
+  avertissement ; un groupe perdu fait échouer le script.
+- Pièges de lecture inchangés : un rachat ou un échange est saisi en **montant
+  négatif** ; surtout, le **montant annoncé est celui de l'opération entière**,
+  répété à l'identique sur chaque titre d'une émission simultanée (voir § 5).
+- **Colonne ajoutée** : `Taux d'intérêt multiple` (vrai quand l'API publie
+  « multiple » au lieu d'un taux). Elle se retrouve dans `data/_bi/emissions_primaire.csv`
+  et `emissions_primaire_retenues.csv`. Aucune colonne ne disparaît.
 
 ---
 
@@ -268,14 +323,18 @@ règle le problème en agrégeant par opération (clé `Opération` + date) :
 
 `filtrer_emissions_retenues` (dans `preparer_donnees_bi.py`) tire du fichier complet un
 second fichier, `data/_bi/emissions_primaire_retenues.csv`, réservé à l'analyse des
-adjudications classiques. Trois filtres, dans cet ordre :
+adjudications classiques. Quatre filtres, dans cet ordre (entre parenthèses, le
+champ de l'API d'origine) :
 
-1. retirer les lignes dont le « Rendement moyen pondéré (%) » est vide ou négatif
-   (cela retire aussi les émissions à venir et planifiées) ;
-2. retirer les lignes dont le « Montant retenu (millions FCFA) » est vide ou négatif
-   (rachats, échanges, titres non servis) ;
-3. retirer les lignes dont la colonne « Précisions » est renseignée (échanges,
-   obligations de relance, adjudications ciblées, bons COVID et BSR, rachats).
+1. retirer les lignes dont le « Rendement moyen pondéré (%) » (`rmp`) est vide ou
+   négatif (cela retire aussi les émissions à venir et planifiées) ;
+2. retirer les lignes dont le « Montant retenu (millions FCFA) » (`mr`) est vide ou
+   négatif (rachats, échanges, titres non servis) ;
+3. retirer les lignes dont la colonne « Précisions » (`pre`) est renseignée (échanges,
+   obligations de relance, adjudications ciblées, bons COVID et BSR, rachats) ;
+4. retirer les lignes dont l'« État » (`eta`) n'est pas « réalisée » : garde-fou, sans
+   effet sur l'historique au 24/11/2026 (0 ligne), une émission annulée ou reportée
+   n'ayant pas de rendement.
 
 Au 29/10/2026 : 4 196 lignes, puis 310, 593 et 548 retirées, soit 2 745 gardées. Les
 agrégats par opération (premier titre, montants soumis et retenus, nombre de titres)
@@ -551,6 +610,7 @@ Ces obstacles reviendront si vous refaites un projet similaire :
 | Web.Contents **expire** (timeout) | Fichiers > 1 Mo → l'API Contents redirige | Utiliser l'**API Git Blobs** (base64, jusqu'à 100 Mo) |
 | « niveaux de confidentialité ne peuvent pas être utilisés ensemble » | Pare-feu de Power BI (2 appels chaînés trees→blobs) | **Ignorer les niveaux de confidentialité** (voir §12) |
 | Générateur de pages : `PermissionError` | Rapport ouvert (verrou OneDrive/PBI) | **Fermer le rapport** avant de régénérer |
+| UMOA-Titres : « robots.txt (HTTP 403) interdit … » (24/11/2026) | Refonte du site : `www` redirige, anciennes pages en 404 | Scrapers réécrits sur l'API JSON d'`umoatitres.org` (§ 3, 4.2, 4.3, 4.5). Si le 403 persiste depuis GitHub Actions, c'est le pare-feu qui filtre ses serveurs : le refus est gardé, sans contournement |
 
 ---
 
