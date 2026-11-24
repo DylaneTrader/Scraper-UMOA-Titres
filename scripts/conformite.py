@@ -59,6 +59,7 @@ class Robots:
     def __init__(self, texte: str = "", agent: str = AGENT_ROBOTS, tout_interdit: bool = False):
         self.tout_interdit = tout_interdit
         self.regles: list[tuple[bool, str]] = []   # (autorise, motif)
+        self.derniere_regle: str | None = None
         self.crawl_delay: float | None = None
         groupes, courant, dans_regles = [], None, False
         for brute in texte.splitlines():
@@ -98,6 +99,7 @@ class Robots:
 
     def autorise(self, url: str) -> bool:
         if self.tout_interdit:
+            self.derniere_regle = "accès au robots.txt refusé ou robots.txt injoignable : tout est interdit"
             return False
         parts = urlsplit(url)
         chemin = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
@@ -105,9 +107,13 @@ class Robots:
         for autorise, motif in self.regles:
             if self._regex(motif).match(chemin):
                 cle = (len(motif), autorise)          # à longueur égale, Allow l'emporte
-                if meilleur is None or cle > meilleur:
-                    meilleur = cle
-        return True if meilleur is None else meilleur[1]
+                if meilleur is None or cle[:2] > meilleur[:2]:
+                    meilleur = (*cle, motif)
+        if meilleur is None:
+            self.derniere_regle = None
+            return True
+        self.derniere_regle = f"{'Allow' if meilleur[1] else 'Disallow'}: {meilleur[2]}"
+        return meilleur[1]
 
 
 def _generaliser(chemin: str) -> str:
@@ -141,6 +147,7 @@ def _domaine(url: str, session: requests.Session) -> dict:
         except Exception as exc:  # noqa: BLE001
             erreur = exc
             continue
+        d["robots_statut"] = r.status_code
         if r.status_code == 200:
             rp = Robots(r.content.decode("utf-8-sig", errors="replace"))
             d["robots_lu"] = True
@@ -176,7 +183,11 @@ class SessionPolie(requests.Session):
             with _verrou:
                 if len(d["refusees"]) < 50:
                     d["refusees"].append(url)
-            log.warning("robots.txt de %s interdit %s : requête non envoyée", d["domaine"], url)
+            regle = d["parser"].derniere_regle
+            d["regle_refus"] = regle
+            _enregistrer_a_la_fin()
+            log.warning("robots.txt de %s (HTTP %s) interdit %s [%s] : requête non envoyée",
+                        d["domaine"], d.get("robots_statut"), url, regle)
             raise InterditParRobots(f"interdit par {d['robots_url']} : {url}")
         with _verrou:
             attente = d["dernier"] + delai(d) - time.monotonic()
@@ -213,6 +224,8 @@ def enregistrer_controle() -> None:
             "robots_url": d["robots_url"],
             "robots_lu": d["robots_lu"],
             "robots_injoignable": d.get("injoignable"),
+            "robots_statut_http": d.get("robots_statut"),
+            "regle_de_refus": d.get("regle_refus"),
             "crawl_delay": d["crawl_delay"],
             "delai_applique": delai(d),
             "chemins": sorted(set(precedent.get("chemins", [])) | d["chemins"]),
