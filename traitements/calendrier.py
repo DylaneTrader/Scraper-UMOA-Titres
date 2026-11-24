@@ -8,7 +8,7 @@ deux se recouvrent largement — 1 683 événements depuis 2017 contre 1 763
 opérations primaires — mais ne racontent pas la même chose : le calendrier dit
 *quand*, le primaire dit *combien*.
 
-Le rapprochement se fait sur l'URL de la fiche d'émission, partagée par les deux
+Le rapprochement se fait sur le slug de l'URL de la fiche d'émission, partagée par les deux
 sources, avec repli sur le couple (pays, date) quand l'URL a été réécrite : la
 clé lien apparie 92 % des événements passés, le couple pays-date en récupère
 4 points de plus. Les 4 % restants sont des annonces sans résultat publié —
@@ -107,10 +107,15 @@ def semaines_du_mois(mois: pd.Timestamp, avec_weekend: bool = False) -> list[lis
 
 
 def _cle_lien(serie: pd.Series) -> pd.Series:
-    """URL normalisée : casse, espaces et barre oblique finale neutralisées."""
+    """Slug de la fiche d'émission (dernier segment de l'URL, en minuscules).
+
+    Depuis la refonte de novembre 2026, une même fiche a deux URL selon l'époque
+    de la collecte : ``www.umoatitres.org/fr/emission/<slug>/`` dans l'historique,
+    ``umoatitres.org/emission/<slug>/`` dans l'API. Le slug les rapproche.
+    """
     nettoyee = (serie.astype(str).str.strip().str.rstrip("/").str.lower()
                 .replace({"nan": None, "": None}))
-    return nettoyee
+    return nettoyee.str.rsplit("/", n=1).str[-1]
 
 
 def _cle_pays_date(pays: pd.Series, dates: pd.Series) -> pd.Series:

@@ -2,21 +2,25 @@
 """
 Courbes des taux des émetteurs du Marché des Titres Publics (UMOA-Titres).
 
-Source : https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/
-La page liste un fichier xlsx par semaine depuis fin 2018 (une feuille par
-pays : Maturité / Zéro Coupon / Taux Après Lissage). Le script est
-incrémental : seules les dates absentes de l'historique consolidé sont
-téléchargées et parsées.
+Source (site refondu en novembre 2026) :
+  https://umoatitres.org/wp-content/uploads/umoa-titres/courbes-taux.json
+  secours : https://umoatitres.org/wp-json/courbe-de-taux/v1/data
+Un tableau de publications hebdomadaires depuis le 31/12/2018 ; chacune porte,
+pour les 8 pays, les points {maturite, zero_coupon, taux_apres_lissage}, en
+pourcentage et en chaînes. Les taux sont stockés en décimal, comme l'historique.
+
+Le fichier JSON contient tout l'historique : il est relu en entier à chaque
+passage, puis fusionné avec l'historique consolidé (clé date + pays + maturité,
+la source l'emportant ; les points absents de la source sont conservés).
 
 Sorties :
   data/umoa_titres/courbes_taux/historique/courbes_taux_historique.csv|.xlsx
-  data/umoa_titres/courbes_taux/fichiers_bruts/COURBES-DE-TAUX-<date>.xlsx  (dernier fichier brut)
+  data/umoa_titres/courbes_taux/fichiers_bruts/courbes-taux.json  (dernier fichier brut)
   data/umoa_titres/courbes_taux/graphiques/dernieres_courbes/courbe_taux_<pays>.png
   data/umoa_titres/courbes_taux/graphiques/comparaison/comparaison_courbes_pays.png
   data/umoa_titres/courbes_taux/graphiques/evolution/evolution_taux_<pays>.png
 """
-import io
-import re
+import json
 
 import matplotlib
 matplotlib.use("Agg")
@@ -24,86 +28,21 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import pandas as pd
 
-from utils import (DATA, alerte_fraicheur, detecter_pays, log,
-                   maturite_en_annees, sans_accents, session_http,
-                   sortie_erreur)
+import umoa_api
+from utils import DATA, alerte_fraicheur, log, sans_accents, session_http, sortie_erreur
 
-URL_PAGE = "https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/"
 DOSSIER = DATA / "umoa_titres" / "courbes_taux"
 FICHIER_CSV = DOSSIER / "historique" / "courbes_taux_historique.csv"
 FICHIER_XLSX = DOSSIER / "historique" / "courbes_taux_historique.xlsx"
+FICHIER_BRUT = DOSSIER / "fichiers_bruts" / "courbes-taux.json"
+#: En dessous, la réponse est jugée tronquée (406 publications au 24/11/2026).
+MINIMUM_PUBLICATIONS = 300
 
 COULEURS_PAYS = {
     "Bénin": "#2e7d32", "Burkina Faso": "#c62828", "Côte d'Ivoire": "#ef6c00",
     "Guinée-Bissau": "#6a1b9a", "Mali": "#1565c0", "Niger": "#f9a825",
     "Sénégal": "#00838f", "Togo": "#4e342e",
 }
-
-
-def lister_fichiers(session) -> list:
-    """[(date, url), ...] triés par date croissante, dédoublonnés par date."""
-    html = session.get(URL_PAGE, timeout=120).text
-    liens = re.findall(
-        r'href=["\']([^"\']*COURBES-DE-TAUX[^"\']*\.xlsx)["\']', html, re.I)
-    fichiers = {}
-    for lien in liens:
-        if lien.startswith("//"):
-            lien = "https:" + lien
-        elif lien.startswith("/"):
-            lien = "https://www.umoatitres.org" + lien
-        m = re.search(r"(\d{2})[._-](\d{2})[._-](\d{4})", lien)
-        if not m:
-            continue
-        jour, mois, annee = m.groups()
-        try:
-            date = pd.Timestamp(int(annee), int(mois), int(jour))
-        except ValueError:
-            continue
-        fichiers[date] = lien
-    return sorted(fichiers.items())
-
-
-def parser_fichier(contenu: bytes, date: pd.Timestamp) -> pd.DataFrame:
-    """Extrait les courbes de chaque feuille pays d'un fichier hebdomadaire."""
-    lignes = []
-    xl = pd.ExcelFile(io.BytesIO(contenu))
-    for feuille in xl.sheet_names:
-        pays = detecter_pays(feuille)
-        if not pays:
-            continue
-        brut = xl.parse(feuille, header=None)
-        # Cellule d'ancrage "Maturité" -> le tableau commence dessous
-        position = None
-        for i in range(min(len(brut), 60)):
-            for j in range(len(brut.columns)):
-                cellule = brut.iat[i, j]
-                if isinstance(cellule, str) and "maturit" in sans_accents(cellule):
-                    position = (i, j)
-                    break
-            if position:
-                break
-        if not position:
-            continue
-        i0, j0 = position
-        noms = [str(brut.iat[i0, j0 + k]).strip()
-                for k in range(1, 3) if j0 + k < len(brut.columns)]
-        for i in range(i0 + 1, len(brut)):
-            maturite = brut.iat[i, j0]
-            if pd.isna(maturite) or not str(maturite).strip():
-                break
-            ligne = {
-                "Date": date, "Pays": pays,
-                "Maturite": str(maturite).strip(),
-                "Maturite_annees": maturite_en_annees(str(maturite)),
-            }
-            for k, nom in enumerate(noms, start=1):
-                valeur = pd.to_numeric(brut.iat[i, j0 + k], errors="coerce")
-                if sans_accents(nom).startswith("zero"):
-                    ligne["Taux_zero_coupon"] = valeur
-                elif "lissage" in sans_accents(nom) or "taux" in sans_accents(nom):
-                    ligne["Taux_apres_lissage"] = valeur
-            lignes.append(ligne)
-    return pd.DataFrame(lignes)
 
 
 def generer_graphiques(historique: pd.DataFrame) -> None:
@@ -185,47 +124,26 @@ def main() -> None:
                          "graphiques/comparaison", "graphiques/evolution"]:
         (DOSSIER / sous_dossier).mkdir(parents=True, exist_ok=True)
 
-    fichiers = lister_fichiers(session)
-    log(f"{len(fichiers)} fichiers de courbes recensés sur la page")
-    if not fichiers:
-        raise ValueError("Aucun fichier COURBES-DE-TAUX trouvé sur la page")
+    log(f"Téléchargement : {umoa_api.URL_COURBES}")
+    publications = umoa_api.courbes_brutes(session)
+    log(f"{len(publications)} publications de courbes dans la source")
+    if len(publications) < MINIMUM_PUBLICATIONS:
+        raise ValueError(f"Source des courbes suspecte ({len(publications)} publications)")
+    source = umoa_api.lignes_courbes(publications)
+    if source.empty:
+        raise ValueError("Aucun point de courbe extrait de la source")
+    illisibles = source["Maturite_annees"].isna().sum()
+    if illisibles:
+        log(f"::warning::[courbes] {illisibles} maturités illisibles : "
+            f"{sorted(source.loc[source['Maturite_annees'].isna(), 'Maturite'].unique())[:5]}")
 
-    if FICHIER_CSV.exists():
-        historique = pd.read_csv(FICHIER_CSV, parse_dates=["Date"])
-        dates_connues = set(historique["Date"].dt.normalize().unique())
-    else:
-        historique = pd.DataFrame()
-        dates_connues = set()
-
-    nouveaux = [(d, u) for d, u in fichiers if pd.Timestamp(d).normalize() not in dates_connues]
-    log(f"{len(nouveaux)} nouveaux fichiers à intégrer")
-
-    morceaux = [historique] if not historique.empty else []
-    ajouts = 0
-    for date, url in nouveaux:
-        try:
-            reponse = session.get(url, timeout=120)
-            reponse.raise_for_status()
-            df = parser_fichier(reponse.content, date)
-            if df.empty:
-                log(f"  [ATTENTION] aucune donnée extraite : {url}")
-                continue
-            morceaux.append(df)
-            ajouts += 1
-            log(f"  + {date:%d/%m/%Y} : {len(df)} points")
-            # Point de sauvegarde régulier : un backfill interrompu reprendra ici
-            if ajouts % 20 == 0:
-                pd.concat(morceaux, ignore_index=True).to_csv(
-                    FICHIER_CSV, index=False, encoding="utf-8-sig")
-        except Exception as exc:
-            log(f"  [ATTENTION] échec sur {url} : {exc!r}")
-
-    if not morceaux:
-        raise ValueError("Aucune donnée de courbe disponible")
-    historique = (pd.concat(morceaux, ignore_index=True)
-                  .drop_duplicates(subset=["Date", "Pays", "Maturite"])
+    ancien = (pd.read_csv(FICHIER_CSV, parse_dates=["Date"])
+              if FICHIER_CSV.exists() else pd.DataFrame())
+    historique = (umoa_api.fusionner(ancien, source, umoa_api.cle_courbe, "courbes")
                   .sort_values(["Date", "Pays", "Maturite_annees"])
                   .reset_index(drop=True))
+    if not ancien.empty and historique["Date"].min() > ancien["Date"].min():
+        raise AssertionError("courbes : la fusion a perdu le début de l'historique")
 
     historique.to_csv(FICHIER_CSV, index=False, encoding="utf-8-sig")
     derniere_date = historique["Date"].max()
@@ -237,20 +155,16 @@ def main() -> None:
         historique.to_excel(writer, sheet_name="Historique_complet", index=False)
         dernier_pivot.to_excel(writer, sheet_name="Derniere_courbe", index=False)
 
-    # Archive du dernier fichier brut publié
-    date_brut, url_brut = fichiers[-1]
-    reponse = session.get(url_brut, timeout=120)
-    if reponse.ok:
-        for ancien in (DOSSIER / "fichiers_bruts").glob("*.xlsx"):
-            ancien.unlink()
-        nom = f"COURBES-DE-TAUX-{date_brut:%Y-%m-%d}.xlsx"
-        (DOSSIER / "fichiers_bruts" / nom).write_bytes(reponse.content)
+    # Archive du dernier fichier brut (remplace les anciens xlsx hebdomadaires).
+    for ancien_brut in (DOSSIER / "fichiers_bruts").glob("*.xlsx"):
+        ancien_brut.unlink()
+    FICHIER_BRUT.write_text(json.dumps(publications, ensure_ascii=False), encoding="utf-8")
 
     log("Génération des graphiques...")
     generer_graphiques(historique)
     log(f"OK courbes de taux : {len(historique)} points, "
         f"{historique['Date'].nunique()} dates, dernière au {derniere_date:%d/%m/%Y}")
-    # Fichier hebdomadaire publié le vendredi : on tolère 10 j.
+    # Publication hebdomadaire le vendredi : on tolère 10 j.
     alerte_fraicheur("Courbes de taux", derniere_date, seuil_jours=10)
 
 

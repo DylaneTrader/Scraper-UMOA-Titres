@@ -143,8 +143,11 @@ def ajouter_score_qualite() -> None:
 
 def preparer_calendrier() -> pd.DataFrame:
     df = pd.read_csv(SRC["calendrier"])
-    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
-    df["Derniere_modification"] = pd.to_datetime(df["Derniere_modification"], errors="coerce")
+    # Historique de l'ancien flux (avec heure) et événements de l'API (date seule) cohabitent.
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce", format="mixed")
+    # Vide pour les événements de l'API refondue, qui ne publie pas d'horodatage.
+    df["Derniere_modification"] = pd.to_datetime(df["Derniere_modification"], errors="coerce",
+                                                 format="mixed")
     df = df.rename(columns={"Derniere_modification": "Dernière modification"})
     df["Année"] = df["Date"].dt.year
     df = df.dropna(subset=["Date"])
@@ -224,8 +227,10 @@ def preparer_brvm() -> pd.DataFrame:
 def preparer_emissions_primaire() -> pd.DataFrame:
     """Réunit les trois tableaux du marché primaire en une table unique.
 
-    Le scraper produit déjà des dates ISO et des nombres normalisés ; on n'ajoute
-    ici que les colonnes calculées attendues par les visuels Power BI.
+    Les scrapers convertissent déjà les champs de l'API (``ref``/``dat``/``ech`` en
+    dates ISO, ``mt``/``ms``/``mr`` en montants, ``tx``/``tm``/``tmp``/``rmp`` en %)
+    vers les colonnes historiques ; on n'ajoute ici que les colonnes calculées
+    attendues par les visuels Power BI. Correspondance complète : DOCUMENTATION.md.
     """
     sources = {
         "Passée": SRC["emissions_passees"],
@@ -292,11 +297,14 @@ def _agreger_operations(df: pd.DataFrame) -> pd.DataFrame:
 def filtrer_emissions_retenues(df: pd.DataFrame) -> pd.DataFrame:
     """Adjudications retenues pour l'analyse du marché primaire, dans cet ordre :
 
-    1. lignes dont le « Rendement moyen pondéré (%) » est vide ou négatif : retirées ;
-    2. lignes dont le « Montant retenu (millions FCFA) » est vide ou négatif : retirées
-       (rachats et échanges, saisis en montants négatifs, titres non servis) ;
-    3. lignes dont la colonne « Précisions » est renseignée : retirées (échanges, obligations
-       de relance, adjudications ciblées, bons COVID et BSR, rachats).
+    1. lignes dont le « Rendement moyen pondéré (%) » (champ ``rmp`` de l'API) est vide
+       ou négatif : retirées ;
+    2. lignes dont le « Montant retenu (millions FCFA) » (``mr``) est vide ou négatif :
+       retirées (rachats et échanges, saisis en montants négatifs, titres non servis) ;
+    3. lignes dont la colonne « Précisions » (``pre``) est renseignée : retirées (échanges,
+       obligations de relance, adjudications ciblées, bons COVID et BSR, rachats) ;
+    4. lignes dont l'« État » (``eta``) n'est pas « réalisée » : retirées (garde-fou : une
+       émission annulée, reportée ou à venir n'a normalement pas de rendement).
 
     Les émissions à venir et planifiées, sans rendement, tombent au premier filtre. Les
     agrégats par opération (« Premier titre », montants soumis et retenus, nombre de titres)
@@ -313,9 +321,15 @@ def filtrer_emissions_retenues(df: pd.DataFrame) -> pd.DataFrame:
         retirees = int((valeur.isna() | (valeur < 0)).sum())
         garde = garde[valeur.notna() & (valeur >= 0)]
         log(f"   primaire retenu : {retirees} lignes retirées ({libelle})")
+    # L'API renvoie null pour une précision absente : lue comme NaN, donc vide ici.
     precision = garde["Précisions"].fillna("").astype(str).str.strip()
     log(f"   primaire retenu : {int((precision != '').sum())} lignes retirées (précision renseignée)")
     garde = garde[precision == ""]
+    if "État" in garde.columns:
+        etat = garde["État"].fillna("").astype(str).str.strip().str.lower()
+        log(f"   primaire retenu : {int((etat != 'réalisée').sum())} lignes retirées "
+            f"(état autre que réalisée)")
+        garde = garde[etat == "réalisée"]
     return _agreger_operations(garde.reset_index(drop=True))
 
 

@@ -15,27 +15,6 @@
     "urls_refusees": [],
     "controle_le": "2026-11-24T00:18:56+00:00"
   },
-  "www.umoatitres.org": {
-    "domaine": "www.umoatitres.org",
-    "robots_url": "https://www.umoatitres.org/robots.txt",
-    "robots_lu": true,
-    "robots_injoignable": null,
-    "robots_statut_http": 403,
-    "regle_de_refus": "accès au robots.txt refusé ou robots.txt injoignable : tout est interdit",
-    "crawl_delay": null,
-    "delai_applique": 0.5,
-    "chemins": [
-      "/fr",
-      "/fr/notices-data-results",
-      "/fr/…",
-      "/wp-content/uploads/…"
-    ],
-    "requetes_derniere_execution": 0,
-    "urls_refusees": [
-      "https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/"
-    ],
-    "controle_le": "2026-11-24T00:18:59+00:00"
-  },
   "www.brvm.org": {
     "domaine": "www.brvm.org",
     "robots_url": "https://www.brvm.org/robots.txt",

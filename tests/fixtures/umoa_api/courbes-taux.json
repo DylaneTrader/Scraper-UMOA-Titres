@@ -1,0 +1,1343 @@
+[
+ {
+  "id": 9001,
+  "titre": "COURBES DE TAUX - 20/11/2026",
+  "date": "2026-11-20",
+  "post_datas": [
+   {
+    "nom_pays": "Bénin",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.2906",
+      "taux_apres_lissage": "4.4906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.4406",
+      "taux_apres_lissage": "4.6406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Burkina Faso",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.3906",
+      "taux_apres_lissage": "4.5906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.5406",
+      "taux_apres_lissage": "4.7406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Côte d’Ivoire",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.4906",
+      "taux_apres_lissage": "4.6906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.6406",
+      "taux_apres_lissage": "4.8406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Guinée-Bissau",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Mali",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Niger",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.9906",
+      "taux_apres_lissage": "6.1906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.1406",
+      "taux_apres_lissage": "6.3406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Sénégal",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.0906",
+      "taux_apres_lissage": "6.2906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.2406",
+      "taux_apres_lissage": "6.4406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Togo",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.1906",
+      "taux_apres_lissage": "6.3906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.3406",
+      "taux_apres_lissage": "6.5406"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 9000,
+  "titre": "COURBES DE TAUX - 13/11/2026",
+  "date": "2026-11-13",
+  "post_datas": [
+   {
+    "nom_pays": "Bénin",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.2906",
+      "taux_apres_lissage": "4.4906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.4406",
+      "taux_apres_lissage": "4.6406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Burkina Faso",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.3906",
+      "taux_apres_lissage": "4.5906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.5406",
+      "taux_apres_lissage": "4.7406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Côte d’Ivoire",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.4906",
+      "taux_apres_lissage": "4.6906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.6406",
+      "taux_apres_lissage": "4.8406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Guinée-Bissau",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Mali",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Niger",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.9906",
+      "taux_apres_lissage": "6.1906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.1406",
+      "taux_apres_lissage": "6.3406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Sénégal",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.0906",
+      "taux_apres_lissage": "6.2906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.2406",
+      "taux_apres_lissage": "6.4406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Togo",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.1906",
+      "taux_apres_lissage": "6.3906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.3406",
+      "taux_apres_lissage": "6.5406"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 1,
+  "titre": "COURBES DE TAUX - 31/12/2018",
+  "date": "2018-12-31",
+  "post_datas": [
+   {
+    "nom_pays": "Bénin",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.2906",
+      "taux_apres_lissage": "4.4906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.4406",
+      "taux_apres_lissage": "4.6406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Burkina Faso",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.3906",
+      "taux_apres_lissage": "4.5906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.5406",
+      "taux_apres_lissage": "4.7406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Côte d’Ivoire",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.4906",
+      "taux_apres_lissage": "4.6906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.6406",
+      "taux_apres_lissage": "4.8406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Guinée-Bissau",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.5906",
+      "taux_apres_lissage": "4.7906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.7406",
+      "taux_apres_lissage": "4.9406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Mali",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.6906",
+      "taux_apres_lissage": "4.8906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.8406",
+      "taux_apres_lissage": "5.0406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Niger",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.7906",
+      "taux_apres_lissage": "4.9906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "4.9406",
+      "taux_apres_lissage": "5.1406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.0906",
+      "taux_apres_lissage": "5.2906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.2406",
+      "taux_apres_lissage": "5.4406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.3906",
+      "taux_apres_lissage": "5.5906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.5406",
+      "taux_apres_lissage": "5.7406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.6906",
+      "taux_apres_lissage": "5.8906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.8406",
+      "taux_apres_lissage": "6.0406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "5.9906",
+      "taux_apres_lissage": "6.1906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.1406",
+      "taux_apres_lissage": "6.3406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Sénégal",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.8906",
+      "taux_apres_lissage": "5.0906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.0406",
+      "taux_apres_lissage": "5.2406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.1906",
+      "taux_apres_lissage": "5.3906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.3406",
+      "taux_apres_lissage": "5.5406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.4906",
+      "taux_apres_lissage": "5.6906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.6406",
+      "taux_apres_lissage": "5.8406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.7906",
+      "taux_apres_lissage": "5.9906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "5.9406",
+      "taux_apres_lissage": "6.1406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.0906",
+      "taux_apres_lissage": "6.2906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.2406",
+      "taux_apres_lissage": "6.4406"
+     }
+    ]
+   },
+   {
+    "nom_pays": "Togo",
+    "datas": [
+     {
+      "maturite": "1 mois",
+      "zero_coupon": "4.9906",
+      "taux_apres_lissage": "5.1906"
+     },
+     {
+      "maturite": "3 mois",
+      "zero_coupon": "5.1406",
+      "taux_apres_lissage": "5.3406"
+     },
+     {
+      "maturite": "6 mois",
+      "zero_coupon": "5.2906",
+      "taux_apres_lissage": "5.4906"
+     },
+     {
+      "maturite": "9 mois",
+      "zero_coupon": "5.4406",
+      "taux_apres_lissage": "5.6406"
+     },
+     {
+      "maturite": "1 an",
+      "zero_coupon": "5.5906",
+      "taux_apres_lissage": "5.7906"
+     },
+     {
+      "maturite": "2 ans",
+      "zero_coupon": "5.7406",
+      "taux_apres_lissage": "5.9406"
+     },
+     {
+      "maturite": "3 ans",
+      "zero_coupon": "5.8906",
+      "taux_apres_lissage": "6.0906"
+     },
+     {
+      "maturite": "5 ans",
+      "zero_coupon": "6.0406",
+      "taux_apres_lissage": "6.2406"
+     },
+     {
+      "maturite": "7 ans",
+      "zero_coupon": "6.1906",
+      "taux_apres_lissage": "6.3906"
+     },
+     {
+      "maturite": "10 ans",
+      "zero_coupon": "6.3406",
+      "taux_apres_lissage": "6.5406"
+     }
+    ]
+   }
+  ]
+ }
+]

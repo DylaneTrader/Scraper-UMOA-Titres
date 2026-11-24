@@ -25,9 +25,9 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 | Source | Page | Contenu | Fréquence de publication |
 |---|---|---|---|
 | UMOA-Titres | [Données du marché secondaire](https://www.umoatitres.org/fr/donnees-du-marche-secondaire/) | Transactions du marché secondaire des titres publics depuis 2014 | Hebdomadaire |
-| UMOA-Titres | [Calendrier des émissions](https://www.umoatitres.org/fr/calendrier-des-emissions-2/) | Émissions passées et à venir (BAT, OAT, émissions simultanées) | Continue |
-| UMOA-Titres | [Avis, données et résultats](https://www.umoatitres.org/fr/notices-data-results/) | Résultats détaillés des adjudications du marché primaire depuis 2014 (montants soumis/retenus, taux, ISIN) | Après chaque adjudication |
-| UMOA-Titres | [Courbe des taux](https://www.umoatitres.org/fr/ressources-2/courbe-des-taux/) | Courbes des taux zéro coupon et lissés par pays émetteur, depuis 2018 | Hebdomadaire (vendredi) |
+| UMOA-Titres | [API des émissions](https://umoatitres.org/wp-json/uemoa/v1/emissions?status=avenir&post_id=374) (`status=avenir` et `planifiee`) | Calendrier des émissions annoncées et planifiées (BAT, OAT, émissions simultanées), historique des événements passés depuis 2017 | Continue |
+| UMOA-Titres | [API des émissions](https://umoatitres.org/wp-json/uemoa/v1/emissions?status=passe&post_id=374) (`status=passe`) | Résultats détaillés des adjudications du marché primaire depuis 2014 (montants soumis/retenus, taux, ISIN) | Après chaque adjudication |
+| UMOA-Titres | [Courbes de taux (JSON)](https://umoatitres.org/wp-content/uploads/umoa-titres/courbes-taux.json) | Courbes des taux zéro coupon et lissés par pays émetteur, depuis le 31/12/2018 | Hebdomadaire (vendredi) |
 | BRVM | [Cours des obligations](https://www.brvm.org/fr/cours-obligations/0) | Journée de cotation des obligations (cours différés de 15 min) | Quotidienne (jours ouvrés) |
 | BCEAO | [Réunions du Comité de Politique Monétaire](https://www.bceao.int/fr/reunions) et [communiqués de presse](https://www.bceao.int/fr/communique-presse) | Décisions du Comité depuis sa première réunion (septembre 2010) : taux directeur, guichet de prêt marginal, réserves obligatoires, date d'effet | Trimestrielle |
 | BCEAO | [Bulletin mensuel des statistiques](https://www.bceao.int/fr/publications/bulletins) | Partie II : dates d'effet officielles des taux directeurs, taux moyen pondéré des adjudications de refinancement, réserves obligatoires par pays, inflation par pays (depuis 2018) | Mensuelle (environ six semaines après le mois couvert) |
@@ -103,8 +103,11 @@ Le workflow GitHub Actions [`actualisation-donnees.yml`](.github/workflows/actua
 s'exécute **tous les jours ouvrés à 18h00 UTC** (et manuellement via *Run workflow*).
 Il lance les 5 scrapers et les 4 traitements (`scripts/run_all.py`), puis committe les fichiers de `data/` qui ont changé ; l’échec d’une source est signalé en fin de workflow.
 
-Le scraper des courbes de taux est **incrémental** : seuls les fichiers
-hebdomadaires absents de l'historique consolidé sont téléchargés.
+Les scrapers UMOA-Titres lisent les flux JSON du site refondu en novembre 2026
+(`scripts/umoa_api.py`) et **fusionnent** chaque collecte avec l'historique
+consolidé : la source l'emporte sur une même clé (ISIN + date de l'opération pour
+les émissions, date + pays + maturité pour les courbes) et rien de l'historique
+n'est perdu.
 
 ## Respect des sites
 
