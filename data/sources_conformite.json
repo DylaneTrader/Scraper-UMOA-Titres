@@ -13,7 +13,7 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-24T03:53:25+00:00"
+    "controle_le": "2026-11-25T02:00:24+00:00"
   },
   "www.brvm.org": {
     "domaine": "www.brvm.org",
@@ -29,7 +29,7 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-24T03:53:31+00:00"
+    "controle_le": "2026-11-25T02:00:28+00:00"
   },
   "www.bceao.int": {
     "domaine": "www.bceao.int",
@@ -53,7 +53,7 @@
     ],
     "requetes_derniere_execution": 1,
     "urls_refusees": [],
-    "controle_le": "2026-11-24T03:53:44+00:00"
+    "controle_le": "2026-11-25T02:00:39+00:00"
   },
   "umoatitres.org": {
     "domaine": "umoatitres.org",
@@ -69,6 +69,6 @@
     "urls_refusees": [
       "https://umoatitres.org/wp-content/uploads/umoa-titres/courbes-taux.json"
     ],
-    "controle_le": "2026-11-24T03:53:27+00:00"
+    "controle_le": "2026-11-25T02:00:27+00:00"
   }
 }
