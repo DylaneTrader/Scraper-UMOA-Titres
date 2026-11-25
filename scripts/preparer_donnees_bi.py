@@ -306,16 +306,22 @@ def filtrer_emissions_retenues(df: pd.DataFrame) -> pd.DataFrame:
     4. lignes dont l'« État » (``eta``) n'est pas « réalisée » : retirées (garde-fou : une
        émission annulée, reportée ou à venir n'a normalement pas de rendement).
 
-    Les émissions à venir et planifiées, sans rendement, tombent au premier filtre. Les
-    agrégats par opération (« Premier titre », montants soumis et retenus, nombre de titres)
-    sont recalculés sur les seules lignes gardées ; le montant annoncé reste celui publié.
-    Le fichier complet ``emissions_primaire.csv`` n'est pas modifié.
+    Seules les lignes de catégorie « Passée » sont examinées : le flux des émissions
+    planifiées du site refondu reprend aussi des opérations déjà réalisées, avec leur
+    rendement, qui figurent déjà parmi les passées (elles seraient comptées deux fois).
+    Les agrégats par opération (« Premier titre », montants soumis et retenus, nombre de
+    titres) sont recalculés sur les seules lignes gardées ; le montant annoncé reste celui
+    publié. Le fichier complet ``emissions_primaire.csv`` n'est pas modifié.
     """
     etapes = (
         ("rendement moyen pondéré vide ou négatif", "Rendement moyen pondéré (%)"),
         ("montant retenu vide ou négatif", "Montant retenu (millions FCFA)"),
     )
     garde = df
+    if "Catégorie" in garde.columns:
+        passee = garde["Catégorie"] == "Passée"
+        log(f"   primaire retenu : {int((~passee).sum())} lignes retirées (à venir ou planifiées)")
+        garde = garde[passee]
     for libelle, colonne in etapes:
         valeur = pd.to_numeric(garde[colonne], errors="coerce")
         retirees = int((valeur.isna() | (valeur < 0)).sum())
