@@ -172,4 +172,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        sortie_erreur("scrape_courbes_taux", exc)
+        sortie_erreur("scrape_courbes_taux", exc, releve_navigateur=True)

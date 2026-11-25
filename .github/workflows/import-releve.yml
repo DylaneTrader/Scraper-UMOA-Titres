@@ -1,0 +1,83 @@
+name: Import d'un relevé navigateur
+
+# Importe un relevé umoatitres.org déposé dans data/releves/ (fichier produit par le favori
+# scripts/releve_navigateur.js, voir docs/releve_navigateur.md). Le dépôt peut se faire depuis
+# l'interface web de GitHub : « Add file » > « Upload files » dans data/releves/, sur main.
+#
+# Le workflow importe le relevé le plus récent (scripts/importer_releve.py : contrôle de
+# l'empreinte, scrapers rejoués sur le relevé, agrégations), retire les fichiers de relevé
+# du dépôt (ils restent dans l'historique git) et commite les données.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/releves/*.json.gz"
+      - "data/releves/*.json"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Même groupe que l'actualisation de nuit : les deux écrivent dans data/, jamais en même temps.
+concurrency:
+  group: actualisation-donnees
+  cancel-in-progress: false
+
+jobs:
+  importer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupération du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installation de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installation des dépendances
+        run: pip install -r requirements.txt
+
+      - name: Import du relevé le plus récent
+        id: import
+        run: |
+          shopt -s nullglob
+          releves=(data/releves/*.json.gz data/releves/*.json)
+          if [ ${#releves[@]} -eq 0 ]; then
+            echo "Aucun relevé dans data/releves/."
+            echo "fichier=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Le nom porte la date (umoa_releve_AAAA-MM-JJ) : le dernier dans l'ordre est le plus récent.
+          dernier=$(printf '%s\n' "${releves[@]}" | sort | tail -n 1)
+          echo "fichier=$dernier" >> "$GITHUB_OUTPUT"
+          for f in "${releves[@]}"; do
+            [ "$f" = "$dernier" ] || echo "::notice::$f écarté au profit de $dernier, plus récent."
+          done
+          python scripts/importer_releve.py "$dernier"
+
+      - name: Commit et push des données importées
+        if: steps.import.outputs.fichier != ''
+        env:
+          FICHIER: ${{ steps.import.outputs.fichier }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q --cached data/releves/*.json.gz data/releves/*.json 2>/dev/null || true
+          rm -f data/releves/*.json.gz data/releves/*.json
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Aucune donnée nouvelle dans le relevé."
+            exit 0
+          fi
+          git commit -m "Import du relevé navigateur $(basename "$FICHIER")"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            echo "Tentative $i échouée, on retente..."
+            sleep 5
+          done
+          echo "::error::Push impossible après 3 tentatives"
+          exit 1

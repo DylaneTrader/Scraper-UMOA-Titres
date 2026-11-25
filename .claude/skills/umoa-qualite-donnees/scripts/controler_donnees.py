@@ -13,6 +13,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -212,13 +213,39 @@ def collecte() -> list[Constat]:
     if not chemin.exists():
         return [_c("collecte", "info", "journal de conformité absent : écrit à la prochaine collecte")]
     out = []
-    for dom, j in json.loads(chemin.read_text(encoding="utf-8")).items():
+    journal = json.loads(chemin.read_text(encoding="utf-8"))
+    releve = _releve_navigateur(journal)
+    for dom, j in journal.items():
+        # Collecte de nuit refusée par umoatitres.org, mais relevé navigateur récent importé
+        # (scripts/importer_releve.py) : les données sont à jour, le blocage reste à suivre.
+        niveau = "alerte" if releve and dom == "umoatitres.org" else "erreur"
+        suite = f" ; données du relevé navigateur du {releve}" if niveau == "alerte" else ""
         if j.get("robots_injoignable"):
-            out.append(_c("collecte", "erreur", f"{dom} : robots.txt injoignable, aucune page demandée"))
+            out.append(_c("collecte", niveau, f"{dom} : robots.txt injoignable, aucune page demandée{suite}"))
         if j.get("urls_refusees"):
-            out.append(_c("collecte", "erreur", f"{dom} : {len(j['urls_refusees'])} adresses interdites par le "
-                          "robots.txt, non collectées", j["urls_refusees"][:5]))
+            out.append(_c("collecte", niveau, f"{dom} : {len(j['urls_refusees'])} adresses interdites par le "
+                          f"robots.txt, non collectées{suite}", j["urls_refusees"][:5]))
+    if "umoatitres.org (relevé navigateur)" in journal and not releve:
+        out.append(_c("collecte", "alerte", "umoatitres.org : dernier relevé navigateur de plus de 7 jours, "
+                      "à refaire (docs/releve_navigateur.md)"))
     return out
+
+
+def _releve_navigateur(journal: dict, validite_jours: int = 7) -> str | None:
+    """Date du relevé navigateur d'umoatitres.org s'il a moins de ``validite_jours`` jours.
+
+    Même règle que ``utils.releve_navigateur_recent``, qui décide si la collecte de nuit
+    échoue ou avertit."""
+    try:
+        date = datetime.fromisoformat(str(journal["umoatitres.org (relevé navigateur)"]["releve_le"])
+                                      .replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=timezone.utc)
+    if (datetime.now(timezone.utc) - date).days >= validite_jours:
+        return None
+    return f"{date:%d/%m/%Y}"
 
 
 SECTIONS = {f.__name__: f for f in (fraicheur, structure, doublons, taux, primaire, brvm, benchmark, collecte)}

@@ -43,6 +43,7 @@ LIBELLES = {
     "Réouverture OAT": "Réouverture d'Obligations du Trésor",
     "OAT (Obligations Assimilables du Trésor)": "Émission d'Obligations du Trésor",
     "BAT (Bons Assimilables du Trésor)": "Émission de Bons du Trésor",
+    "Rachat": "Rachat de titres du Trésor",
     "Autre": "Émission du Trésor",
 }
 
@@ -50,6 +51,8 @@ LIBELLES = {
 def detecter_instrument(titre: str) -> str:
     """Instrument d'après un libellé libre (titre d'événement ou slug de fiche)."""
     t = sans_accents(str(titre).replace("-", " "))
+    if "rachat" in t and "emission" not in t:
+        return "Rachat"
     if "simultan" in t:
         return "Émission simultanée (BAT + OAT)"
     if "reouverture" in t and ("oat" in t or "obligation" in t):
@@ -120,6 +123,7 @@ def main() -> None:
                             ("planifiee", "emissions_planifiees.csv")):
         log(f"Téléchargement : {umoa_api.URL_EMISSIONS}?status={statut}")
         df = umoa_api.lignes_emissions(umoa_api.emissions_brutes(session, statut))
+        df = umoa_api.ecarter_lignes_vides(umoa_api.sans_operations_realisees(df, statut), statut)
         log(f"  {statut:<9} : {len(df)} lignes")
         morceaux[fichier] = df
 
@@ -143,6 +147,16 @@ def main() -> None:
     else:
         ancien = pd.DataFrame(columns=COLONNES)
 
+    # Séances passées : l'historique fait foi. Le flux « planifiée » garde des fiches périmées
+    # (séance tenue sous une autre fiche, émission et rachat le même jour) qui remplaceraient
+    # un agenda complet par une seule ligne. Il ne fait que combler les journées absentes.
+    passees_connues = (source["Date"] < aujourdhui) & cle_evenement(source).isin(
+        set(cle_evenement(ancien)))
+    if passees_connues.any():
+        log(f"  {int(passees_connues.sum())} séances passées déjà à l'historique : "
+            f"version de l'historique conservée")
+    source = source[~passees_connues]
+
     df = umoa_api.fusionner(ancien, source, cle_evenement, "calendrier")
     df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
     df["Statut"] = df["Date"].apply(
@@ -163,4 +177,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        sortie_erreur("scrape_calendrier_emissions", exc)
+        sortie_erreur("scrape_calendrier_emissions", exc, releve_navigateur=True)

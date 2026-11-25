@@ -63,7 +63,7 @@ def main() -> None:
     session = session_http()
     log(f"Téléchargement : {umoa_api.URL_EMISSIONS}?status=passe")
     donnees = umoa_api.emissions_brutes(session, "passe")
-    source = umoa_api.lignes_emissions(donnees)
+    source = umoa_api.ecarter_lignes_vides(umoa_api.lignes_emissions(donnees), "primaire")
     dates = source["Date de l'opération"].replace("", pd.NA).dropna()
     log(f"  {len(source)} émissions réalisées dans la source ({dates.min()} -> {dates.max()})")
     if len(source) < MINIMUM_LIGNES:
@@ -104,4 +104,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        sortie_erreur("scrape_emissions_primaire", exc)
+        sortie_erreur("scrape_emissions_primaire", exc, releve_navigateur=True)
