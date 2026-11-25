@@ -46,7 +46,7 @@ ui.kpis([
                   _taux(taux_3["Médiane"]) if taux_3 else fmt.ABSENT,
                   ui.delta_pb(taux_3["Variations"].get("1 semaine"), "sur la semaine")
                   if taux_3 else "",
-                  bas=ui.fourchette(taux_3["Minimum"], taux_3["Médiane"], taux_3["Maximum"],
+                  bas=ui.fourchette_kpi(taux_3["Minimum"], taux_3["Médiane"], taux_3["Maximum"],
                                     f"{_taux(taux_3['Minimum'])} {code(taux_3['Pays minimum'])}",
                                     f"{_taux(taux_3['Maximum'])} {code(taux_3['Pays maximum'])}")
                   if taux_3 else ""),
@@ -56,7 +56,7 @@ ui.kpis([
                   if pente else "",
                   note=(f"{pente['Pays']} pays sur {len(config.PAYS)} publient un 10 ans"
                         if pente and pente["Pays"] < len(config.PAYS) else ""),
-                  bas=ui.fourchette(pente["Minimum"], pente["Médiane"], pente["Maximum"],
+                  bas=ui.fourchette_kpi(pente["Minimum"], pente["Médiane"], pente["Maximum"],
                                     f"{fmt.points_base(pente['Minimum'])} "
                                     f"{code(pente['Pays minimum'])}",
                                     f"{fmt.points_base(pente['Maximum'])} "

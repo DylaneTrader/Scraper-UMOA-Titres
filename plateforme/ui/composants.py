@@ -98,7 +98,7 @@ def etincelle(valeurs, largeur: int = 160, hauteur: int = 30) -> str:
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{j["primaire"]}"/></svg>')
 
 
-def fourchette(minimum: float, centre: float, maximum: float, bas: str, haut: str) -> str:
+def fourchette_kpi(minimum: float, centre: float, maximum: float, bas: str, haut: str) -> str:
     """Fourchette miniature : un trait du minimum au maximum, un point sur la valeur
     centrale, et les deux bornes écrites dessous (« 6,15 % BF », « 8,41 % NE »)."""
     if any(fmt.manquant(v) for v in (minimum, centre, maximum)):
@@ -114,7 +114,7 @@ def indicateur(libelle: str, valeur: str, delta: str = "", sens: str = "neutre",
                serie=None, unite: str = "", bas: str = "") -> dict:
     """Décrit un indicateur de tête. `sens` : « neutre », « bon » ou « mauvais » (couleur du
     delta). Une variation de taux est neutre : elle n'est ni bonne ni mauvaise en soi.
-    `bas` est un fragment HTML déjà échappé (une `fourchette`) placé en pied de carte, à la
+    `bas` est un fragment HTML déjà échappé (une `fourchette_kpi`) placé en pied de carte, à la
     place de la courbe miniature."""
     return {"libelle": libelle, "valeur": valeur, "delta": delta, "sens": sens, "note": note,
             "serie": serie, "unite": unite, "bas": bas}
