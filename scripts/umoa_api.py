@@ -262,10 +262,50 @@ def sans_operations_realisees(df: pd.DataFrame, nom: str) -> pd.DataFrame:
     return df[~realisee].reset_index(drop=True)
 
 
-def lignes_courbes(publications: list) -> pd.DataFrame:
-    """Publications JSON -> colonnes de ``courbes_taux_historique.csv`` (taux en décimal)."""
-    lignes = []
+def derniere_publication_par_date(publications: list) -> list:
+    """Une seule publication par date : la plus récente (identifiant le plus élevé).
+
+    Le site republie parfois la courbe d'une même date sans retirer la première version :
+    deux publications du 10/10/2025 (56773 puis 56804), deux du 09/09/2024 (56454, où le
+    Niger 9 mois vaut 0 %, puis 56750 qui le corrige). La dernière fait foi ; garder les
+    deux donnerait deux taux différents pour un même pays, une même maturité et une même date.
+    """
+    retenues: dict = {}
     for publication in publications:
+        date = str(publication.get("date") or "")
+        actuelle = retenues.get(date)
+        if actuelle is None or _identifiant(publication) > _identifiant(actuelle):
+            retenues[date] = publication
+    ecartees = len(publications) - len(retenues)
+    if ecartees:
+        doublees = sorted({str(p.get("date")) for p in publications}
+                          - {d for d, n in _compter_dates(publications).items() if n == 1})
+        log(f"  [courbes] {ecartees} publications antérieures écartées : date republiée "
+            f"({', '.join(doublees)}), la plus récente fait foi")
+    return [p for p in publications if retenues.get(str(p.get("date") or "")) is p]
+
+
+def _identifiant(publication: dict) -> int:
+    try:
+        return int(publication.get("id"))
+    except (TypeError, ValueError):
+        return -1
+
+
+def _compter_dates(publications: list) -> dict:
+    compte: dict = {}
+    for publication in publications:
+        date = str(publication.get("date"))
+        compte[date] = compte.get(date, 0) + 1
+    return compte
+
+
+def lignes_courbes(publications: list) -> pd.DataFrame:
+    """Publications JSON -> colonnes de ``courbes_taux_historique.csv`` (taux en décimal).
+
+    Une date publiée deux fois n'est lue que dans sa publication la plus récente."""
+    lignes = []
+    for publication in derniere_publication_par_date(publications):
         date = pd.to_datetime(publication.get("date"), errors="coerce")
         if pd.isna(date):
             continue
