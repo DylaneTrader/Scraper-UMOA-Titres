@@ -15,7 +15,9 @@ avec l'historique, garde-fous), et enchaîne les agrégations comme run_all.py :
   1. lecture du fichier (.json ou .json.gz) et contrôle du format ;
   2. contrôle de l'empreinte calculée dans le navigateur (nombre de lignes, sommes) ;
   3. refus d'un relevé plus ancien que les données en place (sauf --force) ;
-  4. scrape_calendrier_emissions, scrape_emissions_primaire, scrape_courbes_taux ;
+  4. scrape_calendrier_emissions, scrape_emissions_primaire, scrape_courbes_taux, chacun
+     seulement si ses flux sont dans le relevé (le robots.txt du site interdit les flux
+     d'émissions depuis le 25/11/2026 : les relevés ne portent plus que les courbes) ;
   5. preparer_donnees_bi, resume_technique_marches, construire_benchmark ;
   6. inscription du relevé dans data/sources_conformite.json.
 
@@ -40,11 +42,14 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import umoa_api  # noqa: E402
-from utils import CLE_RELEVE_NAVIGATEUR, DATA, ROOT, log  # noqa: E402
+from utils import CLE_RELEVE_NAVIGATEUR, DATA, FLUX_DES_SCRAPERS, ROOT, log  # noqa: E402
 
 FORMAT = "umoa-releve"
-VERSIONS = {1}
+VERSIONS = {1, 2}
 FLUX = ("courbes", "passe", "avenir", "planifiee")
+#: Flux sans lequel un relevé est refusé. Depuis le 25/11/2026, le robots.txt du site
+#: interdit /wp-json/ : les flux d'émissions manquent alors au relevé (version 2).
+OBLIGATOIRES = ("courbes",)
 SCRIPT_NAVIGATEUR = ROOT / "scripts" / "releve_navigateur.js"
 JOURNAL = DATA / "sources_conformite.json"
 CLE_JOURNAL = CLE_RELEVE_NAVIGATEUR
@@ -71,10 +76,21 @@ def lire_releve(chemin: Path) -> dict:
     if releve.get("version") not in VERSIONS:
         raise ReleveInvalide(f"{chemin} : version {releve.get('version')!r} non prise en charge "
                              f"(attendue : {sorted(VERSIONS)})")
-    manquants = [nom for nom in FLUX if nom not in (releve.get("flux") or {})]
+    flux = releve.get("flux") or {}
+    interdits = set(flux_interdits(releve))
+    manquants = [nom for nom in FLUX if nom not in flux and (nom in OBLIGATOIRES or nom not in interdits)]
     if manquants:
         raise ReleveInvalide(f"{chemin} : flux absents du relevé : {', '.join(manquants)}")
     return releve
+
+
+def flux_interdits(releve: dict) -> list[str]:
+    """Flux que le robots.txt du site interdisait au moment du relevé (version 2)."""
+    return [nom for nom in (releve.get("robots") or {}).get("interdits") or [] if nom in FLUX]
+
+
+def flux_releves(releve: dict) -> list[str]:
+    return [nom for nom in FLUX if nom in (releve.get("flux") or {})]
 
 
 def _arrondi(x: float) -> float:
@@ -89,7 +105,8 @@ def _nombre(valeur) -> float:
 
 
 def empreinte(flux: dict) -> dict:
-    """Mêmes mesures que le navigateur (empreinteEmissions, bloc courbes de releve_navigateur.js)."""
+    """Mêmes mesures que le navigateur (empreinteEmissions, bloc courbes de releve_navigateur.js),
+    pour les seuls flux présents."""
     courbes = flux["courbes"] if isinstance(flux["courbes"], list) else []
     resultat = {"courbes": {
         "publications": len(courbes),
@@ -97,6 +114,8 @@ def empreinte(flux: dict) -> dict:
         "points": sum(len(b.get("datas") or []) for p in courbes for b in (p.get("post_datas") or [])),
     }}
     for nom in ("passe", "avenir", "planifiee"):
+        if nom not in flux:
+            continue
         lignes = (flux[nom] or {}).get("rows") or []
         resultat[nom] = {
             "lignes": len(lignes),
@@ -140,8 +159,9 @@ def dates_en_place() -> dict:
 
 def verifier_anteriorite(calculee: dict, en_place: dict) -> list[str]:
     """Écarts où le relevé est plus ancien que les données du dépôt (liste vide : relevé à jour)."""
-    releve = {"courbes": calculee["courbes"]["derniere_date"],
-              "passe": umoa_api.date_aaaammjj(calculee["passe"]["derniere_operation"])}
+    releve = {"courbes": calculee["courbes"]["derniere_date"]}
+    if "passe" in calculee:
+        releve["passe"] = umoa_api.date_aaaammjj(calculee["passe"]["derniere_operation"])
     libelles = {"courbes": "dernière courbe", "passe": "dernière adjudication"}
     return [f"{libelles[k]} du relevé au {releve[k] or '?'}, données en place au {en_place[k]}"
             for k in releve if en_place[k] and (releve[k] or "") < en_place[k]]
@@ -157,7 +177,7 @@ def injecter(flux: dict) -> None:
     def depuis_releve(session, url, params=None, timeout=None):  # noqa: ARG001
         if url == umoa_api.URL_COURBES:
             return flux["courbes"]
-        if url == umoa_api.URL_EMISSIONS and (params or {}).get("status") in umoa_api.STATUTS:
+        if url == umoa_api.URL_EMISSIONS and (params or {}).get("status") in flux:
             return flux[params["status"]]
         raise ReleveInvalide(f"adresse absente du relevé : {url} {params or ''}")
 
@@ -182,7 +202,10 @@ def inscrire_au_journal(releve: dict, chemin: Path) -> None:
         "regles_agent_etoile": robots.get("regles_agent_etoile"),
         "chemins": ["/wp-content/uploads/umoa-titres/courbes-taux.json",
                     "/wp-json/uemoa/v1/emissions"],
-        "requetes_derniere_execution": 5,
+        "crawl_delay": robots.get("crawl_delay"),
+        "flux_releves": flux_releves(releve),
+        "flux_interdits": flux_interdits(releve),
+        "requetes_derniere_execution": 1 + len(flux_releves(releve)),
         "urls_refusees": [],
     }
     JOURNAL.write_text(json.dumps(journal, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -202,13 +225,20 @@ def importer(chemin: Path, verifier_seulement: bool = False, force: bool = False
              agregations: bool = True) -> None:
     releve = lire_releve(chemin)
     calculee = verifier_empreinte(releve)
+    emissions = ""
+    if "passe" in calculee:
+        emissions += (f", {calculee['passe']['lignes']} lignes d'émissions passées (dernière au "
+                      f"{umoa_api.date_aaaammjj(calculee['passe']['derniere_operation'])})")
+    for nom, libelle in (("avenir", "à venir"), ("planifiee", "planifiées")):
+        if nom in calculee:
+            emissions += f", {calculee[nom]['lignes']} {libelle}"
     log(f"Relevé du {str(releve.get('releve_le'))[:16].replace('T', ' ')} UTC ({Path(chemin).name}) : "
         f"{calculee['courbes']['publications']} publications de courbes "
-        f"(dernière au {calculee['courbes']['derniere_date']}), "
-        f"{calculee['passe']['lignes']} lignes d'émissions passées "
-        f"(dernière au {umoa_api.date_aaaammjj(calculee['passe']['derniere_operation'])}), "
-        f"{calculee['avenir']['lignes']} à venir, {calculee['planifiee']['lignes']} planifiées. "
-        f"Empreinte conforme.")
+        f"(dernière au {calculee['courbes']['derniere_date']}){emissions}. Empreinte conforme.")
+    interdits = flux_interdits(releve)
+    if interdits:
+        log(f"::warning::Flux non relevés, interdits par le robots.txt du site : {', '.join(interdits)}. "
+            f"Les données correspondantes restent celles en place.")
     anterieur = verifier_anteriorite(calculee, dates_en_place())
     if anterieur and not force:
         raise ReleveInvalide("relevé plus ancien que les données en place : " + " ; ".join(anterieur)
@@ -223,7 +253,12 @@ def importer(chemin: Path, verifier_seulement: bool = False, force: bool = False
     import scrape_calendrier_emissions
     import scrape_courbes_taux
     import scrape_emissions_primaire
+    presents = set(flux_releves(releve))
     for module in (scrape_calendrier_emissions, scrape_emissions_primaire, scrape_courbes_taux):
+        manquants = [nom for nom in FLUX_DES_SCRAPERS[module.__name__] if nom not in presents]
+        if manquants:
+            log(f"\n>>> {module.__name__} non exécuté : flux {', '.join(manquants)} absents du relevé")
+            continue
         log(f"\n{'=' * 60}\n>>> {module.__name__} (depuis le relevé)\n{'=' * 60}")
         module.main()
     inscrire_au_journal(releve, chemin)

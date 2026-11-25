@@ -99,11 +99,25 @@ def log(message: str) -> None:
 CLE_RELEVE_NAVIGATEUR = "umoatitres.org (relevé navigateur)"
 #: Au-delà, un relevé navigateur ne couvre plus le blocage de la collecte de nuit.
 RELEVE_NAVIGATEUR_VALIDITE_JOURS = 7
+#: Flux d'umoatitres.org lus par chaque scraper (partagé avec importer_releve.py).
+FLUX_DES_SCRAPERS = {
+    "scrape_calendrier_emissions": ("avenir", "planifiee"),
+    "scrape_emissions_primaire": ("passe",),
+    "scrape_courbes_taux": ("courbes",),
+}
+_TOUS_LES_FLUX = ("courbes", "passe", "avenir", "planifiee")
 
 
-def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None) -> "str | None":
-    """Date du dernier relevé navigateur d'umoatitres.org s'il a moins de
-    ``RELEVE_NAVIGATEUR_VALIDITE_JOURS`` jours, sinon None (lu dans sources_conformite.json)."""
+def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None,
+                             flux: "tuple[str, ...]" = ()) -> "tuple[str, str] | None":
+    """Dernier relevé navigateur d'umoatitres.org s'il a moins de
+    ``RELEVE_NAVIGATEUR_VALIDITE_JOURS`` jours (lu dans sources_conformite.json).
+
+    Rend ``(date, statut)`` : statut « relevé » si tous les ``flux`` demandés ont été
+    relevés, « interdit » si le robots.txt du site les interdisait lors du relevé ; None si
+    le relevé est trop ancien, absent, ou ne couvre pas ces flux. Un relevé de version 1
+    (sans liste de flux) couvre les quatre flux.
+    """
     import json
     chemin = DATA / "sources_conformite.json"
     try:
@@ -116,25 +130,38 @@ def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None) -> "str | 
     aujourdhui = aujourdhui or dt.datetime.now(dt.timezone.utc)
     if (aujourdhui - date).days >= RELEVE_NAVIGATEUR_VALIDITE_JOURS:
         return None
-    return f"{date:%d/%m/%Y}"
+    releves = set(entree.get("flux_releves") or _TOUS_LES_FLUX)
+    interdits = set(entree.get("flux_interdits") or ())
+    if set(flux) <= releves:
+        return f"{date:%d/%m/%Y}", "relevé"
+    if set(flux) <= releves | interdits:
+        return f"{date:%d/%m/%Y}", "interdit"
+    return None
 
 
 def sortie_erreur(nom_script: str, exc: Exception, releve_navigateur: bool = False) -> None:
     """Termine un scraper en échec (code 1).
 
     ``releve_navigateur`` : pour les sources d'umoatitres.org. Un refus (robots.txt, HTTP 401
-    ou 403) est alors un simple avertissement (code 0) tant qu'un relevé navigateur de moins
-    de 7 jours a été importé : les données en place sont celles du relevé, rien n'est perdu.
+    ou 403) n'est alors qu'un avertissement (code 0) si un relevé navigateur de moins de
+    7 jours a été importé et qu'il couvre les flux du scraper : soit il les a relevés (les
+    données en place sont les siennes), soit le robots.txt du site les interdisait (la
+    source est figée par choix du site, la fraîcheur le signale dans le contrôle qualité).
     """
     refus = isinstance(exc, InterditParRobots) or (
         isinstance(exc, requests.HTTPError)
         and getattr(exc.response, "status_code", None) in (401, 403))
     if releve_navigateur and refus:
-        date = releve_navigateur_recent()
-        if date:
+        etat = releve_navigateur_recent(flux=FLUX_DES_SCRAPERS.get(nom_script, _TOUS_LES_FLUX))
+        if etat and etat[1] == "relevé":
             log(f"::warning::{nom_script} : umoatitres.org refuse la collecte automatique ({exc}). "
-                f"Données du relevé navigateur du {date} conservées ; prochain relevé à faire "
+                f"Données du relevé navigateur du {etat[0]} conservées ; prochain relevé à faire "
                 f"avant {RELEVE_NAVIGATEUR_VALIDITE_JOURS} jours (docs/releve_navigateur.md).")
+            sys.exit(0)
+        if etat:
+            log(f"::warning::{nom_script} : source interdite par le robots.txt d'umoatitres.org "
+                f"(constaté au relevé navigateur du {etat[0]}). Données figées à leur dernière "
+                f"collecte ; accès officiel à demander au site (docs/releve_navigateur.md).")
             sys.exit(0)
     log(f"[ERREUR] {nom_script}: {exc!r}")
     sys.exit(1)

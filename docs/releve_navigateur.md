@@ -8,6 +8,14 @@ Le site reste consultable dans un navigateur. Le relevé navigateur s'appuie sur
 consultation ordinaire : un favori lit, dans l'onglet ouvert, les mêmes flux JSON que les
 pages du site, et télécharge un fichier que le dépôt importe ensuite.
 
+**Depuis le 25/11/2026, seules les courbes de taux sont relevées.** Le `robots.txt` du site
+interdit désormais tout le dossier `/wp-json/` (`Disallow: /wp-json/`), où se trouvent les
+trois flux d'émissions (passées, à venir, planifiées), et demande 10 secondes entre deux
+requêtes (`Crawl-delay: 10`). Le favori respecte ces règles : il ne lit plus que les
+courbes, et note dans le fichier les flux interdits. Les adjudications et le calendrier
+restent figés à leur dernière collecte (adjudications au 24/11/2026, calendrier jusqu'au
+29/12/2026) tant que le site ne les autorise pas ou ne donne pas d'accès officiel.
+
 ## Une fois : installer le favori
 
 1. Dans le dépôt, générer l'adresse du favori :
@@ -30,11 +38,11 @@ Le bon moment est le vendredi soir ou le lundi matin, après la publication hebd
 courbes de taux. Le relevé doit avoir moins de 7 jours (voir plus bas).
 
 1. Ouvrir <https://umoatitres.org> dans Chrome.
-2. Cliquer sur le favori « Relevé UMOA ». Un bandeau bleu suit la lecture. Le site met
-   environ deux minutes à servir chaque flux d'émissions : compter 5 à 6 minutes en tout,
-   onglet ouvert. Le fichier `umoa_releve_AAAA-MM-JJ.json.gz` arrive dans les
-   Téléchargements (1 Mo environ). En cas d'échec, le bandeau passe au rouge et dit
-   pourquoi.
+2. Cliquer sur le favori « Relevé UMOA ». Un bandeau bleu suit la lecture (une quinzaine
+   de secondes pour les seules courbes, délai du site compris ; 5 à 6 minutes si les flux
+   d'émissions redevenaient permis). Le fichier `umoa_releve_AAAA-MM-JJ.json.gz` arrive dans
+   les Téléchargements. Le bandeau final liste les flux non relevés parce qu'interdits. En
+   cas d'échec, il passe au rouge et dit pourquoi.
 3. Importer le fichier, au choix :
    - **depuis GitHub, sans rien installer** : sur la branche `main`, ouvrir le dossier
      `data/releves/`, puis « Add file » > « Upload files », déposer le fichier et valider
@@ -55,23 +63,25 @@ commit (le cache de Cauris change de signature avec les fichiers de `data/_bi/`)
 **Le favori** (`scripts/releve_navigateur.js`) :
 
 - vérifie qu'il tourne bien sur umoatitres.org ;
-- lit le `robots.txt` et s'arrête si l'une des quatre adresses est interdite, ou si le
-  `robots.txt` est refusé (mêmes règles que `scripts/conformite.py`) ;
-- lit les quatre flux, une seconde au moins entre deux requêtes, avec reprise si le site
-  répond 503 (« données en préparation ») :
-  courbes de taux, émissions passées, à venir et planifiées ;
+- lit le `robots.txt` (mêmes règles que `scripts/conformite.py`) ; il s'arrête si le
+  fichier est refusé ou si les courbes sont interdites, et laisse de côté les flux
+  d'émissions interdits en les notant dans le fichier ;
+- lit les flux permis, en respectant le `Crawl-delay` du site (une seconde au moins), avec
+  reprise si le site répond 503 (« données en préparation ») ;
 - calcule une empreinte (nombre de lignes, sommes des montants, dernières dates) ;
 - compresse le tout et le télécharge. Rien n'est envoyé ailleurs que sur le disque.
 
 **L'importeur** (`scripts/importer_releve.py`) :
 
-1. lit le fichier et contrôle son format ;
+1. lit le fichier et contrôle son format : les courbes sont obligatoires, un flux
+   d'émissions ne peut manquer que s'il est noté interdit par le `robots.txt` ;
 2. recalcule l'empreinte et la compare à celle du navigateur : un fichier tronqué ou
    modifié est refusé ;
 3. refuse un relevé plus ancien que les données déjà en place (`--force` pour passer
    outre) ;
-4. exécute les trois scrapers du dépôt sans réseau, sur le contenu du relevé : conversion,
-   fusion avec l'historique et garde-fous sont exactement ceux de la collecte de nuit ;
+4. exécute sans réseau, sur le contenu du relevé, les scrapers dont les flux sont présents
+   (aujourd'hui : celui des courbes) : conversion, fusion avec l'historique et garde-fous
+   sont exactement ceux de la collecte de nuit ;
 5. relance la préparation BI, le résumé technique et le benchmark ;
 6. inscrit le relevé dans `data/sources_conformite.json`, sous l'entrée
    `umoatitres.org (relevé navigateur)`.
@@ -83,9 +93,15 @@ modifier.
 
 La collecte de nuit continue d'essayer umoatitres.org chaque soir. Tant qu'un relevé
 navigateur de **moins de 7 jours** a été importé, un refus du site (robots.txt, HTTP 401 ou
-403) n'est plus qu'un avertissement : le workflow reste vert et les données du relevé sont
-conservées. Passé 7 jours, le refus redevient une erreur, et le contrôle de qualité
-(`umoa-qualite-donnees`, section collecte) signale qu'un relevé est à refaire.
+403) n'est plus qu'un avertissement, source par source :
+
+- courbes de taux : relevées, les données en place sont celles du relevé ;
+- émissions et calendrier : notées interdites par le `robots.txt` lors du relevé, la source
+  est figée par choix du site. Le contrôle de qualité le signale (section collecte), et la
+  fraîcheur des adjudications et du calendrier finira par passer en alerte.
+
+Passé 7 jours sans relevé, le refus redevient une erreur, et le contrôle de qualité signale
+qu'un relevé est à refaire.
 
 Toute autre panne (réponse illisible, structure changée) reste une erreur, relevé ou non.
 
@@ -95,6 +111,9 @@ Toute autre panne (réponse illisible, structure changée) reste une erreur, rel
   vieillissent, comme pendant le blocage.
 - Le favori n'est pas automatisé (pas de navigateur piloté sur un serveur) : ce serait
   contourner un blocage voulu par le site. La consultation reste celle d'une personne.
+- Les adjudications et le calendrier ne sont plus relevés : le site les interdit
+  explicitement aux programmes depuis le 25/11/2026. Le favori ne contourne pas cette
+  règle.
 - Le `robots.txt` règle l'accès des robots, pas l'usage des données : les conditions
   d'utilisation du site s'appliquent. La solution durable est un accès officiel aux flux
   demandé à UMOA-Titres, ou l'autorisation de la collecte du dépôt.
