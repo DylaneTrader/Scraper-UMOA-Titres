@@ -2,7 +2,7 @@
 """Signaux : ce qui mérite un regard aujourd'hui, et pourquoi.
 
 Un signal n'est pas une recommandation. C'est une règle simple, écrite ici en clair, qui
-désigne un fait sortant de l'ordinaire : une courbe qui bouge de plus de 25 pb en une semaine,
+désigne un fait sortant de l'ordinaire : une courbe qui bouge bien plus qu'à son habitude,
 une adjudication qui ne fait pas le plein, un volume inhabituel, une source en retard. Les
 seuils sont dans ``config.py`` ; ils se discutent, et c'est pour cela qu'ils sont visibles.
 
@@ -23,6 +23,11 @@ from .courbes_avancees import Courbes, position_historique
 
 ALERTE, ATTENTION, INFORMATION = "Alerte", "Attention", "Information"
 ORDRE = {ALERTE: 0, ATTENTION: 1, INFORMATION: 2}
+
+#: « du Sénégal », « de la Côte d'Ivoire » : pour écrire les seuils propres à un pays.
+DE = {"Côte d'Ivoire": "de la Côte d'Ivoire", "Sénégal": "du Sénégal",
+      "Burkina Faso": "du Burkina Faso", "Mali": "du Mali", "Bénin": "du Bénin",
+      "Togo": "du Togo", "Niger": "du Niger", "Guinée-Bissau": "de la Guinée-Bissau"}
 
 COURBES, PRIMAIRE, SECONDAIRE, CALENDRIER, DONNEES = (
     "Courbes", "Marché primaire", "Marché secondaire", "Calendrier", "Données")
@@ -55,29 +60,78 @@ def _mouvement(pb: float) -> str:
 # --------------------------------------------------------------------------
 # Courbes
 # --------------------------------------------------------------------------
+def seuils_variation(source: Courbes, pays: str, tenor: float, date) -> dict:
+    """Seuils d'attention et d'alerte d'une variation d'une semaine, propres au pays et à
+    la maturité.
+
+    L'amplitude habituelle est l'écart-type robuste (1,4826 fois l'écart absolu médian) des
+    variations d'une publication à l'autre sur les deux ans qui précèdent `date`. Les
+    variations nulles en sont exclues : ce sont des semaines sans mise à jour, qui feraient
+    croire à un marché plus calme qu'il n'est. L'écart absolu médian plutôt que l'écart-type,
+    parce que quelques sauts de courbe de 150 pb doubleraient sinon les seuils. Sans
+    historique suffisant, les seuils fixes de ``config`` s'appliquent.
+    """
+    date = pd.Timestamp(date)
+    serie = source.serie(pays, tenor)
+    serie = serie[(serie.index < date)
+                  & (serie.index >= date - pd.Timedelta(days=config.SEUIL_VARIATION_FENETRE_JOURS))]
+    ecarts = serie.diff().dropna() * 10_000
+    ecarts = ecarts[ecarts.abs() > 0.05]
+    if len(ecarts) < config.SEUIL_VARIATION_OBSERVATIONS_MIN:
+        return {"Attention": config.SEUIL_VARIATION_ATTENTION_PB,
+                "Alerte": config.SEUIL_VARIATION_ALERTE_PB, "Amplitude": np.nan,
+                "Observations": int(len(ecarts)), "Propres": False}
+    amplitude = float(1.4826 * np.median(np.abs(ecarts - np.median(ecarts))))
+    return {"Attention": max(config.SEUIL_VARIATION_PLANCHER_ATTENTION_PB,
+                             config.SEUIL_VARIATION_MULTIPLE_ATTENTION * amplitude),
+            "Alerte": max(config.SEUIL_VARIATION_PLANCHER_ALERTE_PB,
+                          config.SEUIL_VARIATION_MULTIPLE_ALERTE * amplitude),
+            "Amplitude": amplitude, "Observations": int(len(ecarts)), "Propres": True}
+
+
 def signaux_courbes(source: Courbes, variations: pd.DataFrame, date) -> list[Signal]:
     """Mouvements hebdomadaires marqués, extrêmes de deux ans, inversions.
 
-    `variations` est le tableau long de ``courbes_avancees.tableau_variations``.
+    `variations` est le tableau long de ``courbes_avancees.tableau_variations``. Un
+    mouvement est jugé contre les seuils du pays et de la maturité (``seuils_variation``) :
+    25 pb sont un gros mouvement pour le Togo, une semaine ordinaire pour le Niger.
     """
     signaux = []
     suivis = variations[variations["Maturité"].isin([1.0, 3.0, 5.0])]
     for pays, bloc in suivis.groupby("Pays", sort=False):
         bloc = bloc.dropna(subset=["1 semaine"])
+        bloc = bloc[bloc["1 semaine"].abs() > 0.05]
         if bloc.empty:
             continue
-        ligne = bloc.loc[bloc["1 semaine"].abs().idxmax()]
-        ampleur = abs(ligne["1 semaine"])
-        if ampleur >= config.SEUIL_VARIATION_ATTENTION_PB:
-            niveau = ALERTE if ampleur >= config.SEUIL_VARIATION_ALERTE_PB else ATTENTION
-            signaux.append(Signal(
-                niveau, COURBES,
-                f"{pays} : le {fmt.duree(ligne['Maturité'])} {_mouvement(ligne['1 semaine'])} "
-                "sur la semaine",
-                f"Taux à {fmt.pourcent(ligne['Taux'])} sur la courbe du "
-                f"{fmt.date_courte(ligne['Date de courbe'])}. Seuils : "
-                f"{config.SEUIL_VARIATION_ATTENTION_PB:g} pb (attention), "
-                f"{config.SEUIL_VARIATION_ALERTE_PB:g} pb (alerte).", ampleur))
+        retenu = None
+        for _, ligne in bloc.iterrows():
+            seuils = seuils_variation(source, pays, ligne["Maturité"], ligne["Date de courbe"])
+            rapport = abs(ligne["1 semaine"]) / seuils["Attention"]
+            if rapport >= 1 and (retenu is None or rapport > retenu[2]):
+                retenu = (ligne, seuils, rapport)
+        if retenu is None:
+            continue
+        ligne, seuils, rapport = retenu
+        niveau = ALERTE if abs(ligne["1 semaine"]) >= seuils["Alerte"] else ATTENTION
+        if seuils["Propres"]:
+            regle = (f"Seuils propres {DE.get(pays, 'de ' + pays)} à "
+                     f"{fmt.duree(ligne['Maturité'])} : {fmt.nombre(seuils['Attention'], 0)} pb "
+                     f"(attention), {fmt.nombre(seuils['Alerte'], 0)} pb (alerte), pour une "
+                     f"variation habituelle de {fmt.nombre(seuils['Amplitude'], 0)} pb par "
+                     "semaine sur deux ans.")
+        else:
+            regle = (f"Historique trop court : seuils fixes de "
+                     f"{fmt.nombre(seuils['Attention'], 0)} pb (attention) et "
+                     f"{fmt.nombre(seuils['Alerte'], 0)} pb (alerte).")
+        detail = (f"Taux à {fmt.pourcent(ligne['Taux'])} sur la courbe du "
+                  f"{fmt.date_courte(ligne['Date de courbe'])}")
+        if seuils["Propres"] and seuils["Amplitude"] > 0:
+            detail += (f", soit {fmt.nombre(abs(ligne['1 semaine']) / seuils['Amplitude'], 1)} "
+                       "fois sa variation habituelle")
+        signaux.append(Signal(
+            niveau, COURBES,
+            f"{pays} : le {fmt.duree(ligne['Maturité'])} {_mouvement(ligne['1 semaine'])} "
+            "sur la semaine", f"{detail}. {regle}", rapport))
 
     for pays in source.pays:
         position = position_historique(source.serie(pays, 3.0), date)
