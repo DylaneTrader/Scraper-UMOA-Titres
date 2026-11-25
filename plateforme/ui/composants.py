@@ -98,12 +98,26 @@ def etincelle(valeurs, largeur: int = 160, hauteur: int = 30) -> str:
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{j["primaire"]}"/></svg>')
 
 
+def fourchette(minimum: float, centre: float, maximum: float, bas: str, haut: str) -> str:
+    """Fourchette miniature : un trait du minimum au maximum, un point sur la valeur
+    centrale, et les deux bornes écrites dessous (« 6,15 % BF », « 8,41 % NE »)."""
+    if any(fmt.manquant(v) for v in (minimum, centre, maximum)):
+        return ""
+    position = 50.0 if maximum == minimum else (centre - minimum) / (maximum - minimum) * 100
+    return (f'<div class="kpi-fourchette" title="{escape(bas)} à {escape(haut)}">'
+            f'<div class="barre"><i style="left:{position:.1f}%"></i></div>'
+            f'<div class="bornes"><span>{escape(bas)}</span><span>{escape(haut)}</span></div>'
+            '</div>')
+
+
 def indicateur(libelle: str, valeur: str, delta: str = "", sens: str = "neutre", note: str = "",
-               serie=None, unite: str = "") -> dict:
+               serie=None, unite: str = "", bas: str = "") -> dict:
     """Décrit un indicateur de tête. `sens` : « neutre », « bon » ou « mauvais » (couleur du
-    delta). Une variation de taux est neutre : elle n'est ni bonne ni mauvaise en soi."""
+    delta). Une variation de taux est neutre : elle n'est ni bonne ni mauvaise en soi.
+    `bas` est un fragment HTML déjà échappé (une `fourchette`) placé en pied de carte, à la
+    place de la courbe miniature."""
     return {"libelle": libelle, "valeur": valeur, "delta": delta, "sens": sens, "note": note,
-            "serie": serie, "unite": unite}
+            "serie": serie, "unite": unite, "bas": bas}
 
 
 def kpis(indicateurs: list[dict]) -> None:
@@ -116,7 +130,8 @@ def kpis(indicateurs: list[dict]) -> None:
             delta = (f'<div class="kpi-delta {escape(i.get("sens", "neutre"))}">'
                      f'<b>{escape(tete.strip())}</b> {escape(reste.strip())}</div>')
         note = f'<div class="kpi-note">{escape(i["note"])}</div>' if i.get("note") else ""
-        graphique = etincelle(i["serie"]) if i.get("serie") is not None else ""
+        graphique = (i["bas"] if i.get("bas")
+                     else etincelle(i["serie"]) if i.get("serie") is not None else "")
         blocs.append(f'<div class="kpi"><div class="kpi-libelle">{escape(i["libelle"])}</div>'
                      f'<div class="kpi-valeur">{escape(i["valeur"])}{unite}</div>'
                      f'{delta}{note}{graphique}</div>')

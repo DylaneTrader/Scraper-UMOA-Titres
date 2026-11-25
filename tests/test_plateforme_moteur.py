@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from plateforme import config  # noqa: E402
 from plateforme.moteur import (attribution, commentaires, courbes_avancees as ca,  # noqa: E402
                                formats as fmt, marche, portefeuille as pf, risque,
-                               valorisation as val)
+                               synthese, valorisation as val)
 from traitements import simulateur as sim  # noqa: E402
 
 DATE = pd.Timestamp("2026-06-15")
@@ -421,3 +421,46 @@ def test_donnees_reelles_univers_et_contexte():
     assert len(pf.controler(valorise)) == 7
     flux = pf.flux_a_venir(valorise)
     assert flux["Capital (FCFA)"].sum() == pytest.approx(valorise["Nominal (FCFA)"].sum())
+
+
+def test_mediane_des_pays_et_sa_variation():
+    """La médiane des pays, sa fourchette, et une variation calculée sur les seuls pays
+    présents aux deux dates."""
+    niveaux = pd.Series({"Sénégal": 800.0, "Mali": 700.0, "Togo": 600.0, "Niger": 900.0})
+    variations = pd.DataFrame({"1 semaine": {"Sénégal": 20.0, "Mali": 0.0, "Togo": -10.0,
+                                             "Niger": np.nan}})
+    resultat = synthese.mediane_des_pays(niveaux, variations)
+    assert resultat["Médiane"] == pytest.approx(750.0)
+    assert (resultat["Pays minimum"], resultat["Pays maximum"]) == ("Togo", "Niger")
+    # Sans le Niger : médiane de 800, 700, 600 contre 780, 700, 610, soit 0.
+    assert resultat["Variations"]["1 semaine"] == pytest.approx(0.0)
+    assert resultat["Pays"] == 4
+
+
+def _carte_test() -> pd.DataFrame:
+    """Quatre pays sur trois maturités : baisse du court terme, long terme stable, un pays
+    à contre-courant et une courbe figée."""
+    mouvements = {"Sénégal": (30.0, 25.0, 20.0), "Mali": (-40.0, -20.0, 0.0),
+                  "Côte d'Ivoire": (-30.0, -15.0, 2.0), "Burkina Faso": (-50.0, -25.0, -2.0),
+                  "Togo": (0.0, 0.0, 0.0)}
+    lignes = []
+    for pays, valeurs in mouvements.items():
+        for tenor, valeur in zip((0.5, 3.0, 10.0), valeurs):
+            lignes.append({"Pays": pays, "Maturité": tenor, "Date de courbe": DATE,
+                           "Taux": 0.07, "1 mois": valeur})
+    return pd.DataFrame(lignes)
+
+
+def test_lecture_carte_des_taux():
+    """La lecture dit le sens, la déformation et son sens usuel, le pays à contre-courant,
+    la prochaine séance à surveiller, et écarte les courbes figées."""
+    agenda = pd.DataFrame({"Date": [DATE + pd.Timedelta(days=3)], "Pays": ["Mali"],
+                           "Enveloppe (Mds FCFA)": [50.0]})
+    texte = commentaires.lire_carte_taux(_carte_test(), "1 mois", date=DATE,
+                                         figees={"Togo": 9}, agenda=agenda)
+    texte = texte.replace(fmt.INSECABLE, " ").replace(fmt.FINE, " ")
+    assert "les taux baissent pour 3 des 4 émetteurs" in texte
+    assert "se pentifient par le bas" in texte and "liquidité" in texte
+    assert "Le Sénégal (+25 pb en moyenne) va à contre-courant" in texte
+    assert "la séance du Mali du 18 juin" in texte
+    assert "Togo (9 publications sans changement)" in texte

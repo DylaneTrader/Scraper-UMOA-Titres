@@ -91,15 +91,17 @@ def qualifier_pente(pente_pb) -> str:
 
 
 def lire_zone(bloc: dict) -> str:
-    """Niveau et mouvement du taux moyen de la zone à 3 ans."""
-    zone = bloc["zone"]
-    if 3.0 not in zone.index or fmt.manquant(zone.loc[3.0, "Taux"]):
+    """Niveau et mouvement du taux médian des pays à 3 ans, et l'écart entre pays."""
+    taux = bloc.get("taux_3_ans") or {}
+    if not taux:
         return "Aucune courbe publiée à la date demandée."
-    ligne = zone.loc[3.0]
-    mouvements = deux_mouvements(ligne["1 semaine"], ligne.get("Début d'année"),
+    variations = taux["Variations"]
+    mouvements = deux_mouvements(variations.get("1 semaine"), variations.get("Début d'année"),
                                  "sur la semaine", "depuis le début de l'année")
-    return (f"Au {fmt.jour_mois(bloc['date'])}, le taux souverain moyen de la zone à 3 ans "
-            f"est de {fmt.pourcent(ligne['Taux'])}, {mouvements}.")
+    return (f"Au {fmt.jour_mois(bloc['date'])}, le taux souverain médian des pays à 3 ans "
+            f"est de {fmt.pourcent(taux['Médiane'] / 10_000)}, {mouvements}. Les taux vont "
+            f"de {fmt.pourcent(taux['Minimum'] / 10_000)} pour {article(taux['Pays minimum'])} "
+            f"à {fmt.pourcent(taux['Maximum'] / 10_000)} pour {article(taux['Pays maximum'])}.")
 
 
 def lire_mouvements(bloc: dict) -> str:
@@ -186,6 +188,180 @@ def lire_variations(variations: pd.DataFrame, horizon: str, pays: list[str] | No
         phrase += (", ce qui peut tenir à une absence de mise à jour."
                    if horizon != "1 semaine" else
                    " par rapport à la publication précédente.")
+    return phrase
+
+
+#: En deçà de ce mouvement moyen (pb), la courbe d'un pays est dite stable sur l'horizon.
+MOUVEMENT_NOTABLE_PB = 2.0
+#: Écart (pb) entre le mouvement du long terme et celui du court terme au-delà duquel la
+#: forme des courbes change (pentification ou aplatissement).
+DEFORMATION_PB = 10.0
+
+#: Ce que dit d'ordinaire chaque déformation des courbes. Ce sont des lectures usuelles du
+#: marché de taux, pas des certitudes : la lecture les présente comme telles.
+SENS_DEFORMATION = {
+    "pentification par le bas": "les Trésors se refinancent moins cher à court terme sans "
+    "que les investisseurs réduisent leurs exigences sur les maturités longues ; c'est en "
+    "général le signe d'une liquidité abondante ou de l'attente d'une détente monétaire",
+    "pentification par le haut": "les investisseurs demandent davantage pour prêter "
+    "longtemps ; les prochaines émissions longues risquent de coûter plus cher",
+    "aplatissement par le haut": "la tension porte sur le court terme, ce qui renvoie "
+    "d'ordinaire à une liquidité plus rare ou à des besoins de trésorerie pressants",
+    "aplatissement par le bas": "la demande se porte sur les titres longs, les "
+    "investisseurs cherchant à figer les rendements actuels, ce qui suggère qu'ils "
+    "anticipent des taux plus bas",
+}
+
+
+def _segments(table: pd.DataFrame) -> pd.DataFrame:
+    """Mouvement moyen par pays sur le court terme (jusqu'à un an), le milieu de courbe
+    (2 et 3 ans) et le long terme (cinq ans et au-delà)."""
+    colonnes = pd.Series(table.columns, index=table.columns, dtype=float)
+    return pd.DataFrame({
+        "court": table.loc[:, colonnes <= 1.0].mean(axis=1),
+        "milieu": table.loc[:, (colonnes >= 2.0) & (colonnes <= 3.0)].mean(axis=1),
+        "long": table.loc[:, colonnes >= 5.0].mean(axis=1),
+        "ensemble": table.mean(axis=1),
+    })
+
+
+def lire_carte_taux(variations: pd.DataFrame, horizon: str, date=None,
+                    figees: dict | None = None, agenda: pd.DataFrame | None = None) -> str:
+    """Ce que dit la carte des taux sur l'horizon choisi : dans quel sens bougent les
+    courbes, sur quel segment, ce que cette déformation traduit d'ordinaire, qui va à
+    contre-courant, ce qu'il faudra regarder aux prochaines séances, et quelles courbes ne
+    sont pas lisibles faute de mise à jour.
+
+    Les courbes inchangées sur tout l'horizon sont tenues à l'écart des médianes : leurs
+    0 pb traduisent une absence de publication, pas un marché immobile.
+    """
+    figees = figees or {}
+    periode = libelle_horizon(horizon)
+    if horizon not in variations:
+        return ""
+    table = variations.pivot(index="Pays", columns="Maturité", values=horizon)
+    table = table.dropna(how="all")
+    if table.empty:
+        return f"Aucune comparaison disponible {periode}."
+    immobiles = [p for p in table.index if (table.loc[p].dropna().abs() < 0.05).all()]
+    actifs = table.drop(index=immobiles)
+    if actifs.empty:
+        return f"Aucune courbe n'a bougé {periode}."
+    segments = _segments(actifs)
+    ensemble = segments["ensemble"]
+    baisses = ensemble[ensemble <= -MOUVEMENT_NOTABLE_PB]
+    hausses = ensemble[ensemble >= MOUVEMENT_NOTABLE_PB]
+    n = len(actifs)
+    debut = f"Au {fmt.jour_mois(date)}, " if date is not None else ""
+
+    # 1. Sens dominant, parmi les courbes qui ont bougé.
+    stables = n - len(baisses) - len(hausses)
+    reste = f", {stables} quasi stable{'s' if stables > 1 else ''}" if stables else ""
+    if len(baisses) > len(hausses):
+        sens, majorite = -1, baisses
+        autres = f", hausse pour {len(hausses)}" if len(hausses) else ""
+        phrase = (f"{debut}{periode}, les taux baissent pour {len(baisses)} des {n} "
+                  f"émetteurs dont la courbe a bougé{autres}{reste}")
+    elif len(hausses) > len(baisses):
+        sens, majorite = 1, hausses
+        autres = f", baisse pour {len(baisses)}" if len(baisses) else ""
+        phrase = (f"{debut}{periode}, les taux montent pour {len(hausses)} des {n} "
+                  f"émetteurs dont la courbe a bougé{autres}{reste}")
+    elif not len(hausses):
+        sens, majorite = 0, pd.Series(dtype=float)
+        phrase = f"{debut}{periode}, les courbes qui ont bougé restent quasi stables"
+    else:
+        sens, majorite = 0, pd.Series(dtype=float)
+        phrase = (f"{debut}{periode}, les mouvements sont partagés : "
+                  f"{fmt.pluriel(len(hausses), 'hausse')}, {fmt.pluriel(len(baisses), 'baisse')}"
+                  f"{reste}")
+    phrase = majuscule(phrase)
+
+    # 2. Forme du mouvement : médianes des pays par segment.
+    court, milieu, long_ = (segments[c].median() for c in ("court", "milieu", "long"))
+    if not fmt.manquant(court) and not fmt.manquant(long_):
+        phrase += (f" : {fmt.points_base(court)} en médiane jusqu'à un an, "
+                   f"{fmt.points_base(milieu)} à 2-3 ans et {fmt.points_base(long_)} à cinq "
+                   "ans et au-delà.")
+        ecart = long_ - court
+        signes = {np.sign(v) for v in (court, milieu, long_)
+                  if not fmt.manquant(v) and abs(v) >= MOUVEMENT_NOTABLE_PB}
+        if abs(ecart) < DEFORMATION_PB and len(signes) > 1:
+            phrase += (" Les maturités ne bougent pas dans le même sens : la zone ne connaît "
+                       "pas de mouvement d'ensemble, ce sont des ajustements par segment.")
+        elif abs(ecart) < DEFORMATION_PB:
+            if max(abs(court), abs(long_)) >= DEFORMATION_PB:
+                phrase += (" Toute la courbe se déplace d'un bloc : c'est le niveau général "
+                           "des taux qui change, pas leur hiérarchie entre maturités.")
+            else:
+                phrase += (f" Ni le niveau ni la forme des courbes ne changent de plus de "
+                           f"{fmt.nombre(DEFORMATION_PB, 0)} pb : pas de mouvement de fond à "
+                           "l'échelle de la zone.")
+        else:
+            if ecart > 0:
+                forme = ("pentification par le bas" if court < 0 and abs(court) >= abs(long_)
+                         else "pentification par le haut")
+            else:
+                forme = ("aplatissement par le haut" if court > 0 and abs(court) >= abs(long_)
+                         else "aplatissement par le bas")
+            verbe = "se pentifient" if ecart > 0 else "s'aplatissent"
+            phrase += (f" Les courbes {verbe} {forme.split(' ', 1)[1]} : "
+                       f"{SENS_DEFORMATION[forme]}.")
+    else:
+        phrase += "."
+
+    # 3. Meneur et pays à contre-courant.
+    a_3_ans = actifs[3.0] if 3.0 in actifs else pd.Series(dtype=float)
+    if sens and len(majorite) > 1:
+        meneur = (majorite.idxmin() if sens < 0 else majorite.idxmax())
+        phrase += (f" Plus forte {'détente' if sens < 0 else 'tension'} : "
+                   f"{article(meneur)} ({fmt.points_base(ensemble[meneur])} en moyenne sur "
+                   "sa courbe).")
+    contraires = (hausses if sens < 0 else baisses if sens > 0 else pd.Series(dtype=float))
+    contraires = contraires[contraires.abs() >= DEFORMATION_PB]
+    if len(contraires):
+        noms = list(contraires.abs().sort_values(ascending=False).index)
+        details = fmt.liste([f"{article(p)} ({fmt.points_base(ensemble[p])} en moyenne)"
+                             for p in noms])
+        verbe = "va" if len(noms) == 1 else "vont"
+        phrase += (f" {majuscule(details)} {verbe} à contre-courant : un mouvement propre "
+                   f"{"à l'émetteur" if len(noms) == 1 else 'aux émetteurs'}, à relier aux "
+                   "dernières adjudications.")
+
+    # 4. À suivre : les prochaines séances des émetteurs qui ont le plus bougé.
+    if agenda is not None and not agenda.empty and len(a_3_ans.dropna()):
+        reperes = []
+        vus = set()
+        for _, seance in agenda.sort_values("Date").iterrows():
+            pays = seance.get("Pays")
+            if not isinstance(pays, str) or pays in vus or pays not in a_3_ans.index:
+                continue
+            mouvement_3 = a_3_ans[pays]
+            if fmt.manquant(mouvement_3) or abs(mouvement_3) < 10:
+                continue
+            vus.add(pays)
+            reperes.append(
+                f"la séance {de(pays)} du {fmt.jour_mois(seance['Date'])} dira si "
+                f"{'la baisse' if mouvement_3 < 0 else 'la hausse'} de son 3 ans "
+                f"({fmt.points_base(mouvement_3)}) se confirme au primaire")
+            if len(reperes) == 2:
+                break
+        if reperes:
+            phrase += " À suivre : " + " ; ".join(reperes) + "."
+
+    # 5. Courbes non lisibles.
+    if immobiles:
+        anciennes = [p for p in immobiles if figees.get(p, 0) >= 4]
+        recentes = [p for p in immobiles if p not in anciennes]
+        if anciennes:
+            details = fmt.liste([f"{p} ({figees[p]} publications sans changement)"
+                                 for p in anciennes])
+            phrase += (f" Courbes figées, laissées de côté : {details} ; leurs 0 pb "
+                       "traduisent une absence de mise à jour, pas un marché immobile.")
+        if recentes:
+            pluriel = "s" if len(recentes) > 1 else ""
+            phrase += (f" Courbe{pluriel} inchangée{pluriel} {periode} : "
+                       f"{fmt.liste(recentes)}.")
     return phrase
 
 
@@ -437,9 +613,12 @@ def lire_secondaire(bloc: dict) -> str:
         return "Aucune transaction publiée sur le marché secondaire cette semaine."
     phrase = (f"Le marché secondaire a échangé {fmt.milliards(bloc['volume'])} sur "
               f"{fmt.pluriel(bloc['titres'], 'titre')} cette semaine")
-    if not fmt.manquant(bloc.get("moyenne_12")):
-        phrase += (f", {variation_relative(bloc['volume'], bloc['moyenne_12'])} la moyenne des "
-                   f"douze semaines précédentes ({fmt.milliards(bloc['moyenne_12'])})")
+    if not fmt.manquant(bloc.get("mediane_12")):
+        phrase += (f", {variation_relative(bloc['volume'], bloc['mediane_12'])} la médiane des "
+                   f"douze semaines précédentes ({fmt.milliards(bloc['mediane_12'])})")
+    if not fmt.manquant(bloc.get("precedente")):
+        phrase += (f" et {variation_relative(bloc['volume'], bloc['precedente'])} la semaine "
+                   f"précédente ({fmt.milliards(bloc['precedente'])})")
     phrase += "."
     par_pays = bloc.get("par_pays")
     if par_pays is not None and len(par_pays):

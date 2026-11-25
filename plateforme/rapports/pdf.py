@@ -335,8 +335,7 @@ HISTORIQUE = ("Rapport reconstitué : seules les données connues à la date du 
 # Blocs communs aux notes de marché
 # --------------------------------------------------------------------------
 def _chiffres_cles(ctx: dict) -> Table:
-    zone = ctx["courbes"]["zone"]
-    trois_ans = zone.loc[3.0] if 3.0 in zone.index else None
+    trois_ans = ctx["courbes"].get("taux_3_ans") or None
     primaire = ctx["primaire"]["synthese"]
     secondaire = ctx["secondaire"]
     benchmark = ctx.get("benchmark") or {}
@@ -348,15 +347,16 @@ def _chiffres_cles(ctx: dict) -> Table:
          (f"Guichet {fmt.pourcent(politique.get('Guichet de prêt marginal'))}"
           + (f" ; réel {fmt.pourcent(reel, 1, signe=True)}" if reel is not None else ""))
          if politique else ""),
-        ("Zone à 3 ans", fmt.pourcent(trois_ans["Taux"]) if trois_ans is not None else fmt.ABSENT,
-         (f"{fmt.points_base(trois_ans['1 semaine'])} sur une semaine"
-          if trois_ans is not None else "")),
+        ("Zone à 3 ans (médiane)",
+         fmt.pourcent(trois_ans["Médiane"] / 10_000) if trois_ans else fmt.ABSENT,
+         (f"{fmt.points_base(trois_ans['Variations'].get('1 semaine'))} sur une semaine"
+          if trois_ans else "")),
         ("Levé au primaire (Mds FCFA)", fmt.milliards(primaire.get("Retenu"), 1, False),
          f"{fmt.pluriel(primaire.get('Opérations', 0), 'adjudication')} dans la semaine"),
         ("Couverture médiane", fmt.fois(primaire.get("Couverture médiane")),
          "Soumissions sur enveloppe"),
         ("Échangé au secondaire (Mds FCFA)", fmt.milliards(secondaire["volume"], 1, False),
-         f"Moyenne sur 12 semaines : {fmt.milliards(secondaire['moyenne_12'], 1)}"),
+         f"Médiane sur 12 semaines : {fmt.milliards(secondaire['mediane_12'], 1)}"),
         ("Indice obligataire", fmt.nombre(benchmark.get("niveau")) if benchmark else fmt.ABSENT,
          (f"{fmt.pourcent(benchmark.get('annee'), 2, signe=True)} depuis janvier"
           if benchmark else "")),

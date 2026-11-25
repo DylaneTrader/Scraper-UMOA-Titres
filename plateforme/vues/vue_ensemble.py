@@ -26,35 +26,57 @@ ui.entete("Pilotage", "Vue d'ensemble",
                                  {"Marché primaire": primaire["derniere_date"]}))
 
 # ---------------------------------------------------------------- indicateurs
-zone = courbes_["zone"]
-serie_zone = courbes_["serie_zone"]
-pente = courbes_["serie_pente_mediane"]
+taux_3, pente = courbes_["taux_3_ans"], courbes_["pente_2_10"]
 synthese, precedente = primaire["synthese"], primaire["precedente"]
 ecart_levees = (synthese["Retenu"] / precedente["Retenu"] - 1
                 if precedente.get("Retenu") else float("nan"))
-ecart_volume = (secondaire["volume"] / secondaire["moyenne_12"] - 1
-                if secondaire["moyenne_12"] else float("nan"))
+ecart_volume = (secondaire["volume"] / secondaire["mediane_12"] - 1
+                if secondaire["mediane_12"] else float("nan"))
+ecart_hebdo = (secondaire["volume"] / secondaire["precedente"] - 1
+               if secondaire["precedente"] else float("nan"))
+code = config.CODES_PAYS.get
+
+
+def _taux(pb) -> str:
+    return fmt.pourcent(pb / 10_000)
+
 
 ui.kpis([
-    ui.indicateur("Taux moyen de la zone à 3 ans", fmt.pourcent(zone.loc[3.0, "Taux"]),
-                  ui.delta_pb(zone.loc[3.0, "1 semaine"], "sur la semaine"),
-                  serie=serie_zone[3.0].dropna().tail(52).tolist()),
+    ui.indicateur("Taux médian de la zone à 3 ans",
+                  _taux(taux_3["Médiane"]) if taux_3 else fmt.ABSENT,
+                  ui.delta_pb(taux_3["Variations"].get("1 semaine"), "sur la semaine")
+                  if taux_3 else "",
+                  bas=ui.fourchette(taux_3["Minimum"], taux_3["Médiane"], taux_3["Maximum"],
+                                    f"{_taux(taux_3['Minimum'])} {code(taux_3['Pays minimum'])}",
+                                    f"{_taux(taux_3['Maximum'])} {code(taux_3['Pays maximum'])}")
+                  if taux_3 else ""),
     ui.indicateur("Pente 2-10 ans, médiane des pays",
-                  fmt.points_base(pente.iloc[-1]) if len(pente) else fmt.ABSENT,
-                  ui.delta_pb(pente.iloc[-1] - pente.iloc[-2], "sur la semaine")
-                  if len(pente) > 1 else "", serie=pente.tail(52).tolist()),
+                  fmt.points_base(pente["Médiane"]) if pente else fmt.ABSENT,
+                  ui.delta_pb(pente["Variations"].get("1 semaine"), "sur la semaine")
+                  if pente else "",
+                  note=(f"{pente['Pays']} pays sur {len(config.PAYS)} publient un 10 ans"
+                        if pente and pente["Pays"] < len(config.PAYS) else ""),
+                  bas=ui.fourchette(pente["Minimum"], pente["Médiane"], pente["Maximum"],
+                                    f"{fmt.points_base(pente['Minimum'])} "
+                                    f"{code(pente['Pays minimum'])}",
+                                    f"{fmt.points_base(pente['Maximum'])} "
+                                    f"{code(pente['Pays maximum'])}")
+                  if pente else ""),
     ui.indicateur("Levées de la semaine", fmt.milliards(synthese["Retenu"], unite=False),
                   ui.delta_pct(ecart_levees, "sur une semaine"),
                   note=f"{fmt.pluriel(synthese['Opérations'], 'adjudication')}, "
                        f"{fmt.pourcent(synthese['Taux de réalisation'], 0)} des enveloppes",
                   unite="Mds FCFA"),
     ui.indicateur("Couverture des adjudications", fmt.nombre(synthese["Couverture globale"]),
-                  note=f"Demande {com.qualifier_couverture(synthese['Couverture globale'])} ; "
+                  note=f"Soumis / annoncé, toutes opérations. Demande "
+                       f"{com.qualifier_couverture(synthese['Couverture globale'])} ; "
                        f"quatre semaines : "
                        f"{fmt.nombre(primaire['quatre_semaines']['Couverture globale'])} fois",
                   unite="fois"),
     ui.indicateur("Volume du marché secondaire", fmt.milliards(secondaire["volume"], unite=False),
-                  ui.delta_pct(ecart_volume, "contre sa moyenne de 12 sem."),
+                  ui.delta_pct(ecart_volume, "contre sa médiane de 12 sem."),
+                  note=(f"{fmt.pourcent(ecart_hebdo, 0, signe=True)} contre la semaine "
+                        "précédente" if not fmt.manquant(ecart_hebdo) else ""),
                   serie=secondaire["serie_hebdo"].tail(26).tolist(), unite="Mds FCFA"),
     ui.indicateur("Indice obligataire 30/70", fmt.nombre(indice.get("niveau")),
                   f"{fmt.pourcent(indice.get('annee'), 2, signe=True)} | depuis le 1er janvier",
@@ -82,7 +104,8 @@ def _carte_taux() -> None:
             sous_texte=ecarts.map(lambda v: fmt.points_base(v) if pd.notna(v) else None),
             entetes=[fmt.duree(t) for t in niveaux.columns], premiere_colonne="Taux en %")
             + ui.legende_polarite(), unsafe_allow_html=True)
-        ui.lecture(com.lire_variations(variations, horizon, date=courbes_["date"]))
+        ui.lecture(com.lire_carte_taux(variations, horizon, date=courbes_["date"],
+                                       figees=courbes_["figees"], agenda=agenda["prochaines"]))
         st.page_link(etat.PAGES["courbes"], label="Analyser les courbes",
                      icon=":material/show_chart:")
 
