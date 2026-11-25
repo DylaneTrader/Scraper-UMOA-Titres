@@ -3,7 +3,10 @@
 Sur Streamlit Cloud, un commit de données met à jour les fichiers mais garde le processus :
 les caches en mémoire doivent être vidés dès que la signature des données change.
 """
-from plateforme.ui import etat
+import pytest
+
+pytest.importorskip("streamlit")
+from plateforme.ui import etat  # noqa: E402
 
 
 def test_rechargement_quand_les_donnees_changent(monkeypatch):
