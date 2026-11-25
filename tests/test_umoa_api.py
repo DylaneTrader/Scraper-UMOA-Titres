@@ -597,3 +597,20 @@ def test_robots_du_site_lu_pareil_par_le_favori_et_la_collecte():
     assert sortie.returncode == 0, sortie.stderr.decode()
     javascript = json.loads(sortie.stdout)
     assert javascript["autorise"] == python and javascript["delai"] == 10
+
+
+def test_courbe_republiee_seule_la_derniere_publication_compte():
+    """Deux publications pour une même date (cas du 09/09/2024) : la plus récente fait foi."""
+    def publication(ident, taux_9m):
+        return {"id": ident, "titre": "COURBES DE TAUX - 09/09/2024", "date": "2024-09-09",
+                "post_datas": [{"nom_pays": "Niger", "datas": [
+                    {"maturite": "3 mois", "zero_coupon": "8.7252", "taux_apres_lissage": "8.7252"},
+                    {"maturite": "9 mois", "zero_coupon": taux_9m, "taux_apres_lissage": "8.40"}]}]}
+    autre = {"id": 56000, "titre": "COURBES DE TAUX - 06/09/2024", "date": "2024-09-06",
+             "post_datas": [{"nom_pays": "Niger", "datas": [
+                 {"maturite": "3 mois", "zero_coupon": "8.7", "taux_apres_lissage": "8.7"}]}]}
+    df = umoa_api.lignes_courbes([publication(56454, "0"), autre, publication(56750, "11.2846")])
+    assert not df.duplicated(["Date", "Pays", "Maturite"]).any()
+    neuf_mois = df[(df["Date"] == "2024-09-09") & (df["Maturite"] == "9 mois")]
+    assert neuf_mois["Taux_zero_coupon"].round(6).tolist() == [0.112846]
+    assert len(df) == 3
