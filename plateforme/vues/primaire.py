@@ -64,7 +64,6 @@ ui.kpis([
                   unite="fois"),
     ui.indicateur("Rendement moyen pondéré", fmt.pourcent(resume["Rendement moyen"]),
                   note="Pondéré par les montants retenus"),
-    ui.indicateur("Maturité moyenne", fmt.nombre(resume["Maturité moyenne"], 1), unite="ans"),
     ui.indicateur("Prime médiane à l'émission", fmt.points_base(resume["Prime médiane (pb)"]),
                   note="Rendement servi moins courbe de la veille"),
 ])

@@ -76,6 +76,10 @@ SEUIL_VARIATION_ALERTE_PB = 50.0
 SEUIL_COUVERTURE_ALERTE = 1.0
 SEUIL_COUVERTURE_ATTENTION = 1.2
 SEUIL_CONCESSION_PB = 50.0
+#: Courbe strictement inchangée : information à partir de 4 publications, attention à partir
+#: de 8 (deux mois sans mise à jour faussent les variations et les médianes de la zone).
+SEUIL_FIGEE_INFORMATION = 4
+SEUIL_FIGEE_ATTENTION = 8
 SEUIL_FRAICHEUR_JOURS = {"Marché secondaire": 10, "Marché primaire": 10, "Courbes de taux": 14,
                          "Cotations BRVM": 5}
 

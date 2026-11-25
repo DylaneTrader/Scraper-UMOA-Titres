@@ -499,3 +499,12 @@ def test_seuils_de_variation_propres_au_pays():
     mouvements = [s for s in signaux_ if "sur la semaine" in s.titre]
     assert [s.titre.split(" :")[0] for s in mouvements] == ["Togo"]
     assert mouvements[0].niveau == sg.ALERTE
+
+
+def test_courbes_figees_passent_en_attention(monkeypatch):
+    """Information de 4 à 7 publications sans changement, attention à partir de 8."""
+    fraicheur = pd.DataFrame({"Pays": ["Bénin", "Niger", "Mali"],
+                              "Publications figées": [14, 7, 2]})
+    monkeypatch.setattr(sg.mod_courbes, "fraicheur_courbes", lambda: fraicheur)
+    niveaux = {s.titre.split(" :")[0]: s.niveau for s in sg.signaux_courbes_figees()}
+    assert niveaux == {"Bénin": sg.ATTENTION, "Niger": sg.INFORMATION}

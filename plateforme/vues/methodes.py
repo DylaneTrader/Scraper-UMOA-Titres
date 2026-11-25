@@ -166,7 +166,9 @@ with onglet_signaux:
         ("Données", "Source en retard",
          "Au-delà de " + fmt.liste([f"{j} jours ({s.lower()})"
                                     for s, j in config.SEUIL_FRAICHEUR_JOURS.items()])),
-        ("Données", "Courbe inchangée depuis quatre publications ou plus", "Information"),
+        ("Données", "Courbe strictement inchangée",
+         f"Information à partir de {config.SEUIL_FIGEE_INFORMATION} publications, attention à "
+         f"partir de {config.SEUIL_FIGEE_ATTENTION}"),
     ]
     with ui.carte("regles", "Règles des signaux",
                   "Un signal désigne un fait qui sort de l'ordinaire ; ce n'est pas une "
