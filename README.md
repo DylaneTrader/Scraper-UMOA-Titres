@@ -109,6 +109,13 @@ consolidé : la source l'emporte sur une même clé (ISIN + date de l'opération
 les émissions, date + pays + maturité pour les courbes) et rien de l'historique
 n'est perdu.
 
+**Blocage d'umoatitres.org (depuis novembre 2026).** Le site refuse les requêtes
+automatiques. Les courbes, les émissions et le calendrier sont relevés chaque semaine dans
+un navigateur (favori `scripts/releve_navigateur.js`), puis importés par
+`scripts/importer_releve.py` ou en déposant le fichier dans `data/releves/` (workflow
+[`import-releve.yml`](.github/workflows/import-releve.yml)). Mode d'emploi :
+[`docs/releve_navigateur.md`](docs/releve_navigateur.md).
+
 ## Respect des sites
 
 Toutes les requêtes passent par `scripts/conformite.py`, repris de Scraper-BRVM :

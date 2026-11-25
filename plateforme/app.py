@@ -114,6 +114,6 @@ def _barre_laterale() -> None:
 navigation = st.navigation(PLAN, position="sidebar", expanded=True)
 theme.installer()
 st.logo(_logo(True), size="large", icon_image=_logo(False))
-etat.initialiser()
+etat.initialiser(donnees_rechargees=etat.verifier_donnees())
 _barre_laterale()
 navigation.run()

@@ -143,7 +143,7 @@ def agenda_a_date(date) -> pd.DataFrame:
     lignes = chargement.emissions_primaire().copy()
     lignes["Clé lien"] = mod_calendrier._cle_lien(lignes["Lien"])
     enveloppes = lignes.groupby("Clé lien").agg(**{
-        "Enveloppe (Mds FCFA)": ("Montant mis en adjudication (Mds FCFA)", "sum"),
+        "Enveloppe (Mds FCFA)": mod_calendrier.enveloppe_operation(lignes),
         "Catégorie": ("Catégorie", "first"), "Date de valeur": ("Date de valeur", "first"),
     }).reset_index()
     futurs = futurs.merge(enveloppes, on="Clé lien", how="left")

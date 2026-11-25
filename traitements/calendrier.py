@@ -271,7 +271,7 @@ def agenda(evenements_connus: pd.DataFrame | None = None,
     lignes["Clé lien"] = _cle_lien(lignes["Lien"])
     a_venir = lignes[lignes["Catégorie"].isin(["À venir", "Planifiée"])]
     enveloppes = a_venir.groupby("Clé lien").agg(**{
-        "Enveloppe (Mds FCFA)": ("Montant mis en adjudication (Mds FCFA)", "sum"),
+        "Enveloppe (Mds FCFA)": enveloppe_operation(a_venir),
         "Catégorie": ("Catégorie", "first"),
         "Date de valeur": ("Date de valeur", "first"),
     }).reset_index()
@@ -281,6 +281,20 @@ def agenda(evenements_connus: pd.DataFrame | None = None,
         {"À venir": ETAT_ANNONCEE, "Planifiée": ETAT_PLANIFIEE}
     ).fillna(ETAT_CALENDRIER)
     return futurs.sort_values("Date").reset_index(drop=True)
+
+
+def enveloppe_operation(lignes: pd.DataFrame) -> tuple[str, str]:
+    """Agrégation de l'enveloppe d'une fiche d'émission, pour ``DataFrame.agg``.
+
+    Le montant annoncé vaut pour l'opération entière et se répète sur chaque titre d'une
+    émission simultanée : on prend le montant de l'opération (« Montant annoncé opération »,
+    calculé par la préparation BI), jamais la somme des titres. Le flux du site refondu
+    détaille les titres des émissions annoncées (trois titres à 50 Mds pour une enveloppe de
+    50 Mds) : la somme triplerait l'enveloppe.
+    """
+    if "Montant annoncé opération (Mds FCFA)" in lignes.columns:
+        return ("Montant annoncé opération (Mds FCFA)", "max")
+    return ("Montant mis en adjudication (Mds FCFA)", "max")
 
 
 def cadence(evenements_connus: pd.DataFrame, par: str = "Pays",

@@ -7,7 +7,7 @@ import unicodedata
 from pathlib import Path
 
 import requests
-from conformite import SessionPolie
+from conformite import InterditParRobots, SessionPolie
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -95,7 +95,47 @@ def log(message: str) -> None:
         print(message.encode("ascii", "replace").decode("ascii"), flush=True)
 
 
-def sortie_erreur(nom_script: str, exc: Exception) -> None:
+#: Entrée du journal de conformité écrite par scripts/importer_releve.py.
+CLE_RELEVE_NAVIGATEUR = "umoatitres.org (relevé navigateur)"
+#: Au-delà, un relevé navigateur ne couvre plus le blocage de la collecte de nuit.
+RELEVE_NAVIGATEUR_VALIDITE_JOURS = 7
+
+
+def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None) -> "str | None":
+    """Date du dernier relevé navigateur d'umoatitres.org s'il a moins de
+    ``RELEVE_NAVIGATEUR_VALIDITE_JOURS`` jours, sinon None (lu dans sources_conformite.json)."""
+    import json
+    chemin = DATA / "sources_conformite.json"
+    try:
+        entree = json.loads(chemin.read_text(encoding="utf-8")).get(CLE_RELEVE_NAVIGATEUR) or {}
+        date = dt.datetime.fromisoformat(str(entree["releve_le"]).replace("Z", "+00:00"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=dt.timezone.utc)
+    aujourdhui = aujourdhui or dt.datetime.now(dt.timezone.utc)
+    if (aujourdhui - date).days >= RELEVE_NAVIGATEUR_VALIDITE_JOURS:
+        return None
+    return f"{date:%d/%m/%Y}"
+
+
+def sortie_erreur(nom_script: str, exc: Exception, releve_navigateur: bool = False) -> None:
+    """Termine un scraper en échec (code 1).
+
+    ``releve_navigateur`` : pour les sources d'umoatitres.org. Un refus (robots.txt, HTTP 401
+    ou 403) est alors un simple avertissement (code 0) tant qu'un relevé navigateur de moins
+    de 7 jours a été importé : les données en place sont celles du relevé, rien n'est perdu.
+    """
+    refus = isinstance(exc, InterditParRobots) or (
+        isinstance(exc, requests.HTTPError)
+        and getattr(exc.response, "status_code", None) in (401, 403))
+    if releve_navigateur and refus:
+        date = releve_navigateur_recent()
+        if date:
+            log(f"::warning::{nom_script} : umoatitres.org refuse la collecte automatique ({exc}). "
+                f"Données du relevé navigateur du {date} conservées ; prochain relevé à faire "
+                f"avant {RELEVE_NAVIGATEUR_VALIDITE_JOURS} jours (docs/releve_navigateur.md).")
+            sys.exit(0)
     log(f"[ERREUR] {nom_script}: {exc!r}")
     sys.exit(1)
 

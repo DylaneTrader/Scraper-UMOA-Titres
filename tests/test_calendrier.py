@@ -65,3 +65,14 @@ def test_semaines_du_mois_sans_ligne_vide():
     # Avec le week-end, le dimanche 1er novembre réapparaît.
     complet = calendrier.semaines_du_mois(pd.Timestamp("2026-11-01"), avec_weekend=True)
     assert complet[0][6] == pd.Timestamp("2026-11-01")
+
+
+def test_enveloppe_d_une_emission_simultanee_non_sommee():
+    """Trois titres annoncés à 50 Mds chacun : l'enveloppe de la séance est 50, pas 150."""
+    lignes = pd.DataFrame({"Clé lien": ["mali-25-11"] * 3 + ["ci-01-12"],
+                           "Montant mis en adjudication (Mds FCFA)": [50.0, 50.0, 50.0, 80.0],
+                           "Montant annoncé opération (Mds FCFA)": [50.0, 50.0, 50.0, 80.0]})
+    env = lignes.groupby("Clé lien").agg(**{"Env": calendrier.enveloppe_operation(lignes)})["Env"]
+    assert env.to_dict() == {"ci-01-12": 80.0, "mali-25-11": 50.0}
+    sans_colonne = lignes.drop(columns="Montant annoncé opération (Mds FCFA)")
+    assert calendrier.enveloppe_operation(sans_colonne)[1] == "max"

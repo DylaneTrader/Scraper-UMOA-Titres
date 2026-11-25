@@ -70,5 +70,21 @@
       "https://umoatitres.org/wp-content/uploads/umoa-titres/courbes-taux.json"
     ],
     "controle_le": "2026-11-25T02:00:27+00:00"
+  },
+  "umoatitres.org (relevé navigateur)": {
+    "domaine": "umoatitres.org",
+    "mode": "relevé manuel dans un navigateur (scripts/releve_navigateur.js)",
+    "releve_le": "2026-11-25T08:58:00+00:00",
+    "importe_le": "2026-11-25T09:42:54+00:00",
+    "fichier": "releve_2026-11-25_PR18",
+    "robots_lu": true,
+    "robots_statut_http": 200,
+    "regles_agent_etoile": 0,
+    "chemins": [
+      "/wp-content/uploads/umoa-titres/courbes-taux.json",
+      "/wp-json/uemoa/v1/emissions"
+    ],
+    "requetes_derniere_execution": 5,
+    "urls_refusees": []
   }
 }

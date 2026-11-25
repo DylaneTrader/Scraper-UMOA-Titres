@@ -206,6 +206,62 @@ def lignes_emissions(donnees: dict) -> pd.DataFrame:
     return df
 
 
+def _vide(serie: pd.Series) -> pd.Series:
+    return serie.isna() | serie.astype(str).str.strip().isin(["", "nan", "<NA>"])
+
+
+def lignes_vides(df: pd.DataFrame) -> pd.Series:
+    """Lignes sans contenu : ni ISIN, ni instrument, ni échéance, ni montant soumis ou retenu.
+
+    L'API du site refondu complète chaque fiche d'émission avec des titres numérotés vides
+    (« ES (Titre 5) » à « ES (Titre 21) ») : 17 000 lignes environ sur 21 650 dans le flux
+    des émissions passées en novembre 2026. Une émission annulée ou reportée de l'ancien
+    site garde son instrument : elle n'est pas vide au sens de cette fonction.
+    """
+    return (_vide(df["ISIN"]) & _vide(df["Instrument"]) & _vide(df["Échéance"])
+            & df["Montant soumis (millions FCFA)"].isna()
+            & df["Montant retenu (millions FCFA)"].isna())
+
+
+def ecarter_lignes_vides(df: pd.DataFrame, nom: str) -> pd.DataFrame:
+    """Retire les titres vides ajoutés par l'API, sans perdre aucune opération.
+
+    Par fiche d'émission (lien, à défaut pays et date) : si la fiche a au moins un titre
+    renseigné, ses lignes vides sont retirées ; si elle n'a que des lignes vides (émission
+    planifiée, séance sans détail publié), une seule est gardée, sans numéro de titre.
+    """
+    if df.empty:
+        return df
+    vide = lignes_vides(df)
+    if not vide.any():
+        return df
+    fiche = df["Lien"].map(slug_fiche)
+    fiche = fiche.where(fiche != "", df["Pays"].astype(str) + "|" + df["Date de l'opération"].astype(str))
+    renseignee = fiche.isin(set(fiche[~vide]))
+    garde = ~vide | (~renseignee & ~fiche.duplicated())
+    resultat = df[garde].copy()
+    seules = vide[garde] & ~renseignee[garde]
+    resultat.loc[seules, "Titre n°"] = pd.NA
+    log(f"  [{nom}] {int((~garde).sum())} titres vides de l'API écartés "
+        f"({int(seules.sum())} fiches sans détail gardées sur une ligne)")
+    return resultat.reset_index(drop=True)
+
+
+def sans_operations_realisees(df: pd.DataFrame, nom: str) -> pd.DataFrame:
+    """Retire d'un flux « à venir » ou « planifiée » les titres déjà réalisés.
+
+    Le flux des émissions planifiées reprend des opérations dénouées, avec leurs résultats :
+    elles figurent déjà dans le flux des émissions passées, qui fait foi.
+    """
+    if df.empty or "État" not in df.columns:
+        return df
+    realisee = df["État"].fillna("").astype(str).str.strip().str.lower().eq("réalisée")
+    if realisee.any():
+        log(f"  [{nom}] {int(realisee.sum())} titres déjà réalisés écartés "
+            f"(repris du flux des émissions passées)")
+    return df[~realisee].reset_index(drop=True)
+
+
 def lignes_courbes(publications: list) -> pd.DataFrame:
     """Publications JSON -> colonnes de ``courbes_taux_historique.csv`` (taux en décimal)."""
     lignes = []

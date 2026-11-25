@@ -333,3 +333,182 @@ def test_filtre_retenu_sur_lignes_de_l_api():
     # écartés : le rachat (précision, montant négatif) et l'émission annulée (sans rendement).
     assert sorted(retenues["ISIN"]) == ["CI0000006946", "SN0000005554", "SN0000005562"]
     assert retenues["Premier titre de l'opération"].sum() == 2
+
+
+# ------------------------------------------------------- titres vides et flux planifiés
+def _ligne_api(**champs):
+    base = {"pays": "niger", "url": "https://umoatitres.org/emission/x-du-21-05-2026/", "ref": 20260521,
+            "dat": 20260522, "ech": 0, "mat": None, "dif": None, "mt": 50000, "ms": None, "mr": None,
+            "isin": "", "tx": None, "pm": None, "tm": None, "ppm": None, "tmp": None, "rmp": None,
+            "am": "", "pd": None, "eta": "réalisée", "tl": "", "ins": "", "pre": ""}
+    base.update(champs)
+    return base
+
+
+def test_titres_vides_ecartes_sans_perdre_d_operation():
+    renseigne = _ligne_api(isin="NE0000002748", ins="OAT", ech=20290522, mat=36, ms=10, mr=10,
+                           tl="ES (Titre 1)")
+    vides = [_ligne_api(tl=f"ES (Titre {k})") for k in range(2, 22)]
+    seule = [_ligne_api(url="https://umoatitres.org/emission/y-du-04-06-2026/", ref=20260604,
+                        eta="planifiée", tl=f"ES (Titre {k})") for k in range(1, 22)]
+    annulee = _ligne_api(url="https://umoatitres.org/emission/z/", ref=20240926, ins="BAT",
+                         eta="annulée", tl="ES (Titre 1)")
+    df = umoa_api.lignes_emissions({"rows": [renseigne, *vides, *seule, annulee]})
+    assert umoa_api.lignes_vides(df).sum() == 41
+    garde = umoa_api.ecarter_lignes_vides(df, "test")
+    assert len(garde) == 3
+    assert garde["ISIN"].tolist()[0] == "NE0000002748"
+    fiche_seule = garde[garde["Date de l'opération"] == "2026-06-04"]
+    assert len(fiche_seule) == 1 and pd.isna(fiche_seule["Titre n°"].iloc[0])
+    assert (garde["État"] == "annulée").sum() == 1          # annulée avec instrument : gardée
+
+
+def test_flux_planifie_sans_operations_realisees():
+    df = umoa_api.lignes_emissions({"rows": [_ligne_api(eta="réalisée", isin="NE1", ins="OAT"),
+                                             _ligne_api(eta="planifiée", ref=20261203)]})
+    reste = umoa_api.sans_operations_realisees(df, "planifiee")
+    assert reste["État"].tolist() == ["planifiée"]
+
+
+def test_rachat_reconnu_dans_le_calendrier():
+    assert calendrier.detecter_instrument("rachat-de-dobligations-du-tresor-du-mali-du-02-09-2026") == "Rachat"
+    assert calendrier.detecter_instrument(
+        "rachat-et-emission-de-bons-et-dobligations-du-tresor-du-niger-05-02-2026") != "Rachat"
+    lignes = umoa_api.lignes_emissions({"rows": [_ligne_api(
+        url="https://umoatitres.org/emission/rachat-de-dobligations-du-tresor-du-mali-du-02-09-2026/",
+        pays="mali", ins="OAT", isin="ML0000002583", mr=-9050)]})
+    assert calendrier.instrument_operation(lignes) == "Rachat"
+    assert calendrier.LIBELLES["Rachat"].startswith("Rachat")
+
+
+def test_calendrier_seance_passee_connue_gardee(dossiers, monkeypatch):
+    """Une fiche planifiée périmée ne remplace pas une journée passée déjà à l'historique."""
+    chemin = dossiers / "calendrier_emissions/calendrier_emissions.csv"
+    chemin.parent.mkdir(parents=True)
+    historique = [
+        {"Date": "2026-05-21 00:00:00", "Statut": "Passée", "Pays": "Niger", "Instrument": "Autre",
+         "Titre": "Emission et rachat du Niger", "Lien": "https://www.umoatitres.org/fr/emission/a/",
+         "Identifiant": "a", "Derniere_modification": ""},
+        {"Date": "2026-05-21 00:00:00", "Statut": "Passée", "Pays": "Niger",
+         "Instrument": "Émission simultanée (BAT + OAT)", "Titre": "Emission simultanée du Niger",
+         "Lien": "https://www.umoatitres.org/fr/emission/b/", "Identifiant": "b",
+         "Derniere_modification": ""}]
+    pd.DataFrame(historique).to_csv(chemin, index=False)
+    flux = {"avenir": {"rows": []},
+            "planifiee": {"rows": [_ligne_api(eta="planifiée", tl=f"ES (Titre {k})") for k in (1, 2)]}}
+    monkeypatch.setattr(umoa_api, "emissions_brutes", lambda session, statut: flux[statut])
+    calendrier.main()
+    df = pd.read_csv(chemin)
+    assert sorted(df["Identifiant"]) == ["a", "b"]
+
+
+# ------------------------------------------------------------- relevé navigateur
+import gzip  # noqa: E402
+
+import importer_releve  # noqa: E402
+import utils  # noqa: E402
+
+
+def _releve(tmp_path, alterer=None, nom="umoa_releve_2026-11-25.json.gz"):
+    flux = {"courbes": fixture("courbes-taux.json"), "passe": fixture("emissions-passe.json"),
+            "avenir": fixture("emissions-avenir.json"), "planifiee": fixture("emissions-planifiee.json")}
+    releve = {"format": "umoa-releve", "version": 1, "releve_le": "2026-11-25T08:58:00.000Z",
+              "source": "https://umoatitres.org", "robots": {"statut_http": 200, "regles_agent_etoile": 0},
+              "empreinte": importer_releve.empreinte(flux), "flux": flux}
+    if alterer:
+        alterer(releve)
+    chemin = tmp_path / nom
+    chemin.write_bytes(gzip.compress(json.dumps(releve).encode("utf-8")))
+    return chemin
+
+
+@pytest.fixture
+def import_isole(dossiers, tmp_path, monkeypatch):
+    """Importeur branché sur les dossiers temporaires, journal compris."""
+    monkeypatch.setattr(umoa_api, "telecharger_json", umoa_api.telecharger_json)   # restauré après
+    monkeypatch.setattr(importer_releve, "JOURNAL", tmp_path / "sources_conformite.json")
+    monkeypatch.setattr(importer_releve, "dates_en_place", lambda: {"courbes": "2026-11-06",
+                                                                    "passe": "2026-11-11"})
+    return dossiers
+
+
+def test_import_releve_complet(import_isole, tmp_path):
+    importer_releve.importer(_releve(tmp_path), agregations=False)
+    base = import_isole
+    courbes_hist = pd.read_csv(base / "courbes_taux/historique/courbes_taux_historique.csv")
+    assert courbes_hist["Date"].max()[:10] == "2026-11-20"
+    assert len(pd.read_csv(base / "emissions_primaire/emissions_primaire.csv")) > 0
+    assert len(pd.read_csv(base / "calendrier_emissions/calendrier_emissions.csv")) > 0
+    journal = json.loads((tmp_path / "sources_conformite.json").read_text(encoding="utf-8"))
+    entree = journal[utils.CLE_RELEVE_NAVIGATEUR]
+    assert entree["releve_le"].startswith("2026-11-25") and entree["urls_refusees"] == []
+
+
+def test_import_refuse_un_releve_altere(import_isole, tmp_path):
+    def tronquer(releve):
+        releve["flux"]["passe"]["rows"] = releve["flux"]["passe"]["rows"][:-1]
+    with pytest.raises(importer_releve.ReleveInvalide, match="empreinte"):
+        importer_releve.importer(_releve(tmp_path, tronquer), agregations=False)
+
+
+def test_import_refuse_un_releve_ancien(import_isole, tmp_path, monkeypatch):
+    monkeypatch.setattr(importer_releve, "dates_en_place", lambda: {"courbes": "2026-12-04",
+                                                                    "passe": "2026-12-03"})
+    with pytest.raises(importer_releve.ReleveInvalide, match="plus ancien"):
+        importer_releve.importer(_releve(tmp_path), agregations=False)
+    assert not (import_isole / "courbes_taux").exists()           # rien d'écrit
+
+
+def test_import_refuse_un_autre_fichier(tmp_path):
+    chemin = tmp_path / "autre.json"
+    chemin.write_text('{"format": "autre"}', encoding="utf-8")
+    with pytest.raises(importer_releve.ReleveInvalide):
+        importer_releve.lire_releve(chemin)
+    assert importer_releve.main([str(chemin)]) == 2
+
+
+def test_empreinte_identique_au_navigateur():
+    """Règles du navigateur : Number(x) || 0 (texte, vide ou null comptent 0)."""
+    flux = {"courbes": [], "avenir": {"rows": []}, "planifiee": {"rows": []},
+            "passe": {"rows": [{"mt": "50 000", "mr": None, "ref": 20261124, "isin": "X"},
+                               {"mt": 1.005, "mr": "2,50%", "ref": "20261120", "isin": ""}]}}
+    passe = importer_releve.empreinte(flux)["passe"]
+    assert passe == {"lignes": 2, "isin": 1, "montant": 1.0, "montant_retenu": 0.0,
+                     "derniere_operation": 20261124}
+
+
+def test_bookmarklet_genere():
+    adresse = importer_releve.bookmarklet()
+    assert adresse.startswith("javascript:") and "%2F%2A" not in adresse      # sans commentaire
+    import shutil
+    import subprocess
+    import urllib.parse
+    if shutil.which("node"):
+        code = urllib.parse.unquote(adresse[len("javascript:"):])
+        assert subprocess.run(["node", "--check", "-"], input=code.encode(), capture_output=True,
+                              ).returncode == 0
+
+
+def test_collecte_de_nuit_tolere_un_releve_recent(tmp_path, monkeypatch):
+    monkeypatch.setattr(utils, "DATA", tmp_path)
+    refus = conformite.InterditParRobots("interdit par https://umoatitres.org/robots.txt")
+    assert utils.releve_navigateur_recent() is None
+    with pytest.raises(SystemExit) as sortie:
+        utils.sortie_erreur("scrape_courbes_taux", refus, releve_navigateur=True)
+    assert sortie.value.code == 1                                    # pas de relevé : échec
+
+    import datetime as dt
+    il_y_a = lambda jours: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=jours)).isoformat()
+    journal = tmp_path / "sources_conformite.json"
+    journal.write_text(json.dumps({utils.CLE_RELEVE_NAVIGATEUR: {"releve_le": il_y_a(2)}}), encoding="utf-8")
+    with pytest.raises(SystemExit) as sortie:
+        utils.sortie_erreur("scrape_courbes_taux", refus, releve_navigateur=True)
+    assert sortie.value.code == 0                                    # relevé récent : avertissement
+    with pytest.raises(SystemExit) as sortie:
+        utils.sortie_erreur("scrape_courbes_taux", ValueError("autre panne"), releve_navigateur=True)
+    assert sortie.value.code == 1                                    # autre erreur : échec
+
+    journal.write_text(json.dumps({utils.CLE_RELEVE_NAVIGATEUR: {"releve_le": il_y_a(8)}}), encoding="utf-8")
+    with pytest.raises(SystemExit) as sortie:
+        utils.sortie_erreur("scrape_courbes_taux", refus, releve_navigateur=True)
+    assert sortie.value.code == 1                                    # relevé périmé : échec
