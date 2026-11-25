@@ -95,12 +95,46 @@ def recharger() -> None:
     st.cache_resource.clear()
 
 
+@st.cache_resource(show_spinner=False)
+def _donnees_en_memoire() -> dict:
+    """Signature des données chargées par ce processus serveur, commune à toutes les sessions."""
+    return {"signature": None}
+
+
+def _signature_donnees() -> str:
+    """Signature recalculée à chaque appel (taille et date des fichiers lus par les calculs) :
+    quelques dizaines de ``stat``, sans lecture de fichier."""
+    return cache.signature.__wrapped__()
+
+
+def verifier_donnees() -> bool:
+    """Recharge tout si les fichiers de données ont changé depuis leur lecture.
+
+    Sur Streamlit Cloud, un commit (collecte de nuit, relevé navigateur) met à jour les
+    fichiers sans redémarrer le serveur : sans ce contrôle, les caches en mémoire
+    resserviraient indéfiniment les données lues au démarrage. Appelé à chaque exécution de
+    l'application ; rend True quand un rechargement a eu lieu.
+    """
+    actuelle = _signature_donnees()
+    memoire = _donnees_en_memoire()
+    if memoire["signature"] in (None, actuelle):
+        memoire["signature"] = actuelle
+        return False
+    recharger()                                   # vide aussi _donnees_en_memoire
+    _donnees_en_memoire()["signature"] = actuelle
+    return True
+
+
 # --------------------------------------------------------------------------
 # Portefeuille actif
 # --------------------------------------------------------------------------
-def initialiser() -> None:
+def initialiser(donnees_rechargees: bool = False) -> None:
     """Charge le portefeuille de démonstration à la première visite : toutes les pages
-    montrent ainsi quelque chose avant tout import."""
+    montrent ainsi quelque chose avant tout import. Après un rechargement des données, le
+    portefeuille de démonstration est reconstruit sur le nouvel univers ; un portefeuille
+    importé est gardé tel quel."""
+    if donnees_rechargees and "positions" in st.session_state and est_demonstration():
+        del st.session_state["positions"]
     if "positions" not in st.session_state:
         st.session_state["positions"] = pf.demonstration(univers())
         st.session_state["portefeuille_nom"] = DEMONSTRATION
