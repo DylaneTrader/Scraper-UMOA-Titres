@@ -6,9 +6,13 @@
  * flux JSON que les pages du site, puis télécharge un fichier unique
  * « umoa_releve_AAAA-MM-JJ.json.gz », à importer avec scripts/importer_releve.py.
  *
- * Règles reprises de conformite.py : robots.txt lu d'abord, arrêt si une adresse est
- * interdite, une seconde au moins entre deux requêtes. Rien n'est envoyé ailleurs que
- * vers le disque de la personne.
+ * Règles reprises de conformite.py : robots.txt lu d'abord ; un flux interdit n'est pas
+ * lu (le relevé s'arrête si les courbes elles-mêmes sont interdites) ; entre deux
+ * requêtes, le Crawl-delay du site et une seconde au moins. Rien n'est envoyé ailleurs
+ * que vers le disque de la personne.
+ *
+ * Depuis le 25/11/2026, le robots.txt du site interdit /wp-json/ : les trois flux
+ * d'émissions ne sont plus relevés, seules les courbes de taux le sont.
  *
  * Installation en favori : python scripts/importer_releve.py bookmarklet
  * (voir docs/releve_navigateur.md). Les commentaires de ce fichier sont retirés à la
@@ -17,7 +21,7 @@
 (async function releveUmoa() {
   /* Version du format de fichier : à incrémenter si la structure change (lue par l'importeur). */
   const FORMAT = "umoa-releve";
-  const VERSION = 1;
+  const VERSION = 2;
   const POST_ID = 374;
   const FLUX = {
     courbes: "/wp-content/uploads/umoa-titres/courbes-taux.json",
@@ -25,7 +29,9 @@
     avenir: "/wp-json/uemoa/v1/emissions?status=avenir&post_id=" + POST_ID,
     planifiee: "/wp-json/uemoa/v1/emissions?status=planifiee&post_id=" + POST_ID,
   };
-  const PAUSE_MS = 1000;
+  /* Flux sans lequel le relevé n'a pas de sens ; les autres sont relevés s'ils sont permis. */
+  const OBLIGATOIRES = ["courbes"];
+  const PAUSE_MINIMALE_MS = 1000;
   const PAUSES_503_MS = [20000, 60000];
 
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -37,7 +43,8 @@
   const fermer = (delai) => setTimeout(() => bandeau.remove(), delai);
   document.body.appendChild(bandeau);
 
-  /* Interprétation du robots.txt (RFC 9309) pour l'agent « * », comme conformite.Robots. */
+  /* Interprétation du robots.txt (RFC 9309) pour l'agent « * », comme conformite.Robots :
+     règles Allow et Disallow, et Crawl-delay en secondes. */
   function reglesRobots(texte) {
     const groupes = [];
     let courant = null;
@@ -50,7 +57,7 @@
       const valeur = ligne.slice(i + 1).trim();
       if (cle === "user-agent") {
         if (courant === null || dansRegles) {
-          courant = { agents: [], regles: [] };
+          courant = { agents: [], regles: [], delai: null };
           groupes.push(courant);
           dansRegles = false;
         }
@@ -58,9 +65,15 @@
       } else if (courant !== null && (cle === "allow" || cle === "disallow")) {
         dansRegles = true;
         if (valeur) courant.regles.push([cle === "allow", valeur]);
+      } else if (courant !== null && cle === "crawl-delay") {
+        dansRegles = true;
+        const delai = parseFloat(valeur);
+        if (Number.isFinite(delai) && delai >= 0) courant.delai = delai;
       }
     }
-    return groupes.filter((g) => g.agents.includes("*")).flatMap((g) => g.regles);
+    const etoile = groupes.filter((g) => g.agents.includes("*"));
+    const delais = etoile.map((g) => g.delai).filter((d) => d !== null);
+    return { regles: etoile.flatMap((g) => g.regles), delai: delais.length ? Math.max(...delais) : null };
   }
 
   function autorise(regles, chemin) {
@@ -115,17 +128,21 @@
     if (robots.status === 401 || robots.status === 403 || robots.status >= 500) {
       throw new Error(`robots.txt inaccessible (HTTP ${robots.status}) : relevé arrêté, rien n'est lu.`);
     }
-    const regles = robots.ok ? reglesRobots(await robots.text()) : [];
-    const interdits = Object.values(FLUX).filter((chemin) => !autorise(regles, chemin));
-    if (interdits.length) {
-      throw new Error("robots.txt interdit : " + interdits.join(", ") + ". Relevé arrêté.");
+    const robotsTxt = robots.ok ? reglesRobots(await robots.text()) : { regles: [], delai: null };
+    const regles = robotsTxt.regles;
+    const pauseMs = Math.max(PAUSE_MINIMALE_MS, (robotsTxt.delai || 0) * 1000);
+    const interdits = Object.keys(FLUX).filter((nom) => !autorise(regles, FLUX[nom]));
+    const bloquants = interdits.filter((nom) => OBLIGATOIRES.includes(nom));
+    if (bloquants.length) {
+      throw new Error("robots.txt interdit : " + bloquants.map((n) => FLUX[n]).join(", ") + ". Relevé arrêté.");
     }
 
     const flux = {};
     for (const [nom, chemin] of Object.entries(FLUX)) {
-      afficher(`Lecture du flux « ${nom} »… (le site met jusqu'à 2 minutes par flux `
-        + `d'émissions : laisser l'onglet ouvert, 5 à 6 minutes en tout)`);
-      await attendre(PAUSE_MS);
+      if (interdits.includes(nom)) continue;
+      afficher(`Lecture du flux « ${nom} »… (${Math.round(pauseMs / 1000)} s entre deux requêtes, `
+        + `comme le demande le robots.txt du site)`);
+      await attendre(pauseMs);
       flux[nom] = await lireJson(chemin);
     }
 
@@ -137,10 +154,10 @@
         points: courbes.reduce((s, p) => s + (p.post_datas || [])
           .reduce((t, b) => t + (b.datas || []).length, 0), 0),
       },
-      passe: empreinteEmissions(flux.passe),
-      avenir: empreinteEmissions(flux.avenir),
-      planifiee: empreinteEmissions(flux.planifiee),
     };
+    for (const nom of ["passe", "avenir", "planifiee"]) {
+      if (nom in flux) empreinte[nom] = empreinteEmissions(flux[nom]);
+    }
     const maintenant = new Date();
     const releve = {
       format: FORMAT,
@@ -148,7 +165,12 @@
       releve_le: maintenant.toISOString(),
       source: location.origin,
       navigateur: navigator.userAgent,
-      robots: { statut_http: robots.status, regles_agent_etoile: regles.length },
+      robots: {
+        statut_http: robots.status,
+        regles_agent_etoile: regles.length,
+        crawl_delay: robotsTxt.delai,
+        interdits,
+      },
       empreinte,
       flux,
     };
@@ -165,9 +187,11 @@
     setTimeout(() => { URL.revokeObjectURL(lien.href); lien.remove(); }, 10000);
 
     afficher(`Fichier ${lien.download} téléchargé (${Math.round(fichier.size / 1024)} Ko).\n`
-      + `Courbes : ${empreinte.courbes.publications} publications, dernière au ${empreinte.courbes.derniere_date}.\n`
-      + `Émissions passées : ${empreinte.passe.lignes} lignes ; à venir : ${empreinte.avenir.lignes} ; `
-      + `planifiées : ${empreinte.planifiee.lignes}.`);
+      + `Courbes : ${empreinte.courbes.publications} publications, dernière au ${empreinte.courbes.derniere_date}.`
+      + (interdits.length
+        ? `\nNon relevés, interdits par le robots.txt du site : ${interdits.join(", ")}.`
+        : `\nÉmissions passées : ${empreinte.passe.lignes} lignes ; à venir : ${empreinte.avenir.lignes} ; `
+          + `planifiées : ${empreinte.planifiee.lignes}.`));
     fermer(15000);
   } catch (erreur) {
     bandeau.style.background = "#a61b1b";

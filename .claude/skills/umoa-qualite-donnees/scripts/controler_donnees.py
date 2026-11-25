@@ -225,6 +225,10 @@ def collecte() -> list[Constat]:
         if j.get("urls_refusees"):
             out.append(_c("collecte", niveau, f"{dom} : {len(j['urls_refusees'])} adresses interdites par le "
                           f"robots.txt, non collectées{suite}", j["urls_refusees"][:5]))
+    interdits = (journal.get("umoatitres.org (relevé navigateur)") or {}).get("flux_interdits") or []
+    if interdits:
+        out.append(_c("collecte", "alerte", "umoatitres.org : flux interdits par le robots.txt du site, "
+                      f"non relevés ({', '.join(interdits)}) ; données figées à leur dernière collecte"))
     if "umoatitres.org (relevé navigateur)" in journal and not releve:
         out.append(_c("collecte", "alerte", "umoatitres.org : dernier relevé navigateur de plus de 7 jours, "
                       "à refaire (docs/releve_navigateur.md)"))

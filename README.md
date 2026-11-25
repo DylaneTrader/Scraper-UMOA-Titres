@@ -110,8 +110,10 @@ les émissions, date + pays + maturité pour les courbes) et rien de l'historiqu
 n'est perdu.
 
 **Blocage d'umoatitres.org (depuis novembre 2026).** Le site refuse les requêtes
-automatiques. Les courbes, les émissions et le calendrier sont relevés chaque semaine dans
-un navigateur (favori `scripts/releve_navigateur.js`), puis importés par
+automatiques, et depuis le 25/11/2026 son `robots.txt` interdit `/wp-json/`, où se trouvent
+les flux d'émissions. Les courbes de taux sont relevées chaque semaine dans un navigateur
+(favori `scripts/releve_navigateur.js`) ; adjudications et calendrier restent figés à leur
+dernière collecte. Le relevé est importé par
 `scripts/importer_releve.py` ou en déposant le fichier dans `data/releves/` (workflow
 [`import-releve.yml`](.github/workflows/import-releve.yml)). Mode d'emploi :
 [`docs/releve_navigateur.md`](docs/releve_navigateur.md).

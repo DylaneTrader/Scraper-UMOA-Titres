@@ -512,3 +512,88 @@ def test_collecte_de_nuit_tolere_un_releve_recent(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as sortie:
         utils.sortie_erreur("scrape_courbes_taux", refus, releve_navigateur=True)
     assert sortie.value.code == 1                                    # relevé périmé : échec
+
+
+# ------------------------------------------------- relevé partiel (robots.txt du 25/11/2026)
+def _releve_courbes_seules(tmp_path, interdits=("passe", "avenir", "planifiee")):
+    def retirer(releve):
+        releve["version"] = 2
+        for nom in ("passe", "avenir", "planifiee"):
+            releve["flux"].pop(nom)
+            releve["empreinte"].pop(nom)
+        releve["robots"].update({"crawl_delay": 10, "interdits": list(interdits)})
+    return _releve(tmp_path, retirer)
+
+
+def test_import_releve_courbes_seules(import_isole, tmp_path):
+    importer_releve.importer(_releve_courbes_seules(tmp_path), agregations=False)
+    base = import_isole
+    hist = pd.read_csv(base / "courbes_taux/historique/courbes_taux_historique.csv")
+    assert hist["Date"].max()[:10] == "2026-11-20"
+    assert not (base / "emissions_primaire").exists()            # scrapers d'émissions non lancés
+    assert not (base / "calendrier_emissions").exists()
+    entree = json.loads((tmp_path / "sources_conformite.json").read_text(encoding="utf-8"))[
+        utils.CLE_RELEVE_NAVIGATEUR]
+    assert entree["flux_releves"] == ["courbes"]
+    assert entree["flux_interdits"] == ["passe", "avenir", "planifiee"]
+    assert entree["crawl_delay"] == 10
+
+
+def test_import_refuse_un_flux_manquant_non_interdit(import_isole, tmp_path):
+    with pytest.raises(importer_releve.ReleveInvalide, match="flux absents"):
+        importer_releve.importer(_releve_courbes_seules(tmp_path, interdits=("avenir", "planifiee")),
+                                 agregations=False)
+
+
+def test_import_refuse_un_releve_sans_courbes(tmp_path):
+    def sans_courbes(releve):
+        releve["version"] = 2
+        releve["flux"].pop("courbes")
+        releve["robots"]["interdits"] = ["courbes"]
+    with pytest.raises(importer_releve.ReleveInvalide, match="courbes"):
+        importer_releve.lire_releve(_releve(tmp_path, sans_courbes))
+
+
+def test_collecte_de_nuit_avec_un_releve_partiel(tmp_path, monkeypatch):
+    import datetime as dt
+    monkeypatch.setattr(utils, "DATA", tmp_path)
+    (tmp_path / "sources_conformite.json").write_text(json.dumps({utils.CLE_RELEVE_NAVIGATEUR: {
+        "releve_le": (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).isoformat(),
+        "flux_releves": ["courbes"], "flux_interdits": ["passe", "avenir", "planifiee"]}}),
+        encoding="utf-8")
+    assert utils.releve_navigateur_recent(flux=("courbes",))[1] == "relevé"
+    assert utils.releve_navigateur_recent(flux=("passe",))[1] == "interdit"
+    refus = conformite.InterditParRobots("interdit par https://umoatitres.org/robots.txt")
+    for script in ("scrape_courbes_taux", "scrape_emissions_primaire", "scrape_calendrier_emissions"):
+        with pytest.raises(SystemExit) as sortie:
+            utils.sortie_erreur(script, refus, releve_navigateur=True)
+        assert sortie.value.code == 0, script
+
+
+def test_robots_du_site_lu_pareil_par_le_favori_et_la_collecte():
+    """Le favori (JavaScript) et conformite.Robots (Python) appliquent le même robots.txt."""
+    import shutil
+    import subprocess
+    texte = (FIXTURES / "robots-2026-11-25.txt").read_text(encoding="utf-8")
+    chemins = {"courbes": "/wp-content/uploads/umoa-titres/courbes-taux.json",
+               "passe": "/wp-json/uemoa/v1/emissions?status=passe&post_id=374",
+               "avenir": "/wp-json/uemoa/v1/emissions?status=avenir&post_id=374",
+               "planifiee": "/wp-json/uemoa/v1/emissions?status=planifiee&post_id=374"}
+    robots = conformite.Robots(texte)
+    python = {nom: robots.autorise("https://umoatitres.org" + c) for nom, c in chemins.items()}
+    assert python == {"courbes": True, "passe": False, "avenir": False, "planifiee": False}
+    assert robots.crawl_delay == 10
+    if not shutil.which("node"):
+        return
+    source = importer_releve.SCRIPT_NAVIGATEUR.read_text(encoding="utf-8")
+    fonctions = source[source.index("function reglesRobots"):source.index("async function lireJson")]
+    programme = fonctions + (
+        "const t = require('fs').readFileSync(0, 'utf8');"
+        "const r = reglesRobots(t);"
+        f"const c = {json.dumps(chemins)};"
+        "const o = {}; for (const k in c) o[k] = autorise(r.regles, c[k]);"
+        "console.log(JSON.stringify({autorise: o, delai: r.delai}));")
+    sortie = subprocess.run(["node", "-e", programme], input=texte.encode(), capture_output=True)
+    assert sortie.returncode == 0, sortie.stderr.decode()
+    javascript = json.loads(sortie.stdout)
+    assert javascript["autorise"] == python and javascript["delai"] == 10
