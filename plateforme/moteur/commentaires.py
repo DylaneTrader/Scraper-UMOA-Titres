@@ -324,9 +324,9 @@ def lire_carte_taux(variations: pd.DataFrame, horizon: str, date=None,
         details = fmt.liste([f"{article(p)} ({fmt.points_base(ensemble[p])} en moyenne)"
                              for p in noms])
         verbe = "va" if len(noms) == 1 else "vont"
+        cible = "à l'émetteur" if len(noms) == 1 else "aux émetteurs"
         phrase += (f" {majuscule(details)} {verbe} à contre-courant : un mouvement propre "
-                   f"{"à l'émetteur" if len(noms) == 1 else 'aux émetteurs'}, à relier aux "
-                   "dernières adjudications.")
+                   f"{cible}, à relier aux dernières adjudications.")
 
     # 4. À suivre : les prochaines séances des émetteurs qui ont le plus bougé.
     if agenda is not None and not agenda.empty and len(a_3_ans.dropna()):
