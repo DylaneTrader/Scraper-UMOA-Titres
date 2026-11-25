@@ -64,7 +64,6 @@ ui.kpis([
                   unite="fois"),
     ui.indicateur("Rendement moyen pondéré", fmt.pourcent(resume["Rendement moyen"]),
                   note="Pondéré par les montants retenus"),
-    ui.indicateur("Maturité moyenne", fmt.nombre(resume["Maturité moyenne"], 1), unite="ans"),
     ui.indicateur("Prime médiane à l'émission", fmt.points_base(resume["Prime médiane (pb)"]),
                   note="Rendement servi moins courbe de la veille"),
 ])
@@ -150,11 +149,11 @@ with onglet_volumes:
                            fmt.pourcent(s["Retenu"] / resume["Retenu"], 0),
                            fmt.pourcent(s["Taux de réalisation"], 0),
                            fmt.nombre(s["Couverture médiane"]) + " fois",
-                           fmt.pourcent(s["Rendement moyen"]), fmt.duree(s["Maturité moyenne"]),
+                           fmt.pourcent(s["Rendement moyen"]),
                            fmt.points_base(s["Prime médiane (pb)"])])
         st.markdown(ui.liste_html(
             ["Émetteur", "Adjudications", "Levé (Mds)", "Part", "Enveloppes servies",
-             "Couverture", "Rendement moyen", "Maturité moyenne", "Prime médiane"], lignes,
+             "Couverture", "Rendement moyen", "Prime médiane"], lignes,
             fort=2), unsafe_allow_html=True)
 
 # ------------------------------------------------------------ coût de financement

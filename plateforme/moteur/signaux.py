@@ -169,12 +169,14 @@ def signaux_courbes(source: Courbes, variations: pd.DataFrame, date) -> list[Sig
 
 
 def signaux_courbes_figees() -> list[Signal]:
-    """Courbes strictement inchangées depuis plusieurs publications."""
+    """Courbes strictement inchangées depuis plusieurs publications : information à partir
+    de ``SEUIL_FIGEE_INFORMATION``, attention à partir de ``SEUIL_FIGEE_ATTENTION``."""
     signaux = []
     for _, ligne in mod_courbes.fraicheur_courbes().iterrows():
-        if ligne["Publications figées"] >= 4:
+        figees = ligne["Publications figées"]
+        if figees >= config.SEUIL_FIGEE_INFORMATION:
             signaux.append(Signal(
-                INFORMATION, DONNEES,
+                ATTENTION if figees >= config.SEUIL_FIGEE_ATTENTION else INFORMATION, DONNEES,
                 f"{ligne['Pays']} : courbe inchangée depuis "
                 f"{int(ligne['Publications figées'])} publications",
                 "Une courbe figée traduit une absence de mise à jour, pas un marché calme : "
