@@ -138,8 +138,13 @@ souche. Aucune ligne n'est supprimée des fichiers.
 with onglet_signaux:
     regles = [
         ("Courbes", "Variation sur une semaine du 1, 3 ou 5 ans",
-         f"Attention à partir de {config.SEUIL_VARIATION_ATTENTION_PB:g} pb, alerte à partir de "
-         f"{config.SEUIL_VARIATION_ALERTE_PB:g} pb"),
+         "Seuils propres à chaque pays et maturité : attention à "
+         f"{config.SEUIL_VARIATION_MULTIPLE_ATTENTION:g} fois, alerte à "
+         f"{config.SEUIL_VARIATION_MULTIPLE_ALERTE:g} fois la variation habituelle d'une "
+         "semaine (écart-type robuste des variations non nulles sur deux ans), avec des "
+         f"planchers de {config.SEUIL_VARIATION_PLANCHER_ATTENTION_PB:g} et "
+         f"{config.SEUIL_VARIATION_PLANCHER_ALERTE_PB:g} pb ; faute d'historique, "
+         f"{config.SEUIL_VARIATION_ATTENTION_PB:g} et {config.SEUIL_VARIATION_ALERTE_PB:g} pb"),
         ("Courbes", "Taux à 3 ans au plus haut ou au plus bas de deux ans",
          "Rang centile au-delà de 97 ou en deçà de 3, information"),
         ("Courbes", "Courbe inversée", "10 ans sous le 2 ans de plus de 10 pb, attention"),

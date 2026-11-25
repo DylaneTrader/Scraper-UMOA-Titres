@@ -61,6 +61,16 @@ PARTICIPATION_LIQUIDATION = 0.25
 CLASSES_LIQUIDITE = ["Liquide", "Intermédiaire", "Peu liquide", "Sans échange"]
 
 # --- Signaux ----------------------------------------------------------------------------------
+#: Variation d'une semaine : seuils propres à chaque pays et maturité, en multiples de
+#: l'amplitude habituelle d'une semaine (écart-type robuste des variations non nulles sur
+#: deux ans), avec un plancher pour les courbes très calmes.
+SEUIL_VARIATION_MULTIPLE_ATTENTION = 2.0
+SEUIL_VARIATION_MULTIPLE_ALERTE = 3.0
+SEUIL_VARIATION_PLANCHER_ATTENTION_PB = 10.0
+SEUIL_VARIATION_PLANCHER_ALERTE_PB = 20.0
+SEUIL_VARIATION_FENETRE_JOURS = 730
+SEUIL_VARIATION_OBSERVATIONS_MIN = 20
+#: Seuils fixes, appliqués quand l'historique du pays est trop court.
 SEUIL_VARIATION_ATTENTION_PB = 25.0
 SEUIL_VARIATION_ALERTE_PB = 50.0
 SEUIL_COUVERTURE_ALERTE = 1.0

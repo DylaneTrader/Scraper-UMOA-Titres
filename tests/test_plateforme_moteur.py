@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from plateforme import config  # noqa: E402
 from plateforme.moteur import (attribution, commentaires, courbes_avancees as ca,  # noqa: E402
                                formats as fmt, marche, portefeuille as pf, risque,
+                               signaux as sg,
                                synthese, valorisation as val)
 from traitements import simulateur as sim  # noqa: E402
 
@@ -464,3 +465,37 @@ def test_lecture_carte_des_taux():
     assert "Le Sénégal (+25 pb en moyenne) va à contre-courant" in texte
     assert "la séance du Mali du 18 juin" in texte
     assert "Togo (9 publications sans changement)" in texte
+
+
+def _courbes_volatilite(amplitudes: dict[str, float], semaines: int = 60) -> ca.Courbes:
+    """Une courbe plate par pays qui monte et descend chaque semaine de ±amplitude (pb),
+    avec une semaine figée sur trois (variation nulle) pour vérifier qu'elle est ignorée."""
+    lignes = []
+    debut = DATE - pd.Timedelta(weeks=semaines)
+    for pays, amplitude in amplitudes.items():
+        niveau = 0.07
+        for k in range(semaines + 1):
+            if k % 3 != 2:
+                niveau += (amplitude if k % 2 else -amplitude) / 10_000
+            for tenor in (1.0, 3.0, 5.0):
+                lignes.append({"Pays": pays, "Date": debut + pd.Timedelta(weeks=k),
+                               "Maturité (années)": tenor, "Taux après lissage": niveau})
+    return ca.Courbes(pd.DataFrame(lignes))
+
+
+def test_seuils_de_variation_propres_au_pays():
+    """Un même mouvement de 30 pb alerte sur une courbe calme et passe inaperçu sur une
+    courbe agitée ; les semaines figées ne font pas baisser l'amplitude habituelle."""
+    source = _courbes_volatilite({"Togo": 2.0, "Niger": 40.0})
+    calme = sg.seuils_variation(source, "Togo", 3.0, DATE + pd.Timedelta(days=1))
+    agite = sg.seuils_variation(source, "Niger", 3.0, DATE + pd.Timedelta(days=1))
+    assert calme["Propres"] and agite["Propres"]
+    assert (calme["Attention"], calme["Alerte"]) == (10.0, 20.0)  # planchers
+    assert agite["Amplitude"] == pytest.approx(1.4826 * 40.0)  # variations de ±40 pb
+    variations = pd.DataFrame([
+        {"Pays": p, "Maturité": 3.0, "Taux": 0.07, "Date de courbe": DATE + pd.Timedelta(days=1),
+         "1 semaine": 30.0} for p in ("Togo", "Niger")])
+    signaux_ = sg.signaux_courbes(source, variations, DATE + pd.Timedelta(days=1))
+    mouvements = [s for s in signaux_ if "sur la semaine" in s.titre]
+    assert [s.titre.split(" :")[0] for s in mouvements] == ["Togo"]
+    assert mouvements[0].niveau == sg.ALERTE

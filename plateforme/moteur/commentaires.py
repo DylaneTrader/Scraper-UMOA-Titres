@@ -519,8 +519,9 @@ def lire_primaire(synthese: dict, periode: str = "sur la semaine",
                )
     if n > 1:
         phrase += f" (médiane des opérations : {fmt.fois(synthese['Couverture médiane'])})"
-    phrase += (f". Rendement moyen pondéré de {fmt.pourcent(synthese['Rendement moyen'])} pour "
-               f"une maturité moyenne de {fmt.duree(synthese['Maturité moyenne'])}.")
+    # Pas de rendement ni de maturité moyens des titres émis : une moyenne qui mêle bons à
+    # un an et obligations à sept ans ne correspond à aucun titre et se lit mal.
+    phrase += "."
     if precedente and precedente.get("Opérations"):
         phrase += (f" La semaine précédente, {fmt.milliards(precedente['Retenu'])} avaient été "
                    f"levés avec une couverture de {fmt.fois(precedente['Couverture globale'])}.")
