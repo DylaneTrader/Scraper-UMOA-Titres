@@ -132,6 +132,15 @@ h3 {{ font-size: 1.2rem !important; }}
 .kpi-delta.mauvais b {{ color: var(--texte-critique); }}
 .kpi-note {{ font-size: .74rem; color: var(--discret); line-height: 1.3; }}
 .kpi svg {{ display: block; width: 100%; height: 30px; margin-top: .3rem; }}
+.kpi-fourchette {{ margin-top: auto; padding-top: .45rem; }}
+.kpi-fourchette .barre {{ position: relative; height: 4px; border-radius: 2px;
+  background: var(--trait); margin: 0 4px; }}
+.kpi-fourchette .barre i {{ position: absolute; top: 50%; width: 9px; height: 9px;
+  margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--primaire);
+  border: 2px solid var(--surface); box-sizing: content-box; }}
+.kpi-fourchette .bornes {{ display: flex; justify-content: space-between; gap: .4rem;
+  margin-top: .3rem; font-size: .7rem; color: var(--discret);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }}
 
 /* Cartes : conteneurs bordés créés par composants.carte() */
 [class*="st-key-carte_"] {{ background: var(--surface); border-color: var(--trait) !important;

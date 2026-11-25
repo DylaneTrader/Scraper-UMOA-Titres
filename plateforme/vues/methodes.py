@@ -153,7 +153,8 @@ with onglet_signaux:
         ("Marché primaire", "Prime à l'émission",
          f"Écart au taux de courbe de plus de {config.SEUIL_CONCESSION_PB:g} pb"),
         ("Marché secondaire", "Volume de la semaine",
-         "Au-delà de 1,75 fois ou en deçà de la moitié de la moyenne des douze semaines"),
+         "Au-delà de 1,75 fois ou en deçà de la moitié de la médiane des douze semaines "
+         "précédentes, information"),
         ("Marché secondaire", "Part du volume à prix atypiques", "20 % ou plus, attention"),
         ("Calendrier", "Adjudications des sept prochains jours", "Information"),
         ("Calendrier", "Capital à rembourser dans les trente jours", "Information"),

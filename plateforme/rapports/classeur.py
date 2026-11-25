@@ -144,23 +144,25 @@ def _nettoyer_proprietes(contenu: bytes) -> bytes:
 # Contenu
 # --------------------------------------------------------------------------
 def _synthese(ctx: dict) -> pd.DataFrame:
-    zone = ctx["courbes"]["zone"]
+    trois_ans = ctx["courbes"].get("taux_3_ans") or {}
     primaire, secondaire = ctx["primaire"]["synthese"], ctx["secondaire"]
     benchmark = ctx.get("benchmark") or {}
     lignes = [("Date de référence (dernière courbe)", ctx["date"], DATE),
               ("Début de la semaine", ctx["semaine"][0], DATE),
               ("Fin de la semaine", ctx["semaine"][1], DATE)]
-    if 3.0 in zone.index:
-        lignes += [("Taux moyen de la zone à 3 ans", zone.at[3.0, "Taux"], POURCENT),
-                   ("Variation sur une semaine (pb)", zone.at[3.0, "1 semaine"], NOMBRE_1),
-                   ("Variation sur un mois (pb)", zone.at[3.0, "1 mois"], NOMBRE_1)]
+    if trois_ans:
+        lignes += [("Taux médian des pays à 3 ans", trois_ans["Médiane"] / 10_000, POURCENT),
+                   ("Variation sur une semaine (pb)",
+                    trois_ans["Variations"].get("1 semaine"), NOMBRE_1),
+                   ("Variation sur un mois (pb)", trois_ans["Variations"].get("1 mois"),
+                    NOMBRE_1)]
     lignes += [("Adjudications de la semaine", primaire.get("Opérations"), NOMBRE_0),
                ("Montant annoncé (Mds FCFA)", primaire.get("Annoncé"), NOMBRE_1),
                ("Montant retenu (Mds FCFA)", primaire.get("Retenu"), NOMBRE_1),
                ("Couverture médiane", primaire.get("Couverture médiane"), NOMBRE),
                ("Rendement moyen servi", primaire.get("Rendement moyen"), POURCENT),
                ("Volume échangé au secondaire (Mds FCFA)", secondaire["volume"], NOMBRE_1),
-               ("Moyenne des 12 semaines précédentes (Mds FCFA)", secondaire["moyenne_12"],
+               ("Médiane des 12 semaines précédentes (Mds FCFA)", secondaire["mediane_12"],
                 NOMBRE_1),
                ("Rendement moyen des échanges", secondaire["rendement"], POURCENT),
                ("Adjudications dans les 14 jours", ctx["agenda"]["nombre"], NOMBRE_0),

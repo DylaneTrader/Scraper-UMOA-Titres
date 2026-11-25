@@ -520,8 +520,14 @@ def operations(detail: pd.DataFrame) -> pd.DataFrame:
 
 
 def synthese_primaire(ops: pd.DataFrame) -> dict:
-    """Indicateurs d'un ensemble d'opérations. La couverture est une médiane : quelques
-    opérations de quelques millions y affichent des ratios de plusieurs centaines."""
+    """Indicateurs d'un ensemble d'opérations.
+
+    Deux couvertures sont rendues. La « Couverture globale », chiffre de tête, rapporte le
+    total soumis au total annoncé : c'est une moyenne des couvertures pondérée par les
+    montants annoncés, qui mesure la demande en milliards. La « Couverture médiane » est la
+    médiane des couvertures opération par opération : elle donne l'opération typique, sans
+    se laisser tirer par une petite émission couverte plusieurs centaines de fois.
+    """
     if ops.empty:
         return {"Opérations": 0, "Annoncé": 0.0, "Soumis": 0.0, "Retenu": 0.0,
                 "Couverture médiane": np.nan, "Couverture globale": np.nan,

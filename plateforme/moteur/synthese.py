@@ -30,6 +30,50 @@ def lundi(date) -> pd.Timestamp:
 # --------------------------------------------------------------------------
 # Blocs
 # --------------------------------------------------------------------------
+def mediane_des_pays(niveaux: pd.Series, variations: pd.DataFrame) -> dict:
+    """Médiane entre pays d'une grandeur exprimée en points de base, sa fourchette et la
+    variation de la médiane sur chaque horizon.
+
+    `niveaux` est indexé par pays ; `variations` a les mêmes pays en index et une colonne
+    par horizon (pb). La variation sur un horizon compare deux médianes calculées sur les
+    mêmes pays, ceux qui ont une valeur aux deux dates : un pays qui commence ou cesse de
+    publier ne fait pas bouger la médiane à lui seul.
+    """
+    niveaux = niveaux.dropna()
+    if niveaux.empty:
+        return {}
+    evolutions = {}
+    for horizon in variations.columns:
+        ecarts = variations[horizon].reindex(niveaux.index).dropna()
+        if len(ecarts):
+            communs = niveaux[ecarts.index]
+            evolutions[horizon] = float(communs.median() - (communs - ecarts).median())
+    return {"Médiane": float(niveaux.median()),
+            "Minimum": float(niveaux.min()), "Pays minimum": niveaux.idxmin(),
+            "Maximum": float(niveaux.max()), "Pays maximum": niveaux.idxmax(),
+            "Pays": int(len(niveaux)), "Variations": evolutions}
+
+
+def courbes_figees(source: ca.Courbes, date, minimum: int = 2) -> dict[str, int]:
+    """Pays dont la courbe est strictement identique depuis au moins `minimum` publications,
+    avec le nombre de publications consécutives sans mouvement, à la date donnée."""
+    figees = {}
+    for pays in source.pays:
+        dates = source.dates(pays)
+        dates = dates[dates <= pd.Timestamp(date)]
+        gel = 0
+        for recente, ancienne in zip(dates[::-1][:-1], dates[::-1][1:]):
+            apres, avant = source.points(pays, recente), source.points(pays, ancienne)
+            if (len(apres[0]) == len(avant[0]) and np.array_equal(apres[0], avant[0])
+                    and np.allclose(apres[1], avant[1], atol=1e-9)):
+                gel += 1
+            else:
+                break
+        if gel >= minimum:
+            figees[pays] = gel
+    return figees
+
+
 def bloc_courbes(source: ca.Courbes, date) -> dict:
     variations = ca.tableau_variations(source, date)
     horizons = [c for c in variations.columns
@@ -43,15 +87,23 @@ def bloc_courbes(source: ca.Courbes, date) -> dict:
     panel = panel[panel.index <= pd.Timestamp(date)]
     pentes = ca.pentes(panel)
     dernieres = pentes.sort_values("Date").groupby("Pays").tail(1).set_index("Pays")
-    pente_mediane = pentes.pivot(index="Date", columns="Pays",
-                                 values="Pente 2-10 ans").median(axis=1).dropna()
+    # Taux et pente médians des pays : la médiane résiste à un émetteur très éloigné des
+    # autres (Niger à 3 ans, Sénégal sur la pente), la fourchette dit l'écart entre pays.
+    par_tenor = {t: variations[variations["Maturité"] == t].set_index("Pays")
+                 for t in (2.0, 3.0, 10.0)}
+    taux_3_ans = mediane_des_pays(par_tenor[3.0]["Taux"] * 10_000, par_tenor[3.0][horizons])
+    pente_2_10 = mediane_des_pays(
+        (par_tenor[10.0]["Taux"] - par_tenor[2.0]["Taux"]) * 10_000,
+        par_tenor[10.0][horizons] - par_tenor[2.0][horizons])
     return {
         "date": pd.Timestamp(date),
         "variations": variations,
         "zone": zone,
-        # Séries longues, pour les courbes miniatures des indicateurs de tête.
-        "serie_zone": ca.moyenne_zone(panel),
-        "serie_pente_mediane": pente_mediane,
+        # Taux médian à 3 ans (pb) et pente 2-10 ans médiane (pb), avec leur fourchette.
+        "taux_3_ans": taux_3_ans, "pente_2_10": pente_2_10,
+        # Pays dont la courbe n'a pas bougé d'une publication à l'autre depuis plusieurs
+        # semaines : leurs variations nulles traduisent une absence de mise à jour.
+        "figees": courbes_figees(source, date),
         "trois_ans": a_3_ans,
         "plus_forte_hausse": (mouvements.idxmax(), float(mouvements.max()))
         if len(mouvements) and mouvements.max() > 0.5 else None,
@@ -108,7 +160,10 @@ def bloc_secondaire(date, historique: bool = False) -> dict:
     semaine = donnees[(jour >= debut) & (jour <= fin)]
     hebdo = (donnees[jour <= fin].groupby("Semaine")["Volume global (Mds FCFA)"].sum()
              .sort_index())
+    # Référence : médiane des douze semaines précédentes, glissante, qui ne se laisse pas
+    # tirer par une semaine exceptionnelle (un gros échange isolé double le volume).
     precedentes = hebdo[hebdo.index < debut].tail(12)
+    semaine_precedente = debut - pd.Timedelta(days=7)
     volume = float(semaine["Volume global (Mds FCFA)"].sum())
     atypiques = semaine[semaine["Score"] == qualite_prix.SCORE_C]
     poids = semaine["Volume global (Mds FCFA)"]
@@ -119,7 +174,9 @@ def bloc_secondaire(date, historique: bool = False) -> dict:
         "debut": debut, "fin": fin, "donnees": donnees,
         "semaine": semaine, "volume": volume, "lignes": int(len(semaine)),
         "titres": int(semaine["ISIN"].nunique()),
-        "moyenne_12": float(precedentes.mean()) if len(precedentes) else float("nan"),
+        "mediane_12": float(precedentes.median()) if len(precedentes) else float("nan"),
+        "precedente": (float(hebdo.get(semaine_precedente, 0.0))
+                       if len(hebdo[hebdo.index <= semaine_precedente]) else float("nan")),
         "serie_hebdo": hebdo.tail(53),
         "rendement": rendement,
         "part_atypique": (float(atypiques["Volume global (Mds FCFA)"].sum() / volume)
@@ -320,7 +377,7 @@ def contexte(date=None) -> dict:
     liste = []
     liste += mod_signaux.signaux_courbes(source, courbes_["variations"], date)
     liste += mod_signaux.signaux_primaire(primaire["semaine"])
-    liste += mod_signaux.signaux_secondaire(secondaire["volume"], secondaire["moyenne_12"],
+    liste += mod_signaux.signaux_secondaire(secondaire["volume"], secondaire["mediane_12"],
                                             secondaire["part_atypique"], secondaire["lignes"])
     liste += mod_signaux.signaux_calendrier(agenda["tout"], tombees_30j)
     if not historique:

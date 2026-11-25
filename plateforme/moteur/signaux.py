@@ -179,22 +179,22 @@ def signaux_primaire(operations_recentes: pd.DataFrame) -> list[Signal]:
 # --------------------------------------------------------------------------
 # Marché secondaire
 # --------------------------------------------------------------------------
-def signaux_secondaire(volume_semaine: float, moyenne_12: float, part_atypique: float,
+def signaux_secondaire(volume_semaine: float, mediane_12: float, part_atypique: float,
                        lignes: int) -> list[Signal]:
     signaux = []
-    if moyenne_12 and not np.isnan(moyenne_12) and moyenne_12 > 0:
-        ratio = volume_semaine / moyenne_12
+    if mediane_12 and not np.isnan(mediane_12) and mediane_12 > 0:
+        ratio = volume_semaine / mediane_12
         if ratio >= 1.75:
             signaux.append(Signal(
                 INFORMATION, SECONDAIRE, "Volume inhabituel sur le marché secondaire",
                 f"{fmt.milliards(volume_semaine)} échangés sur la semaine, soit "
-                f"{fmt.nombre(ratio, 1)} fois la moyenne des douze semaines précédentes.",
+                f"{fmt.nombre(ratio, 1)} fois la médiane des douze semaines précédentes.",
                 ratio))
         elif ratio <= 0.5 and lignes > 0:
             signaux.append(Signal(
                 INFORMATION, SECONDAIRE, "Marché secondaire peu actif",
                 f"{fmt.milliards(volume_semaine)} échangés sur la semaine, soit "
-                f"{fmt.pourcent(ratio, 0)} de la moyenne des douze semaines précédentes.",
+                f"{fmt.pourcent(ratio, 0)} de la médiane des douze semaines précédentes.",
                 1 / max(ratio, 0.01)))
     if part_atypique is not None and not np.isnan(part_atypique) and part_atypique >= 0.2:
         signaux.append(Signal(
