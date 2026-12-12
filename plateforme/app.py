@@ -22,12 +22,13 @@ if str(RACINE) not in sys.path:
 
 from plateforme import config  # noqa: E402
 from plateforme.moteur import formats as fmt  # noqa: E402
-from plateforme.ui import etat, theme  # noqa: E402
+from plateforme.ui import acces, etat, theme  # noqa: E402
 
 VUES = Path(__file__).resolve().parent / "vues"
 
 st.set_page_config(page_title=f"{config.NOM} · {config.BASELINE}", page_icon="🐚",
                    layout="wide", initial_sidebar_state="auto")
+acces.controler()   # connexion Google et liste d'adresses, si configurées dans les secrets
 
 
 def _logo(large: bool) -> str:
@@ -116,4 +117,5 @@ theme.installer()
 st.logo(_logo(True), size="large", icon_image=_logo(False))
 etat.initialiser(donnees_rechargees=etat.verifier_donnees())
 _barre_laterale()
+acces.bouton_deconnexion()
 navigation.run()

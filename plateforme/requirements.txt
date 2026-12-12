@@ -8,3 +8,5 @@ reportlab>=4.0
 pyarrow>=14
 plotly>=6.0
 streamlit>=1.67
+# Connexion Google intégrée à Streamlit (st.login), voir plateforme/ui/acces.py
+Authlib>=1.3.2

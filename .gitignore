@@ -20,3 +20,6 @@ venv/
 # Rapports produits localement (python -m plateforme.rapports) et cache des calculs
 /rapports/
 .cache/
+
+# Secrets Streamlit (client OAuth Google, adresses autorisées) : jamais versionnés
+.streamlit/secrets.toml
