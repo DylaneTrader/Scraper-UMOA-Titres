@@ -133,13 +133,20 @@ def main() -> None:
 
     # Annoncée (lue en premier) l'emporte sur planifiée pour un même pays et un même jour.
     source = evenements(pd.concat(morceaux.values(), ignore_index=True))
-    source = source.drop_duplicates(subset=["Pays", "Date"])
+    integrer(source.drop_duplicates(subset=["Pays", "Date"]))
 
+
+def integrer(source: pd.DataFrame, remplacer_futurs: bool = True) -> None:
+    """Fusionne des événements (une ligne par opération) avec l'agenda et écrit ses trois formats.
+
+    ``remplacer_futurs`` : la source est le calendrier complet, ses événements futurs remplacent
+    tous ceux de l'agenda. À False (capture d'une page par ``importer_capture.py``, peut-être
+    partielle), seules les journées présentes dans la source sont remplacées."""
     aujourdhui = pd.Timestamp.now().normalize()
     if FICHIER_CSV.exists():
         ancien = pd.read_csv(FICHIER_CSV)
         ancien["Date"] = pd.to_datetime(ancien["Date"], errors="coerce", format="mixed")
-        futurs = ancien["Date"] >= aujourdhui
+        futurs = (ancien["Date"] >= aujourdhui) & remplacer_futurs
         if futurs.any():
             log(f"  {int(futurs.sum())} événements futurs de l'historique remplacés "
                 f"par l'état actuel de la source")

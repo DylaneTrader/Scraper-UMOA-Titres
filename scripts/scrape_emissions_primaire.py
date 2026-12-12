@@ -75,8 +75,15 @@ def main() -> None:
     if multiples:
         log(f"  {multiples} titres à taux d'intérêt « multiple » (taux laissé vide)")
 
-    ancien = lire_historique(FICHIER_CSV)
-    passees = umoa_api.fusionner(ancien, source[ORDRE], umoa_api.cle_emission, "primaire")
+    passees = umoa_api.fusionner(lire_historique(FICHIER_CSV), source[ORDRE],
+                                 umoa_api.cle_emission, "primaire")
+    enregistrer(passees)
+
+
+def enregistrer(passees: pd.DataFrame) -> None:
+    """Trie et écrit les adjudications passées (CSV, classeur Excel), avec le contrôle de fraîcheur.
+
+    Partagé avec ``importer_capture.py`` (captures de pages faites dans un navigateur)."""
     passees = (passees.assign(_date=passees["Date de l'opération"].fillna(""))
                .sort_values(["_date", "Pays", "Opération", "Titre n°"],
                             ascending=[False, True, True, True], na_position="last")

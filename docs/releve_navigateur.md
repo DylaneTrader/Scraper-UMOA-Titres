@@ -16,6 +16,10 @@ courbes, et note dans le fichier les flux interdits. Les adjudications et le cal
 restent figés à leur dernière collecte (adjudications au 24/11/2026, calendrier jusqu'au
 29/12/2026) tant que le site ne les autorise pas ou ne donne pas d'accès officiel.
 
+**Depuis le 12/12/2026, un second favori, « Capture UMOA », reprend les adjudications et le
+calendrier** sans aucune requête : il lit seulement la page que la personne a ouverte
+(tableaux, définitions, texte), une page par clic (section « Capture d'une page » plus bas).
+
 ## Une fois : installer le favori
 
 1. Dans le dépôt, générer l'adresse du favori :
@@ -94,6 +98,44 @@ commit (le cache de Cauris change de signature avec les fichiers de `data/_bi/`)
 
 `python scripts/importer_releve.py FICHIER --verifier` fait les contrôles 1 à 3 sans rien
 modifier.
+
+## Capture d'une page : adjudications et calendrier
+
+Le favori « Capture UMOA » (`scripts/capture_page.js`) ne fait aucune requête, ni vers
+`/wp-json/` ni ailleurs : il garde ce que la page affichée contient déjà, et télécharge
+`umoa_capture_AAAA-MM-JJ_HHMMSS_<page>.json.gz`.
+
+Installation, une fois : `python scripts/importer_releve.py bookmarklet capture`, puis un
+favori « Capture UMOA » avec cette adresse, comme pour le relevé.
+
+Chaque vendredi soir, après le relevé des courbes :
+
+1. Ouvrir dans Chrome la page des résultats d'émissions d'umoatitres.org, celle qui montre
+   les adjudications de la semaine. Si le tableau est paginé, choisir d'abord l'affichage du
+   plus grand nombre de lignes ; sinon, cliquer le favori sur chaque page du tableau.
+2. Cliquer sur « Capture UMOA ». Le bandeau bleu donne le nombre de tableaux et de lignes lus
+   et prévient si la page est paginée.
+3. À la sortie du calendrier trimestriel (vers le 15 de janvier, avril, juillet et octobre),
+   faire de même sur la page du calendrier ou des émissions à venir.
+4. Déposer les fichiers dans `data/releves/` sur main (« Add file » > « Upload files »), avec
+   le relevé s'il y en a un : le workflow importe le relevé le plus récent et toutes les
+   captures.
+
+À l'import (`scripts/importer_capture.py`) :
+
+- les colonnes sont reconnues par leurs en-têtes (« ISIN », « Montant retenu », « Taux moyen
+  pondéré », « Date de l'opération »...), en lignes ou en colonnes (fiche d'une émission) ;
+  pays et date de la page servent de repli ;
+- une adjudication déjà dans l'historique n'est jamais remplacée : la capture n'ajoute que
+  les opérations nouvelles ;
+- l'agenda n'est remplacé que pour les journées présentes dans la capture ;
+- chaque capture est archivée dans `data/umoa_titres/captures_pages/`. Une page dont aucun
+  tableau n'est reconnu n'échoue pas : l'import le signale (avertissement dans le workflow)
+  et la capture archivée sert à ajuster la lecture.
+
+La mise en page des pages d'émissions d'umoatitres.org n'est pas documentée et n'a pas pu
+être vue depuis la collecte automatique : la lecture des en-têtes est à vérifier sur la
+première capture réelle.
 
 ## La collecte de nuit pendant le blocage
 

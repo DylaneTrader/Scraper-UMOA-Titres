@@ -21,9 +21,14 @@ avec l'historique, garde-fous), et enchaîne les agrégations comme run_all.py :
   5. preparer_donnees_bi, resume_technique_marches, construire_benchmark ;
   6. inscription du relevé dans data/sources_conformite.json.
 
+Le même point d'entrée importe les captures de pages (scripts/capture_page.js, format
+« umoa-capture », voir importer_capture.py). Avec plusieurs fichiers, le relevé le plus récent
+et toutes les captures sont importés, puis les agrégations sont lancées une seule fois.
+
 Autres usages :
-    python scripts/importer_releve.py FICHIER --verifier     contrôles 1 à 3 seulement
-    python scripts/importer_releve.py bookmarklet            adresse du favori à installer
+    python scripts/importer_releve.py FICHIER --verifier     contrôles seulement
+    python scripts/importer_releve.py bookmarklet            adresse du favori de relevé (courbes)
+    python scripts/importer_releve.py bookmarklet capture    adresse du favori de capture de page
 """
 from __future__ import annotations
 
@@ -51,6 +56,7 @@ FLUX = ("courbes", "passe", "avenir", "planifiee")
 #: interdit /wp-json/ : les flux d'émissions manquent alors au relevé (version 2).
 OBLIGATOIRES = ("courbes",)
 SCRIPT_NAVIGATEUR = ROOT / "scripts" / "releve_navigateur.js"
+SCRIPT_CAPTURE = ROOT / "scripts" / "capture_page.js"
 JOURNAL = DATA / "sources_conformite.json"
 CLE_JOURNAL = CLE_RELEVE_NAVIGATEUR
 AGREGATIONS = ("preparer_donnees_bi.py", "resume_technique_marches.py", "construire_benchmark.py")
@@ -212,9 +218,9 @@ def inscrire_au_journal(releve: dict, chemin: Path) -> None:
 
 
 # ------------------------------------------------------------------------------- favori
-def bookmarklet() -> str:
-    """Adresse « javascript: » du favori, construite depuis releve_navigateur.js."""
-    code = SCRIPT_NAVIGATEUR.read_text(encoding="utf-8")
+def bookmarklet(script: Path = SCRIPT_NAVIGATEUR) -> str:
+    """Adresse « javascript: » d'un favori, construite depuis releve_navigateur.js (ou capture_page.js)."""
+    code = Path(script).read_text(encoding="utf-8")
     code = re.sub(r"/\*.*?\*/", "", code, flags=re.S)
     code = "\n".join(ligne.strip() for ligne in code.splitlines() if ligne.strip())
     return "javascript:" + urllib.parse.quote(code, safe="")
@@ -264,29 +270,54 @@ def importer(chemin: Path, verifier_seulement: bool = False, force: bool = False
     inscrire_au_journal(releve, chemin)
 
     if agregations:
-        for script in AGREGATIONS:
-            log(f"\n{'=' * 60}\n>>> {script}\n{'=' * 60}")
-            if subprocess.run([sys.executable, str(ROOT / "scripts" / script)]).returncode:
-                raise RuntimeError(f"{script} a échoué : données du relevé importées, agrégations à relancer")
-    log("\nImport terminé. Vérifier puis commiter : git add data/ && git commit")
+        agreger()
+        log("\nImport terminé. Vérifier puis commiter : git add data/ && git commit")
+
+
+def agreger() -> None:
+    for script in AGREGATIONS:
+        log(f"\n{'=' * 60}\n>>> {script}\n{'=' * 60}")
+        if subprocess.run([sys.executable, str(ROOT / "scripts" / script)]).returncode:
+            raise RuntimeError(f"{script} a échoué : données importées, agrégations à relancer")
+
+
+def importer_fichiers(fichiers: list[Path], verifier_seulement: bool = False, force: bool = False,
+                      agregations: bool = True) -> None:
+    """Relevé le plus récent (ordre des noms, qui portent la date) puis captures dans l'ordre."""
+    import importer_capture
+    captures = sorted(f for f in fichiers if importer_capture.est_capture(f))
+    releves = sorted(f for f in fichiers if f not in captures)
+    for f in releves[:-1]:
+        log(f"::notice::{f.name} écarté au profit de {releves[-1].name}, plus récent.")
+    if releves:
+        importer(releves[-1], verifier_seulement, force, agregations=False)
+    for f in captures:
+        log(f"\n{'=' * 60}\n>>> Capture de page {f.name}\n{'=' * 60}")
+        importer_capture.importer(f, verifier_seulement)
+    if agregations and not verifier_seulement:
+        agreger()
+        log("\nImport terminé. Vérifier puis commiter : git add data/ && git commit")
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["bookmarklet"]:
-        print(bookmarklet())
+        print(bookmarklet(SCRIPT_CAPTURE if argv[1:2] == ["capture"] else SCRIPT_NAVIGATEUR))
         return 0
-    ap = argparse.ArgumentParser(description="Importe un relevé umoatitres.org fait dans un navigateur.")
-    ap.add_argument("fichier", type=Path, help="umoa_releve_AAAA-MM-JJ.json.gz (ou .json)")
-    ap.add_argument("--verifier", action="store_true", help="contrôler le fichier sans rien importer")
+    ap = argparse.ArgumentParser(description="Importe des relevés et captures umoatitres.org faits "
+                                             "dans un navigateur.")
+    ap.add_argument("fichiers", type=Path, nargs="+",
+                    help="umoa_releve_AAAA-MM-JJ.json.gz, umoa_capture_….json.gz (ou .json)")
+    ap.add_argument("--verifier", action="store_true", help="contrôler les fichiers sans rien importer")
     ap.add_argument("--force", action="store_true", help="importer un relevé plus ancien que les données")
     ap.add_argument("--sans-agregations", action="store_true",
                     help="ne pas relancer préparation BI, résumé technique et benchmark")
     args = ap.parse_args(argv)
+    import importer_capture
     try:
-        importer(args.fichier, args.verifier, args.force, not args.sans_agregations)
-    except ReleveInvalide as exc:
-        log(f"[ERREUR] relevé refusé : {exc}")
+        importer_fichiers(args.fichiers, args.verifier, args.force, not args.sans_agregations)
+    except (ReleveInvalide, importer_capture.CaptureInvalide) as exc:
+        log(f"[ERREUR] fichier refusé : {exc}")
         return 2
     except Exception as exc:  # noqa: BLE001
         log(f"[ERREUR] import interrompu : {exc!r}")

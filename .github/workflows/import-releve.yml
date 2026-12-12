@@ -4,9 +4,11 @@ name: Import d'un relevé navigateur
 # scripts/releve_navigateur.js, voir docs/releve_navigateur.md). Le dépôt peut se faire depuis
 # l'interface web de GitHub : « Add file » > « Upload files » dans data/releves/, sur main.
 #
-# Le workflow importe le relevé le plus récent (scripts/importer_releve.py : contrôle de
-# l'empreinte, scrapers rejoués sur le relevé, agrégations), retire les fichiers de relevé
-# du dépôt (ils restent dans l'historique git) et commite les données.
+# Le workflow importe le relevé le plus récent et toutes les captures de pages
+# (scripts/capture_page.js) déposées avec lui (scripts/importer_releve.py : contrôles,
+# scrapers rejoués sur le relevé, lecture des captures, agrégations), retire les fichiers
+# déposés (ils restent dans l'historique git ; les captures sont archivées dans
+# data/umoa_titres/captures_pages/) et commite les données.
 
 on:
   push:
@@ -51,18 +53,16 @@ jobs:
             echo "fichier=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Le nom porte la date (umoa_releve_AAAA-MM-JJ) : le dernier dans l'ordre est le plus récent.
-          dernier=$(printf '%s\n' "${releves[@]}" | sort | tail -n 1)
-          echo "fichier=$dernier" >> "$GITHUB_OUTPUT"
-          for f in "${releves[@]}"; do
-            [ "$f" = "$dernier" ] || echo "::notice::$f écarté au profit de $dernier, plus récent."
-          done
-          python scripts/importer_releve.py "$dernier"
+          # L'importeur garde le relevé le plus récent (le nom porte la date) et toutes les captures.
+          echo "fichier=$(printf '%s\n' "${releves[@]}" | sort | tail -n 1)" >> "$GITHUB_OUTPUT"
+          echo "nombre=${#releves[@]}" >> "$GITHUB_OUTPUT"
+          python scripts/importer_releve.py "${releves[@]}"
 
       - name: Commit et push des données importées
         if: steps.import.outputs.fichier != ''
         env:
           FICHIER: ${{ steps.import.outputs.fichier }}
+          NOMBRE: ${{ steps.import.outputs.nombre }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -73,7 +73,11 @@ jobs:
             echo "Aucune donnée nouvelle dans le relevé."
             exit 0
           fi
-          git commit -m "Import du relevé navigateur $(basename "$FICHIER")"
+          if [ "$NOMBRE" -gt 1 ]; then
+            git commit -m "Import de $NOMBRE fichiers navigateur (dernier : $(basename "$FICHIER"))"
+          else
+            git commit -m "Import du relevé navigateur $(basename "$FICHIER")"
+          fi
           for i in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             echo "Tentative $i échouée, on retente..."

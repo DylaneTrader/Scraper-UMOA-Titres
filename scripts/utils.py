@@ -97,6 +97,8 @@ def log(message: str) -> None:
 
 #: Entrée du journal de conformité écrite par scripts/importer_releve.py.
 CLE_RELEVE_NAVIGATEUR = "umoatitres.org (relevé navigateur)"
+#: Entrée du journal écrite par scripts/importer_capture.py (capture d'une page, sans requête).
+CLE_CAPTURE_PAGE = "umoatitres.org (capture de page)"
 #: Au-delà, un relevé navigateur est jugé trop ancien. Rythme prévu : un relevé chaque vendredi
 #: soir (courbe hebdomadaire, environ trois adjudications par semaine), avec trois jours de marge.
 RELEVE_NAVIGATEUR_VALIDITE_JOURS = 10
@@ -122,22 +124,30 @@ def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None,
     import json
     chemin = DATA / "sources_conformite.json"
     try:
-        entree = json.loads(chemin.read_text(encoding="utf-8")).get(CLE_RELEVE_NAVIGATEUR) or {}
-        date = dt.datetime.fromisoformat(str(entree["releve_le"]).replace("Z", "+00:00"))
-    except (OSError, ValueError, KeyError, TypeError):
+        journal = json.loads(chemin.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return None
-    if date.tzinfo is None:
-        date = date.replace(tzinfo=dt.timezone.utc)
     aujourdhui = aujourdhui or dt.datetime.now(dt.timezone.utc)
-    if (aujourdhui - date).days >= RELEVE_NAVIGATEUR_VALIDITE_JOURS:
-        return None
-    releves = set(entree.get("flux_releves") or _TOUS_LES_FLUX)
-    interdits = set(entree.get("flux_interdits") or ())
-    if set(flux) <= releves:
-        return f"{date:%d/%m/%Y}", "relevé"
-    if set(flux) <= releves | interdits:
-        return f"{date:%d/%m/%Y}", "interdit"
-    return None
+    interdit = None
+    # Une capture de page (scripts/importer_capture.py) couvre les flux qu'elle a lus.
+    for cle in (CLE_RELEVE_NAVIGATEUR, CLE_CAPTURE_PAGE):
+        entree = journal.get(cle) or {} if isinstance(journal, dict) else {}
+        try:
+            date = dt.datetime.fromisoformat(str(entree["releve_le"]).replace("Z", "+00:00"))
+        except (ValueError, KeyError, TypeError):
+            continue
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=dt.timezone.utc)
+        if (aujourdhui - date).days >= RELEVE_NAVIGATEUR_VALIDITE_JOURS:
+            continue
+        defaut = _TOUS_LES_FLUX if cle == CLE_RELEVE_NAVIGATEUR else ()
+        releves = set(entree.get("flux_releves") or defaut)
+        interdits = set(entree.get("flux_interdits") or ())
+        if releves and set(flux) <= releves:
+            return f"{date:%d/%m/%Y}", "relevé"
+        if interdit is None and set(flux) <= releves | interdits and (releves | interdits):
+            interdit = (f"{date:%d/%m/%Y}", "interdit")
+    return interdit
 
 
 def sortie_erreur(nom_script: str, exc: Exception, releve_navigateur: bool = False) -> None:
