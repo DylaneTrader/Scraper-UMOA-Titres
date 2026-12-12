@@ -99,3 +99,32 @@ def test_import_fusionne_avec_l_historique(tmp_path, monkeypatch):
     h = ecrit["h"]
     assert resultat["dates_nouvelles"] == ["04/12/2026"] and resultat["derniere"] == "04/12/2026"
     assert len(h) == 2 + 2 * len(MATURITES) and h["Date"].min() == pd.Timestamp(2026, 11, 20)
+
+
+TEXTE_LTV = """LISTE DES TITRES PUBLICS EMIS PAR VOIE D'ADJUDICATION EN VIE
+Au 30 novembre 2026, sur le MTP, le Bénin compte au total 3 Titres en Vie pour un Encours Total de 1 060,00 Milliards
+Obligations Assimilables du Trésor
+BJ0000002002 3 ans 0,14 an 19.janv.24 19.janv.27 15,75 5,75 A IF
+BJ0000002085 10 ans 7,44 ans 08.mai.24 08.mai.34 1 032,32 6,25 A ACD 2
+Total Obligations Assimilables du Trésor 1 048,07 Milliards de F CFA
+Bons Assimilables du Trésor
+BJ0000002754 6 mois 0,03 an 12.juin.26 10.déc.26 11,93 A IF
+Total Bons Assimilables du Trésor 11,93 Milliards de F CFA
+"""
+
+
+def test_liste_des_titres_en_vie():
+    assert F.est_liste_titres_en_vie(TEXTE_LTV)
+    t = F.lire_titres_en_vie(TEXTE_LTV, "UT-LTV-30.11.2026.pdf")
+    assert len(t) == 3 and (t["Date d'arrêté"] == pd.Timestamp(2026, 11, 30)).all()
+    oat = t.set_index("ISIN").loc["BJ0000002085"]
+    assert oat["Encours (milliards FCFA)"] == pytest.approx(1032.32) and oat["Différé (années)"] == 2
+    assert oat["Mode d'amortissement"] == "ACD" and oat["Échéance"] == pd.Timestamp(2034, 5, 8)
+    bat = t.set_index("ISIN").loc["BJ0000002754"]
+    assert bat["Instrument"] == "BAT" and pd.isna(bat["Taux coupon (%)"])
+    assert bat["Échéance"] == pd.Timestamp(2026, 12, 10) and bat["Maturité (mois)"] == pytest.approx(6)
+
+
+def test_liste_incomplete_refusee():
+    with pytest.raises(F.FichierInvalide, match="titres lus"):
+        F.lire_titres_en_vie(TEXTE_LTV.replace("BJ0000002002 3 ans", "XX 3 ans"), "ltv.pdf")

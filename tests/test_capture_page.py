@@ -202,3 +202,37 @@ def test_adresse_du_favori_de_capture():
     adresse = importer_releve.bookmarklet(importer_releve.SCRIPT_CAPTURE)
     assert adresse.startswith("javascript:") and "umoa-capture" in adresse
     assert "fetch" not in adresse and "wp-json" not in adresse.replace("wp-json%2F", "wp-json/")
+
+
+# ---------------------------------------------- page Émissions du site refondu (12/12/2026)
+def _capture_emissions():
+    entetes = ["", "Émetteur", "Instrument", "Date de l'opération", "Date de valeur", "Échéance",
+               "Maturité (mois)", "Montant (millions de FCFA)", "Montant soumis (millions de FCFA)", ""]
+    def ligne(*c):
+        return {"cellules": ["", *c, "Plus d'infos"]}
+    realisees = {"titre": "{title}", "entetes": entetes, "lignes": [
+        ligne("SénégalES (Titre 3)", "OAT", "04/12/2026", "07/12/2026", "07/12/2031", "60", "70 000", "32 481,67"),
+        ligne("SénégalES (Titre 1)", "BAT", "04/12/2026", "07/12/2026", "08/12/2026", "0,07", "-8 000", "-5 000"),
+        ligne("Niger", "OAT", "07/12/2026", "08/12/2026", "08/12/2031", "60", "80 000", "87 399,23"),
+    ]}
+    planifiees = {"titre": "{title}", "entetes": entetes, "lignes": [
+        ligne("Côte d’Ivoire", "—", "29/12/2026", "30/12/2026", "—", "—", "75 000", "—"),
+        ligne("Togo", "—", "13/11/2026", "16/11/2026", "—", "—", "25 000", "—"),
+        ligne("Niger", "OAT", "07/12/2026", "08/12/2026", "08/12/2031", "60", "80 000", "87 399,23"),
+    ]}
+    return {"format": "umoa-capture", "version": 1, "capture_le": "2026-12-12T19:02:55Z",
+            "page": {"url": "https://umoatitres.org/emissions/", "titre": "Émissions", "h1": "Émissions"},
+            "tableaux": [realisees, planifiees], "definitions": []}
+
+
+def test_page_emissions_pastille_rachat_planifiee_et_doublons():
+    import importer_capture
+    flux, notes = importer_capture.extraire(_capture_emissions())
+    passe = flux["passe"]
+    assert len(passe) == 3                                   # la ligne répétée n'est lue qu'une fois
+    senegal = passe[0]
+    assert senegal["pays"] == "Sénégal" and senegal["tl"] == "ES (Titre 3)" and senegal["eta"] == "réalisée"
+    rachat = passe[1]
+    assert rachat["mt"] == -8000 and rachat["pre"] == "Rachat simultané"
+    assert [r["pays"] for r in flux["planifiee"]] == ["Côte d’Ivoire"]   # passée sans résultat : écartée
+    assert not flux["avenir"] and any("déjà lues" in n for n in notes)

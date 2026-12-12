@@ -15,7 +15,11 @@ Fichiers reconnus :
     « Maturité ». La date vient du titre de la feuille (« Togo - COURBE DES TAUX 06/11/2026 »),
     à défaut du nom du fichier. Les points sont fusionnés avec l'historique consolidé comme le
     fait scrape_courbes_taux.py (clé date + pays + maturité, le fichier l'emportant) ;
-  * **rapports mensuels** du marché primaire (« Synthèse du Marché primaire des Titres
+  * **liste mensuelle des titres en vie** (PDF « Liste des titres publics émis par voie
+    d'adjudication en vie », UT-LTV-JJ.MM.AAAA.pdf) : un titre par ligne (ISIN, maturité,
+    dates de valeur et d'échéance, encours, coupon, amortissement), contrôlé contre le nombre
+    de titres et les encours annoncés par pays. Ajoutée à data/umoa_titres/titres_en_vie/ ;
+  * **autres rapports mensuels** du marché primaire (« Synthèse du Marché primaire des Titres
     Publics », « Liste des titres publics émis par voie d'adjudication en vie ») : archivés tels
     quels dans data/umoa_titres/rapports_mensuels/, leur lecture sera ajoutée une fois le
     premier fichier réel examiné ;
@@ -149,11 +153,150 @@ def lire_courbes(contenu: bytes, nom: str) -> pd.DataFrame:
     return points.reset_index(drop=True)
 
 
+# --------------------------------------------------------- liste mensuelle des titres en vie
+ARCHIVE_TITRES_EN_VIE = DATA / "umoa_titres" / "titres_en_vie"
+FICHIER_TITRES_EN_VIE = ARCHIVE_TITRES_EN_VIE / "titres_en_vie.csv"
+_MOIS_COURTS = {"janv": 1, "fevr": 2, "mars": 3, "avr": 4, "mai": 5, "juin": 6, "juil": 7,
+                "aout": 8, "sept": 9, "oct": 10, "nov": 11, "dec": 12}
+_MOIS_LONGS = {"janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
+               "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "decembre": 12}
+#: Une ligne de titre : ISIN, maturité à l'émission, durée restante, date de valeur, échéance,
+#: encours (milliards), coupon (absent pour un BAT), périodicité, amortissement, différé.
+_LIGNE_TITRE = re.compile(
+    r"^\s*(?P<isin>[A-Z]{2}[A-Z0-9]{9}\d)\s+(?P<mat>\d+(?:,\d+)?\s*(?:ans?|mois))\s+"
+    r"(?P<reste>\d+(?:,\d+)?)\s*ans?\s+(?P<valeur>\d{1,2}\.\S+?\.\d{2})\s+"
+    r"(?P<echeance>\d{1,2}\.\S+?\.\d{2})\s+(?P<encours>\d{1,3}(?:[ \u202f]\d{3})*,\d{2})\s+"
+    r"(?:(?P<coupon>\d+,\d+)\s+)?(?P<periodicite>[A-Z])\s+(?P<amortissement>[A-Z]+)"
+    r"(?:\s+(?P<differe>\d+))?\s*$")
+_EN_TETE_PAYS = re.compile(r"Au\s+(?P<jour>\d{1,2})\s+(?P<mois>[a-zéû ]+?)\s+(?P<annee>\d{4}),\s+sur le MTP,"
+                           r".*?compte au total\s+(?P<nombre>\d+)\s+Titres en Vie pour un Encours Total de\s+"
+                           r"(?P<encours>[\d \u202f]+,\d{2})", re.I)
+_TOTAL = re.compile(r"Total (?P<sorte>Obligations|Bons) Assimilables du Tr[ée]sor\s+(?P<encours>[\d \u202f]+,\d{2})")
+
+
+class _Pdf(Exception):
+    pass
+
+
+def _nombre_fr(texte: str) -> float:
+    return float(str(texte).replace("\u202f", "").replace(" ", "").replace(",", "."))
+
+
+def _date_courte(texte: str) -> pd.Timestamp:
+    """« 19.janv.24 » -> 2024-01-19."""
+    jour, mois, annee = texte.split(".")
+    numero = _MOIS_COURTS.get(sans_accents(mois).rstrip(".")[:4]) or _MOIS_COURTS.get(sans_accents(mois)[:3])
+    if numero is None:
+        raise FichierInvalide(f"mois illisible : {texte}")
+    return pd.Timestamp(2000 + int(annee), numero, int(jour))
+
+
+def texte_pdf(contenu: bytes) -> str:
+    import pdfplumber
+    try:
+        with pdfplumber.open(io.BytesIO(contenu)) as pdf:
+            return "\n".join(page.extract_text() or "" for page in pdf.pages)
+    except Exception as exc:  # noqa: BLE001 (pdfminer : erreurs de natures diverses)
+        raise FichierInvalide(f"PDF illisible ({exc})") from exc
+
+
+def est_liste_titres_en_vie(texte: str) -> bool:
+    t = sans_accents(texte[:4000]).replace("\n", " ")
+    return "titres publics" in t and "en vie" in t and "adjudication" in t
+
+
+def lire_titres_en_vie(texte: str, nom: str) -> pd.DataFrame:
+    """Titres en vie par pays et par instrument, contrôlés contre les totaux du document."""
+    lignes, controles, pays, sorte, arrete = [], [], "", "", None
+    for ligne in texte.splitlines():
+        entete = _EN_TETE_PAYS.search(ligne.replace("nov embre", "novembre"))
+        if entete:
+            pays = detecter_pays(ligne)
+            mois = _MOIS_LONGS.get(sans_accents(entete["mois"]).replace(" ", ""))
+            if mois:
+                arrete = pd.Timestamp(int(entete["annee"]), mois, int(entete["jour"]))
+            controles.append({"pays": pays, "nombre": int(entete["nombre"]),
+                              "encours": _nombre_fr(entete["encours"]), "sortes": {}})
+            sorte = "OAT"      # chaque pays ouvre sur ses obligations, puis ses bons
+            continue
+        t = sans_accents(ligne)
+        if "obligations assimilables" in t and "total" not in t:
+            sorte = "OAT"
+        elif "bons assimilables" in t and "total" not in t:
+            sorte = "BAT"
+        total = _TOTAL.search(ligne)
+        if total and controles:
+            controles[-1]["sortes"]["OAT" if total["sorte"] == "Obligations" else "BAT"] = _nombre_fr(total["encours"])
+            continue
+        m = _LIGNE_TITRE.match(ligne)
+        if not m:
+            continue
+        if not pays:
+            raise FichierInvalide(f"{nom} : titre {m['isin']} avant tout en-tête de pays")
+        lignes.append({
+            "Pays": pays, "Instrument": sorte or ("BAT" if m["coupon"] is None else "OAT"),
+            "ISIN": m["isin"], "Maturité à l'émission": re.sub(r"\s+", " ", m["mat"]),
+            "Maturité (mois)": maturite_en_annees(m["mat"]) * 12,
+            "Durée moyenne restante (années)": _nombre_fr(m["reste"]),
+            "Date de valeur": _date_courte(m["valeur"]), "Échéance": _date_courte(m["echeance"]),
+            "Encours (milliards FCFA)": _nombre_fr(m["encours"]),
+            "Taux coupon (%)": _nombre_fr(m["coupon"]) if m["coupon"] else float("nan"),
+            "Périodicité": m["periodicite"], "Mode d'amortissement": m["amortissement"],
+            "Différé (années)": float(m["differe"]) if m["differe"] else float("nan"),
+        })
+    titres = pd.DataFrame(lignes)
+    if titres.empty or arrete is None:
+        raise FichierInvalide(f"{nom} : aucun titre ou date d'arrêté introuvable")
+    titres.insert(0, "Date d'arrêté", arrete)
+    ecarts = []
+    for c in controles:
+        du_pays = titres[titres["Pays"] == c["pays"]]
+        if len(du_pays) != c["nombre"]:
+            ecarts.append(f"{c['pays']} : {len(du_pays)} titres lus, {c['nombre']} annoncés")
+        if abs(du_pays["Encours (milliards FCFA)"].sum() - c["encours"]) > 0.05 + 0.005 * len(du_pays):
+            ecarts.append(f"{c['pays']} : encours lu {du_pays['Encours (milliards FCFA)'].sum():.2f}, "
+                          f"annoncé {c['encours']:.2f}")
+        for instrument, attendu in c["sortes"].items():
+            lu = du_pays.loc[du_pays["Instrument"] == instrument, "Encours (milliards FCFA)"].sum()
+            if abs(lu - attendu) > 0.05 + 0.005 * len(du_pays):
+                ecarts.append(f"{c['pays']} {instrument} : encours lu {lu:.2f}, annoncé {attendu:.2f}")
+    if ecarts or not controles:
+        raise FichierInvalide(f"{nom} : lecture incomplète ({'; '.join(ecarts) or 'aucun total de contrôle'})")
+    return titres
+
+
+def integrer_titres_en_vie(titres: pd.DataFrame) -> dict:
+    """Ajoute la liste du mois à l'historique (clé : date d'arrêté + ISIN, la liste l'emporte)."""
+    ARCHIVE_TITRES_EN_VIE.mkdir(parents=True, exist_ok=True)
+    ancien = (pd.read_csv(FICHIER_TITRES_EN_VIE, parse_dates=["Date d'arrêté", "Date de valeur", "Échéance"])
+              if FICHIER_TITRES_EN_VIE.exists() else pd.DataFrame(columns=titres.columns))
+    arrete = titres["Date d'arrêté"].iloc[0]
+    garde = ancien[pd.to_datetime(ancien["Date d'arrêté"]) != arrete] if not ancien.empty else ancien
+    historique = (pd.concat([garde, titres], ignore_index=True)
+                  .sort_values(["Date d'arrêté", "Pays", "Instrument", "Échéance", "ISIN"]).reset_index(drop=True))
+    historique.to_csv(FICHIER_TITRES_EN_VIE, index=False, encoding="utf-8-sig")
+    return {"arrete": f"{arrete:%d/%m/%Y}", "titres": len(titres),
+            "encours_milliards": round(float(titres["Encours (milliards FCFA)"].sum()), 2),
+            "mois_dans_l_historique": int(pd.to_datetime(historique["Date d'arrêté"]).nunique())}
+
+
+def nouveaux_titres_du_mois(titres: pd.DataFrame) -> pd.DataFrame:
+    """Titres de la liste mis en place dans le mois d'arrêté et absents des adjudications connues."""
+    import scrape_emissions_primaire as primaire
+    arrete = titres["Date d'arrêté"].iloc[0]
+    du_mois = titres[(titres["Date de valeur"].dt.year == arrete.year) & (titres["Date de valeur"].dt.month == arrete.month)]
+    connus = set(primaire.lire_historique(primaire.FICHIER_CSV)["ISIN"].dropna().astype(str).str.upper())
+    return du_mois[~du_mois["ISIN"].str.upper().isin(connus)]
+
+
 def genre(chemin: Path) -> str:
     """« courbes », « rapport » ou « autre », d'après le nom puis le contenu du fichier."""
     nom = sans_accents(Path(chemin).name)
     if "courbe" in nom:
         return "courbes"
+    if Path(chemin).suffix.lower() == ".pdf" and ("ltv" in nom or "en vie" in nom or "en-vie" in nom
+                                                  or "en_vie" in nom):
+        return "titres_en_vie"
     if any(m in nom for m in ("synthese", "titres publics", "titres_publics", "titres-publics",
                               "en vie", "en_vie", "en-vie", "marche primaire", "marche-primaire")):
         return "rapport"
@@ -163,7 +306,14 @@ def genre(chemin: Path) -> str:
             return "courbes"
         except FichierInvalide:
             pass
-    return "rapport" if Path(chemin).suffix.lower() == ".pdf" else "autre"
+    if Path(chemin).suffix.lower() == ".pdf":
+        try:
+            if est_liste_titres_en_vie(texte_pdf(Path(chemin).read_bytes())):
+                return "titres_en_vie"
+        except FichierInvalide:
+            pass
+        return "rapport"
+    return "autre"
 
 
 def integrer_courbes(points: pd.DataFrame) -> dict:
@@ -228,6 +378,21 @@ def importer(fichiers: list[Path], verifier_seulement: bool = False) -> list[dic
             if not verifier_seulement:
                 date = pd.Timestamp(dates[-1])
                 archiver(chemin, ARCHIVE_COURBES, f"COURBES-DE-TAUX-{date:%Y-%m-%d}{chemin.suffix.lower()}")
+        elif sorte == "titres_en_vie":
+            titres = lire_titres_en_vie(texte_pdf(chemin.read_bytes()), chemin.name)
+            arrete = titres["Date d'arrêté"].iloc[0]
+            entree.update(arrete=f"{arrete:%d/%m/%Y}", titres=len(titres),
+                          encours_milliards=round(float(titres["Encours (milliards FCFA)"].sum()), 2))
+            log(f"{chemin.name} : titres en vie au {entree['arrete']}, {len(titres)} titres, "
+                f"encours {entree['encours_milliards']:,.2f} milliards FCFA (totaux du document vérifiés).")
+            nouveaux = nouveaux_titres_du_mois(titres)
+            entree["nouveaux_du_mois"] = len(nouveaux)
+            if len(nouveaux):
+                log(f"  {len(nouveaux)} titres mis en place en {arrete:%m/%Y} absents des adjudications connues : "
+                    + ", ".join(f"{r.Pays} {r.Instrument} {r.ISIN}" for r in nouveaux.itertuples()))
+            if not verifier_seulement:
+                integrer_titres_en_vie(titres)
+                archiver(chemin, ARCHIVE_TITRES_EN_VIE)
         else:
             log(f"{'::warning::' if sorte == 'autre' else ''}{chemin.name} : "
                 f"{'rapport mensuel' if sorte == 'rapport' else 'fichier non reconnu'}, archivé dans "

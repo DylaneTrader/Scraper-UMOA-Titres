@@ -184,3 +184,27 @@ sous la cellule « Maturité », date du titre de la feuille ou du nom du fichie
 avec l'historique. Il archive les rapports mensuels dans `data/umoa_titres/rapports_mensuels/`,
 en attendant d'en ajouter la lecture d'après les premiers fichiers réels. Aucune requête n'est
 faite au site.
+
+
+## Marche à suivre hebdomadaire (depuis le 12/12/2026)
+
+Chaque vendredi soir, et le dernier jour ouvré du mois :
+
+1. page « Émissions » : cliquer le favori « Capture UMOA ». La page montre les vingt dernières
+   opérations réalisées (environ deux semaines), les émissions à venir et le calendrier
+   prévisionnel. Elle ne donne ni ISIN, ni taux, ni montant retenu ; une semaine sans capture
+   laisse un trou que seule la fiche de chaque séance peut combler ;
+2. pour chaque séance de la semaine : bouton « Plus d'infos », puis le favori sur la fiche de la
+   séance (ISIN, montants retenus, taux et prix). Une fiche lue avec ISIN remplace la ligne
+   partielle venue de la page Émissions ;
+3. page « Courbes des taux » : « Télécharger Rapport Excel » sur la courbe du vendredi (ou le
+   fichier « XLS COURBES DE TAUX au … » de la liste) ;
+4. en début de mois, page « Marché primaire » : le PDF « Liste des titres publics émis par voie
+   d'adjudication en vie » du mois écoulé ;
+5. dépôt de tous les fichiers dans `data/releves/` (« Add file » > « Upload files »).
+
+Les captures successives se chevauchent sans risque : une séance déjà dans l'historique n'est
+pas ajoutée deux fois (ISIN et date, ou pays et date sans ISIN), et les fichiers à venir et le
+calendrier sont fusionnés opération par opération. Les rachats, publiés en montants négatifs,
+restent dans l'historique avec la précision « Rachat simultané », comme ceux de l'ancien site :
+les tables BI les écartent des émissions retenues.

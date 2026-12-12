@@ -232,6 +232,27 @@ def valeur(cle: str, texte: str, entete: str):
     return texte
 
 
+#: « SénégalES (Titre 3) » : la page Émissions colle au pays une pastille « ES (Titre n) »
+#: (émission simultanée, rang du titre) ou « OS ».
+_EMETTEUR_ET_TITRE = re.compile(r"^(?P<pays>.*?)\s*(?P<titre>(?:ES|OS)\s*(?:\(\s*Titre\s*\d+\s*\))?)\s*$")
+
+
+def separer_emetteur(brute: dict) -> None:
+    """Pays et pastille d'émission (type et rang du titre) lus dans la même cellule."""
+    texte = str(brute.get("pays") or "")
+    m = _EMETTEUR_ET_TITRE.match(texte)
+    if m and detecter_pays(m.group("pays")):
+        brute["pays"] = m.group("pays").strip()
+        brute.setdefault("tl", m.group("titre").strip())
+
+
+def marquer_rachat(brute: dict) -> None:
+    """Un rachat est publié en montants négatifs : il reste dans l'historique comme ceux de
+    l'API, avec la précision « Rachat simultané » qui le met à part dans les tables BI."""
+    if any(isinstance(brute.get(c), (int, float)) and brute[c] < 0 for c in ("mt", "ms", "mr")):
+        brute.setdefault("pre", "Rachat simultané")
+
+
 # ------------------------------------------------------------- lecture des tableaux
 def _ligne_vers_brute(cles, entetes, cellules) -> dict:
     brute = {}
@@ -286,6 +307,8 @@ def lignes_de_tableau(tableau: dict) -> tuple[list[dict], str]:
             liens = [h for h in ligne.get("liens") or [] if "/emission/" in h]
             if liens:
                 brute["url"] = liens[0]
+            separer_emetteur(brute)
+            marquer_rachat(brute)
             if brute:
                 resultat.append(brute)
         return resultat, "en lignes"
@@ -324,7 +347,11 @@ def statut(brute: dict, jour_capture: int, titre: str) -> str:
     if any(brute.get(c) is not None for c in RESULTATS):
         return "passe"
     if brute.get("ref") and brute["ref"] >= jour_capture:
-        return "planifiee" if "planif" in contexte else "avenir"
+        # Opération annoncée : instrument et échéance connus. Opération seulement planifiée
+        # (calendrier prévisionnel) : un montant, ni instrument ni échéance.
+        if "planif" in contexte or not (brute.get("ins") or brute.get("ech")):
+            return "planifiee"
+        return "avenir"
     return ""
 
 
@@ -333,6 +360,8 @@ def extraire(capture: dict) -> tuple[dict, list[str]]:
     commun = valeurs_de_page(capture)
     jour = int(str(capture.get("capture_le") or "")[:10].replace("-", "") or 0)
     flux, notes = {"passe": [], "avenir": [], "planifiee": []}, []
+    # Une même opération peut figurer dans deux onglets de la page (réalisées et planifiées).
+    vues = {"passe": set(), "avenir": set(), "planifiee": set()}
     for i, tableau in enumerate(capture.get("tableaux") or [], 1):
         nom = tableau.get("titre") or tableau.get("legende") or f"tableau {i}"
         lignes, lecture = lignes_de_tableau(tableau)
@@ -340,7 +369,7 @@ def extraire(capture: dict) -> tuple[dict, list[str]]:
             entetes = ", ".join(e for e in tableau.get("entetes") or [] if e)[:120]
             notes.append(f"{nom} : non reconnu (en-têtes : {entetes or 'aucun'})")
             continue
-        comptes = {"passe": 0, "avenir": 0, "planifiee": 0, "": 0}
+        comptes = {"passe": 0, "avenir": 0, "planifiee": 0, "": 0, "doublons": 0}
         for brute in lignes:
             for cle, v in commun.items():
                 brute.setdefault(cle, v)
@@ -348,11 +377,19 @@ def extraire(capture: dict) -> tuple[dict, list[str]]:
                 comptes[""] += 1
                 continue
             s = statut(brute, jour, f"{nom} {(capture.get('page') or {}).get('url', '')}")
+            if s == "passe":
+                brute.setdefault("eta", "réalisée")
+            empreinte_ligne = json.dumps(brute, sort_keys=True, ensure_ascii=False)
+            if s and empreinte_ligne in vues[s]:
+                comptes["doublons"] += 1
+                continue
             comptes[s] += 1
             if s:
+                vues[s].add(empreinte_ligne)
                 flux[s].append(brute)
         notes.append(f"{nom} : lu {lecture}, {comptes['passe']} réalisées, {comptes['avenir']} à venir, "
-                     f"{comptes['planifiee']} planifiées, {comptes['']} écartées")
+                     f"{comptes['planifiee']} planifiées, {comptes['']} écartées"
+                     + (f", {comptes['doublons']} déjà lues dans un autre tableau" if comptes["doublons"] else ""))
     return flux, notes
 
 
@@ -393,6 +430,14 @@ def integrer_passees(rows: list[dict]) -> int:
     nouvelles = source[~connues]
     if nouvelles.empty:
         return 0
+    # Une séance déjà lue sans ISIN (page Émissions : ni ISIN, ni taux) puis relue avec ses
+    # résultats (fiche de la séance) : la lecture complète remplace la lecture partielle.
+    avec_isin = nouvelles["ISIN"].fillna("").astype(str).str.strip() != ""
+    partielles = (historique["ISIN"].fillna("").astype(str).str.strip() == "") & \
+        _pays_date(historique).isin(set(_pays_date(nouvelles[avec_isin])))
+    if partielles.any():
+        log(f"  {int(partielles.sum())} lignes sans ISIN remplacées par la lecture complète de leur séance")
+        historique = historique[~partielles]
     dates = nouvelles["Date de l'opération"]
     log(f"  {len(nouvelles)} lignes d'adjudication nouvelles ({dates.min()} -> {dates.max()})")
     passees = umoa_api.fusionner(historique, nouvelles[primaire.ORDRE], umoa_api.cle_emission, "capture")
