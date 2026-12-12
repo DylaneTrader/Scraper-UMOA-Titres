@@ -95,5 +95,35 @@
     ],
     "requetes_derniere_execution": 2,
     "urls_refusees": []
+  },
+  "umoatitres.org (fichiers téléchargés)": {
+    "domaine": "umoatitres.org",
+    "mode": "fichiers publiés par le site, téléchargés à la main dans un navigateur puis déposés dans data/releves/ (scripts/importer_fichiers_site.py), sans requête automatique",
+    "releve_le": "2026-12-12T19:00:37+00:00",
+    "importe_le": "2026-12-12T19:00:37+00:00",
+    "requetes_derniere_execution": 0,
+    "flux_releves": [
+      "courbes"
+    ],
+    "fichiers": [
+      {
+        "fichier": "UMOA_Courbes_Taux_04-12-2026.xlsx",
+        "genre": "courbes",
+        "points": 122,
+        "pays": 8,
+        "dates": [
+          "04/12/2026"
+        ]
+      },
+      {
+        "fichier": "UMOA_Courbes_Taux_27-11-2026.xlsx",
+        "genre": "courbes",
+        "points": 122,
+        "pays": 8,
+        "dates": [
+          "27/11/2026"
+        ]
+      }
+    ]
   }
 }
