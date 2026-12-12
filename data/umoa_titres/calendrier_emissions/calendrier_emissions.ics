@@ -3883,16 +3883,6 @@ URL:https://www.umoatitres.org/fr/emission/emission-simultanee-du-tresor-d
  u-mali-du-14-05-2025/
 END:VEVENT
 BEGIN:VEVENT
-UID:41749-emission@umoatitres.org
-DTSTAMP:20250522T105728Z
-DTSTART;VALUE=DATE:20250509
-DTEND;VALUE=DATE:20250510
-SUMMARY:Bénin — Autre
-DESCRIPTION:Rachat du Trésor du Bénin du 09.05.2025
-URL:https://www.umoatitres.org/fr/emission/rachat-du-tresor-du-benin-du-09
- -05-2025/
-END:VEVENT
-BEGIN:VEVENT
 UID:41283-emission@umoatitres.org
 DTSTAMP:20250423T114122Z
 DTSTART;VALUE=DATE:20250509
@@ -3911,6 +3901,16 @@ SUMMARY:Guinée-Bissau — Autre
 DESCRIPTION:Rachat et Émission du Trésor de Guinée-Bissau du 09.05.2025
 URL:https://www.umoatitres.org/fr/emission/rachat-et-emission-du-tresor-de
  -guinee-bissau-du-09-05-2025/
+END:VEVENT
+BEGIN:VEVENT
+UID:41749-emission@umoatitres.org
+DTSTAMP:20250522T105728Z
+DTSTART;VALUE=DATE:20250509
+DTEND;VALUE=DATE:20250510
+SUMMARY:Bénin — Autre
+DESCRIPTION:Rachat du Trésor du Bénin du 09.05.2025
+URL:https://www.umoatitres.org/fr/emission/rachat-du-tresor-du-benin-du-09
+ -05-2025/
 END:VEVENT
 BEGIN:VEVENT
 UID:41474-emission@umoatitres.org

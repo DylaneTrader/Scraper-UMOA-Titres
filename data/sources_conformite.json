@@ -99,31 +99,37 @@
   "umoatitres.org (fichiers téléchargés)": {
     "domaine": "umoatitres.org",
     "mode": "fichiers publiés par le site, téléchargés à la main dans un navigateur puis déposés dans data/releves/ (scripts/importer_fichiers_site.py), sans requête automatique",
-    "releve_le": "2026-12-12T19:00:37+00:00",
-    "importe_le": "2026-12-12T19:00:37+00:00",
+    "releve_le": "2026-12-12T19:10:12+00:00",
+    "importe_le": "2026-12-12T19:10:12+00:00",
     "requetes_derniere_execution": 0,
-    "flux_releves": [
-      "courbes"
-    ],
+    "flux_releves": [],
     "fichiers": [
       {
-        "fichier": "UMOA_Courbes_Taux_04-12-2026.xlsx",
-        "genre": "courbes",
-        "points": 122,
-        "pays": 8,
-        "dates": [
-          "04/12/2026"
-        ]
-      },
-      {
-        "fichier": "UMOA_Courbes_Taux_27-11-2026.xlsx",
-        "genre": "courbes",
-        "points": 122,
-        "pays": 8,
-        "dates": [
-          "27/11/2026"
-        ]
+        "fichier": "UT-LTV-30.11.2026.pdf",
+        "genre": "titres_en_vie",
+        "arrete": "30/11/2026",
+        "titres": 922,
+        "encours_milliards": 24212.75,
+        "nouveaux_du_mois": 2
       }
     ]
+  },
+  "umoatitres.org (capture de page)": {
+    "domaine": "umoatitres.org",
+    "mode": "capture de la page affichée dans un navigateur, sans requête (scripts/capture_page.js)",
+    "releve_le": "2026-12-12T19:05:47.279Z",
+    "importe_le": "2026-12-12T19:10:00+00:00",
+    "fichier": "umoa_capture_2026-12-12_190547_emissions.json",
+    "page": "https://umoatitres.org/emissions/",
+    "requetes_derniere_execution": 0,
+    "flux_releves": [
+      "passe",
+      "avenir",
+      "planifiee"
+    ],
+    "lignes_ajoutees": {
+      "passe": 0,
+      "calendrier": 7
+    }
   }
 }
