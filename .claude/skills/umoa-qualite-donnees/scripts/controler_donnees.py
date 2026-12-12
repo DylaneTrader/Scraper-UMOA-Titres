@@ -41,9 +41,13 @@ def _lignes(df: pd.DataFrame) -> list[str]:
     return [" | ".join(map(str, r)) for r in df.itertuples(index=False)]
 
 
-# Ancienneté maximale attendue, en jours calendaires, avant alerte.
-SEUILS_FRAICHEUR = {"Marché secondaire": 14, "Courbes de taux": 14, "Cotations BRVM": 5,
-                    "Marché primaire": 21, "Calendrier": 21}
+# Ancienneté maximale attendue, en jours calendaires, avant alerte. Les données d'umoatitres.org
+# arrivent par un relevé navigateur chaque vendredi soir : la courbe du vendredi précédent
+# (7 jours) et les adjudications de la semaine ; le calendrier, par trimestre.
+SEUILS_FRAICHEUR = {"Marché secondaire": 14, "Courbes de taux": 17, "Cotations BRVM": 5,
+                    "Marché primaire": 21, "Calendrier": 35}
+#: Même valeur que utils.RELEVE_NAVIGATEUR_VALIDITE_JOURS.
+VALIDITE_RELEVE_JOURS = 10
 
 COLONNES = {
     "marche_secondaire": ["Date de transaction", "ISIN", "Prix moyen", "Rendement moyen", "Pays",
@@ -216,10 +220,14 @@ def collecte() -> list[Constat]:
     journal = json.loads(chemin.read_text(encoding="utf-8"))
     releve = _releve_navigateur(journal)
     for dom, j in journal.items():
-        # Collecte de nuit refusée par umoatitres.org, mais relevé navigateur récent importé
-        # (scripts/importer_releve.py) : les données sont à jour, le blocage reste à suivre.
-        niveau = "alerte" if releve and dom == "umoatitres.org" else "erreur"
-        suite = f" ; données du relevé navigateur du {releve}" if niveau == "alerte" else ""
+        # umoatitres.org interdit ses données aux programmes depuis le 25/11/2026 : la collecte de
+        # nuit ne le lit plus (run_all.py), ses données viennent des relevés navigateur. Le refus
+        # reste signalé en alerte ; c'est l'ancienneté du relevé qui compte.
+        niveau = "alerte" if dom == "umoatitres.org" else "erreur"
+        suite = ""
+        if dom == "umoatitres.org":
+            suite = (f" ; données du relevé navigateur du {releve}" if releve
+                     else " ; données des relevés navigateur, hors collecte de nuit")
         if j.get("robots_injoignable"):
             out.append(_c("collecte", niveau, f"{dom} : robots.txt injoignable, aucune page demandée{suite}"))
         if j.get("urls_refusees"):
@@ -230,12 +238,12 @@ def collecte() -> list[Constat]:
         out.append(_c("collecte", "alerte", "umoatitres.org : flux interdits par le robots.txt du site, "
                       f"non relevés ({', '.join(interdits)}) ; données figées à leur dernière collecte"))
     if "umoatitres.org (relevé navigateur)" in journal and not releve:
-        out.append(_c("collecte", "alerte", "umoatitres.org : dernier relevé navigateur de plus de 7 jours, "
+        out.append(_c("collecte", "alerte", f"umoatitres.org : dernier relevé navigateur de plus de {VALIDITE_RELEVE_JOURS} jours, "
                       "à refaire (docs/releve_navigateur.md)"))
     return out
 
 
-def _releve_navigateur(journal: dict, validite_jours: int = 7) -> str | None:
+def _releve_navigateur(journal: dict, validite_jours: int = VALIDITE_RELEVE_JOURS) -> str | None:
     """Date du relevé navigateur d'umoatitres.org s'il a moins de ``validite_jours`` jours.
 
     Même règle que ``utils.releve_navigateur_recent``, qui décide si la collecte de nuit

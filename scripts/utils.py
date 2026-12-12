@@ -97,8 +97,9 @@ def log(message: str) -> None:
 
 #: Entrée du journal de conformité écrite par scripts/importer_releve.py.
 CLE_RELEVE_NAVIGATEUR = "umoatitres.org (relevé navigateur)"
-#: Au-delà, un relevé navigateur ne couvre plus le blocage de la collecte de nuit.
-RELEVE_NAVIGATEUR_VALIDITE_JOURS = 7
+#: Au-delà, un relevé navigateur est jugé trop ancien. Rythme prévu : un relevé chaque vendredi
+#: soir (courbe hebdomadaire, environ trois adjudications par semaine), avec trois jours de marge.
+RELEVE_NAVIGATEUR_VALIDITE_JOURS = 10
 #: Flux d'umoatitres.org lus par chaque scraper (partagé avec importer_releve.py).
 FLUX_DES_SCRAPERS = {
     "scrape_calendrier_emissions": ("avenir", "planifiee"),
@@ -144,7 +145,7 @@ def sortie_erreur(nom_script: str, exc: Exception, releve_navigateur: bool = Fal
 
     ``releve_navigateur`` : pour les sources d'umoatitres.org. Un refus (robots.txt, HTTP 401
     ou 403) n'est alors qu'un avertissement (code 0) si un relevé navigateur de moins de
-    7 jours a été importé et qu'il couvre les flux du scraper : soit il les a relevés (les
+    ``RELEVE_NAVIGATEUR_VALIDITE_JOURS`` jours a été importé et qu'il couvre les flux du scraper : soit il les a relevés (les
     données en place sont les siennes), soit le robots.txt du site les interdisait (la
     source est figée par choix du site, la fraîcheur le signale dans le contrôle qualité).
     """

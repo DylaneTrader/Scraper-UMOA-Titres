@@ -34,8 +34,14 @@ regénérer l'adresse et mettre le favori à jour.
 
 ## Chaque semaine : faire le relevé
 
-Le bon moment est le vendredi soir ou le lundi matin, après la publication hebdomadaire des
-courbes de taux. Le relevé doit avoir moins de 7 jours (voir plus bas).
+Le rythme retenu est **un relevé chaque vendredi soir**. D'après l'historique du dépôt
+(juillet à novembre 2026) : une courbe de taux par semaine, datée du vendredi et visible au
+plus tard le lundi suivant ; environ trois adjudications par semaine (surtout mardi, mercredi
+et vendredi), publiées le soir même ; le calendrier des émissions par blocs trimestriels
+(14/07, 09/10 ; le bloc de janvier à mars 2027 est attendu début janvier). Le relevé du
+vendredi prend donc la courbe de la semaine précédente et les adjudications de la semaine ;
+le calendrier est à capturer à la sortie de chaque trimestre. Un relevé reste valable
+10 jours (voir plus bas).
 
 1. Ouvrir <https://umoatitres.org> dans Chrome.
 2. Cliquer sur le favori « Relevé UMOA ». Un bandeau bleu suit la lecture (une quinzaine
@@ -91,17 +97,17 @@ modifier.
 
 ## La collecte de nuit pendant le blocage
 
-La collecte de nuit continue d'essayer umoatitres.org chaque soir. Tant qu'un relevé
-navigateur de **moins de 7 jours** a été importé, un refus du site (robots.txt, HTTP 401 ou
-403) n'est plus qu'un avertissement, source par source :
+Depuis le 12/12/2026, la collecte de nuit (`scripts/run_all.py`, workflow « Actualisation
+des données ») ne lit plus umoatitres.org : ses trois sources (courbes, émissions,
+calendrier) échouaient chaque soir sur le `robots.txt` du site. Elle ne lance plus que le
+marché secondaire, les obligations BRVM et la BCEAO. Les données d'umoatitres.org ne viennent
+plus que des relevés navigateur, importés par le workflow « Import d'un relevé navigateur ».
+`python scripts/run_all.py --avec-umoatitres` relance les trois sources, le `robots.txt` étant
+toujours lu avant toute requête, si le site les autorise de nouveau.
 
-- courbes de taux : relevées, les données en place sont celles du relevé ;
-- émissions et calendrier : notées interdites par le `robots.txt` lors du relevé, la source
-  est figée par choix du site. Le contrôle de qualité le signale (section collecte), et la
-  fraîcheur des adjudications et du calendrier finira par passer en alerte.
-
-Passé 7 jours sans relevé, le refus redevient une erreur, et le contrôle de qualité signale
-qu'un relevé est à refaire.
+Le contrôle de qualité (section collecte) garde le refus du site en alerte et signale un
+relevé de plus de 10 jours ; sa section fraîcheur passe en alerte après 17 jours sans courbe,
+21 jours sans adjudication et 35 jours sans séance au calendrier.
 
 Toute autre panne (réponse illisible, structure changée) reste une erreur, relevé ou non.
 

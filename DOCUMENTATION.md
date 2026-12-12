@@ -510,7 +510,11 @@ Composite, que ce dépôt ne collecte pas encore.
 [`scripts/run_all.py`](scripts/run_all.py) lance les 9 scripts dans l'ordre — les
 5 scrapers, le nettoyage de l'archive BRVM, puis la préparation BI, le résumé
 technique et le benchmark, qui consomment `data/_bi/` et doivent donc passer
-après elle. Un
+après elle. Depuis le
+25/11/2026, les trois sources d'umoatitres.org (calendrier, émissions, courbes) sont hors
+de cette liste, leurs adresses étant interdites aux programmes par le robots.txt du site :
+`python scripts/run_all.py --avec-umoatitres` les relance si le site les autorise de
+nouveau ; leurs données viennent sinon des relevés navigateur. Un
 échec sur une source **n'empêche pas** les autres de tourner ; le code de sortie
 global est non nul si au moins une source a échoué (pour que GitHub Actions le
 signale).

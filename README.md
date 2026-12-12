@@ -101,7 +101,7 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 
 Le workflow GitHub Actions [`actualisation-donnees.yml`](.github/workflows/actualisation-donnees.yml)
 s'exécute **tous les jours ouvrés à 18h00 UTC** (et manuellement via *Run workflow*).
-Il lance les 5 scrapers et les 4 traitements (`scripts/run_all.py`), puis committe les fichiers de `data/` qui ont changé ; l’échec d’une source est signalé en fin de workflow.
+Il lance les scrapers des sources encore ouvertes aux programmes (marché secondaire, obligations BRVM, BCEAO) et les traitements (`scripts/run_all.py`), puis committe les fichiers de `data/` qui ont changé ; l’échec d’une source est signalé en fin de workflow. Les données d’umoatitres.org (courbes, adjudications, calendrier) n’y sont plus depuis le 25/11/2026 : elles arrivent par les relevés faits dans un navigateur ([docs/releve_navigateur.md](docs/releve_navigateur.md)).
 
 Les scrapers UMOA-Titres lisent les flux JSON du site refondu en novembre 2026
 (`scripts/umoa_api.py`) et **fusionnent** chaque collecte avec l'historique

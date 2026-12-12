@@ -508,7 +508,7 @@ def test_collecte_de_nuit_tolere_un_releve_recent(tmp_path, monkeypatch):
         utils.sortie_erreur("scrape_courbes_taux", ValueError("autre panne"), releve_navigateur=True)
     assert sortie.value.code == 1                                    # autre erreur : échec
 
-    journal.write_text(json.dumps({utils.CLE_RELEVE_NAVIGATEUR: {"releve_le": il_y_a(8)}}), encoding="utf-8")
+    journal.write_text(json.dumps({utils.CLE_RELEVE_NAVIGATEUR: {"releve_le": il_y_a(utils.RELEVE_NAVIGATEUR_VALIDITE_JOURS + 1)}}), encoding="utf-8")
     with pytest.raises(SystemExit) as sortie:
         utils.sortie_erreur("scrape_courbes_taux", refus, releve_navigateur=True)
     assert sortie.value.code == 1                                    # relevé périmé : échec

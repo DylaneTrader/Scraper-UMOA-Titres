@@ -147,6 +147,9 @@ def _respectivement(texte: str) -> dict:
 
 _MOTIFS_DIRECTEUR = [
     r"principal taux directeur",
+    # « le principal taux auquel la Banque Centrale prête ses ressources aux banques demeure
+    # fixé à 3,00 % » (communiqué du 2 décembre 2026)
+    r"principal taux auquel la banque centrale prete ses ressources",
     r"taux (?:d'interet )?minimum de soumission aux (?:operations d')?appels? d'offres",
     r"taux (?:d'interet )?minimum de soumission",
     r"taux (?:d'interet )?(?:fixe )?(?:des|aux) appels? d'offres d'injection",

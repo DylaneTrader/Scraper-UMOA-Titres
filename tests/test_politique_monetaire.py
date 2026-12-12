@@ -53,7 +53,17 @@ RESPECTIVEMENT_PASSENT = (
     "de 4,25% à 4,00%, à compter du 18 juin 2012.")
 
 
+#: Communiqué du 2 décembre 2026 : le taux directeur n'est plus nommé « principal taux directeur ».
+TAUX_AUQUEL_LA_BANQUE_PRETE = (
+    "Le Comité de Politique Monétaire a décidé, à l'issue de sa réunion tenue le 2 décembre 2026, "
+    "de maintenir inchangés ses taux directeurs. Ainsi, le principal taux auquel la Banque Centrale "
+    "prête ses ressources aux banques demeure fixé à 3,00%, tandis que celui du guichet de prêt "
+    "marginal reste à 5,00%. Ces taux sont en vigueur depuis le 16 mars 2026. Le Comité a également "
+    "décidé de maintenir à 3,00%, le coefficient des réserves obligatoires.")
+
+
 @pytest.mark.parametrize("texte, directeur, guichet, reserves, sens", [
+    (TAUX_AUQUEL_LA_BANQUE_PRETE, 0.03, 0.05, 0.03, pm.MAINTIEN),
     (MAINTIEN_RECENT, 0.03, 0.05, 0.03, pm.MAINTIEN),
     (TAUX_AVANT_LE_NOM, 0.0325, 0.0525, 0.03, pm.MAINTIEN),
     (BAISSE_RECENTE, 0.03, 0.05, np.nan, pm.BAISSE),

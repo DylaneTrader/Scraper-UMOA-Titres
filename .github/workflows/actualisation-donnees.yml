@@ -2,9 +2,10 @@ name: Actualisation des données
 
 on:
   schedule:
-    # Tous les jours ouvrés à 18h00 UTC (après la clôture BRVM ; couvre aussi la
-    # publication hebdomadaire des courbes de taux le vendredi et les résultats
-    # d'adjudication du marché primaire, publiés le jour même de l'opération)
+    # Tous les jours ouvrés à 18h00 UTC, après la clôture BRVM : marché secondaire,
+    # obligations BRVM, BCEAO. Les données d'umoatitres.org (courbes, adjudications,
+    # calendrier) ne sont plus collectées ici depuis que le robots.txt du site les interdit
+    # aux programmes (25/11/2026) : elles arrivent par le workflow import-releve.yml.
     - cron: "0 18 * * 1-5"
   workflow_dispatch: {}
 
