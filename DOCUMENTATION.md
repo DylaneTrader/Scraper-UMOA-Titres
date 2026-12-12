@@ -659,8 +659,7 @@ sont dans le dépôt `DylaneTrader/Reporting`, dossier `umoa-titres/` ; leur doc
 
 ## Plateforme d'analyse
 
-Le dossier `plateforme/` affiche et prolonge ces données : lecture du marché, gestion d'un
-portefeuille et rapports. Il lit `data/_bi/` par `traitements/` sans rien écrire dans `data/`.
-Sa documentation, ses méthodes et ses limites sont dans [plateforme/README.md](plateforme/README.md) ;
-le workflow `.github/workflows/rapports.yml` produit les rapports après chaque actualisation.
+Cauris, qui affiche et prolonge ces données (lecture du marché, gestion d'un portefeuille et
+rapports), est dans un dépôt privé séparé depuis le 12/12/2026. Il lit `data/` et
+`traitements/` de ce dépôt sans rien y écrire, et produit ses rapports de son côté.
 

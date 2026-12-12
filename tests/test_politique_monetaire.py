@@ -188,24 +188,3 @@ def test_reperes_historiques(decisions):
     hausses = decisions[(decisions["Décision"] == pm.HAUSSE)
                         & decisions["Date de réunion"].between("2022-01-01", "2023-12-31")]
     assert len(hausses) == 6 and hausses["Variation (pb)"].sum() == 150
-
-
-def test_analyse_d_impact(decisions):
-    from plateforme.moteur import politique_monetaire as pmo
-    etude = pmo.etude_evenements()
-    assert not etude.empty
-    assert (etude["Courbe avant"] < etude["Date de réunion"]).all()
-    assert (etude["Courbe après"] >= etude["Date de réunion"]
-            + pd.to_timedelta(etude["Jours"], unit="D")).all()
-    table = pmo.transmission(etude)
-    bloc = table[table["Horizon"] == "4 semaines"]
-    assert len(bloc) == 8 and bloc["Transmission"].notna().all()
-    scenario = pmo.scenario_decision(100, table, "4 semaines")
-    chocs = pmo.chocs_scenario(scenario)
-    assert chocs.loc[1.0] == pytest.approx(
-        bloc.set_index("Maturité").loc[1.0, "Transmission"] * 100)
-    situation = pmo.situation(decisions)
-    assert situation["Taux directeur"] == pytest.approx(decisions["Taux directeur"].iloc[-1])
-    niveaux = pmo.niveaux()
-    assert {"Taux directeur", "Zone 1 an", "Zone 5 ans"} <= set(niveaux.columns)
-    assert "zone à un an" in pmo.lire_primes(pmo.primes_sur_directeur(niveaux))

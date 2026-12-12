@@ -8,17 +8,9 @@ données est dans `DylaneTrader/Reporting` (dossier `umoa-titres/`).
 
 ## Plateforme d'analyse
 
-`plateforme/` est le centre d'analyse construit sur ces données : courbes, marché
-primaire et secondaire, valeur relative, émetteurs, titres, calendrier, indice,
-portefeuille (valorisation, risque, limites, simulation d'ordres, attribution) et
-rapports téléchargeables (note quotidienne, revue hebdomadaire, rapport de risque,
-classeur Excel). Mode d'emploi et méthodes : [plateforme/README.md](plateforme/README.md).
-
-```bash
-pip install -r plateforme/requirements.txt
-streamlit run plateforme/app.py
-python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'interface
-```
+Cauris, le centre d'analyse construit sur ces données (courbes, marchés primaire et
+secondaire, valeur relative, portefeuille, risque, rapports), est dans un dépôt privé
+séparé depuis le 12/12/2026. Il lit `data/` et `traitements/` de ce dépôt public.
 
 ## Sources
 
@@ -56,9 +48,7 @@ python -m plateforme.rapports --tout --sortie rapports/   # rapports sans l'inte
 ├── traitements/                     # Lecture de data/_bi et calculs : courbes, référentiel,
 │                                    # primaire, secondaire, benchmark, risque, calendrier,
 │                                    # moteur obligataire (copie de Reporting/umoa-titres/app/lib)
-├── plateforme/                      # Centre d'analyse (Streamlit), moteur, rapports PDF et Excel
-├── app/                             # Simulateur BAT et OAT d'origine (repris dans la plateforme)
-├── tests/                           # pytest : benchmark, moteur obligataire, robots.txt, plateforme
+├── tests/                           # pytest : benchmark, moteur obligataire, robots.txt, collecte
 ├── .claude/                         # Skills et agent Claude Code
 ├── data/
 │   ├── umoa_titres/
