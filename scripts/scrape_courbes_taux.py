@@ -117,6 +117,28 @@ def generer_graphiques(historique: pd.DataFrame) -> None:
         plt.close(fig)
 
 
+def ecrire(historique: pd.DataFrame) -> pd.Timestamp:
+    """Écrit l'historique consolidé (CSV, classeur avec la dernière courbe) et les graphiques ;
+    rend la date de la dernière courbe. Partagé avec scripts/importer_fichiers_site.py."""
+    for sous_dossier in ["historique", "graphiques/dernieres_courbes",
+                         "graphiques/comparaison", "graphiques/evolution"]:
+        (DOSSIER / sous_dossier).mkdir(parents=True, exist_ok=True)
+    historique.to_csv(FICHIER_CSV, index=False, encoding="utf-8-sig")
+    derniere_date = historique["Date"].max()
+    dernier_pivot = (historique[historique["Date"] == derniere_date]
+                     .pivot_table(index=["Maturite_annees", "Maturite"],
+                                  columns="Pays", values="Taux_apres_lissage")
+                     .reset_index())
+    with pd.ExcelWriter(FICHIER_XLSX, engine="openpyxl") as writer:
+        historique.to_excel(writer, sheet_name="Historique_complet", index=False)
+        dernier_pivot.to_excel(writer, sheet_name="Derniere_courbe", index=False)
+    log("Génération des graphiques...")
+    generer_graphiques(historique)
+    log(f"OK courbes de taux : {len(historique)} points, "
+        f"{historique['Date'].nunique()} dates, dernière au {derniere_date:%d/%m/%Y}")
+    return derniere_date
+
+
 def main() -> None:
     session = session_http()
     for sous_dossier in ["historique", "fichiers_bruts",
@@ -145,25 +167,12 @@ def main() -> None:
     if not ancien.empty and historique["Date"].min() > ancien["Date"].min():
         raise AssertionError("courbes : la fusion a perdu le début de l'historique")
 
-    historique.to_csv(FICHIER_CSV, index=False, encoding="utf-8-sig")
-    derniere_date = historique["Date"].max()
-    dernier_pivot = (historique[historique["Date"] == derniere_date]
-                     .pivot_table(index=["Maturite_annees", "Maturite"],
-                                  columns="Pays", values="Taux_apres_lissage")
-                     .reset_index())
-    with pd.ExcelWriter(FICHIER_XLSX, engine="openpyxl") as writer:
-        historique.to_excel(writer, sheet_name="Historique_complet", index=False)
-        dernier_pivot.to_excel(writer, sheet_name="Derniere_courbe", index=False)
+    derniere_date = ecrire(historique)
 
     # Archive du dernier fichier brut (remplace les anciens xlsx hebdomadaires).
     for ancien_brut in (DOSSIER / "fichiers_bruts").glob("*.xlsx"):
         ancien_brut.unlink()
     FICHIER_BRUT.write_text(json.dumps(publications, ensure_ascii=False), encoding="utf-8")
-
-    log("Génération des graphiques...")
-    generer_graphiques(historique)
-    log(f"OK courbes de taux : {len(historique)} points, "
-        f"{historique['Date'].nunique()} dates, dernière au {derniere_date:%d/%m/%Y}")
     # Publication hebdomadaire le vendredi : on tolère 10 j.
     alerte_fraicheur("Courbes de taux", derniere_date, seuil_jours=10)
 

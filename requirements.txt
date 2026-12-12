@@ -4,6 +4,7 @@ lxml>=5.0
 pandas>=2.0
 numpy>=1.26
 openpyxl>=3.1
+xlrd>=2.0  # anciens classeurs .xls publiés par umoatitres.org
 matplotlib>=3.8
 # Lecture des bulletins mensuels des statistiques de la BCEAO (PDF).
 pdfplumber>=0.11

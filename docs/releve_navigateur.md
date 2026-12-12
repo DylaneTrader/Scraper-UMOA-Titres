@@ -165,3 +165,22 @@ Toute autre panne (réponse illisible, structure changée) reste une erreur, rel
 - Le `robots.txt` règle l'accès des robots, pas l'usage des données : les conditions
   d'utilisation du site s'appliquent. La solution durable est un accès officiel aux flux
   demandé à UMOA-Titres, ou l'autorisation de la collecte du dépôt.
+
+## Fichiers téléchargés depuis le site (depuis le 12/12/2026)
+
+Les pages « Courbes des taux » et « Marché primaire » du site refondu ne contiennent pas de
+tableau : la courbe s'affiche en graphique et les données sont proposées en téléchargement. Le
+favori « Capture UMOA » n'y lit donc rien (trois captures du 12/12/2026, zéro tableau). Le
+relevé se fait en enregistrant les fichiers eux-mêmes, d'un clic, dans le navigateur :
+
+1. page « Courbes des taux », liste « Historique des courbes » : un fichier
+   `XLS COURBES DE TAUX au JJ/MM/AAAA` par semaine absente de l'historique ;
+2. page « Marché primaire » : la « Synthèse du Marché primaire des Titres Publics » et la
+   « Liste des titres publics émis par voie d'adjudication en vie » du dernier mois ;
+3. dépôt des fichiers dans `data/releves/` sur GitHub (« Add file » > « Upload files »).
+
+`scripts/importer_fichiers_site.py` lit les classeurs de courbes (une feuille par pays, tableau
+sous la cellule « Maturité », date du titre de la feuille ou du nom du fichier) et les fusionne
+avec l'historique. Il archive les rapports mensuels dans `data/umoa_titres/rapports_mensuels/`,
+en attendant d'en ajouter la lecture d'après les premiers fichiers réels. Aucune requête n'est
+faite au site.

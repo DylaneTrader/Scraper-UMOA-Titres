@@ -4,6 +4,9 @@ name: Import d'un relevé navigateur
 # scripts/releve_navigateur.js, voir docs/releve_navigateur.md). Le dépôt peut se faire depuis
 # l'interface web de GitHub : « Add file » > « Upload files » dans data/releves/, sur main.
 #
+# Il importe aussi les fichiers que le site publie en téléchargement, enregistrés à la main
+# (courbes de taux .xls ou .xlsx, rapports mensuels .pdf ou .xlsx : scripts/importer_fichiers_site.py).
+#
 # Le workflow importe le relevé le plus récent et toutes les captures de pages
 # (scripts/capture_page.js) déposées avec lui (scripts/importer_releve.py : contrôles,
 # scrapers rejoués sur le relevé, lecture des captures, agrégations), retire les fichiers
@@ -16,6 +19,9 @@ on:
     paths:
       - "data/releves/*.json.gz"
       - "data/releves/*.json"
+      - "data/releves/*.xls"
+      - "data/releves/*.xlsx"
+      - "data/releves/*.pdf"
   workflow_dispatch: {}
 
 permissions:
@@ -47,7 +53,8 @@ jobs:
         id: import
         run: |
           shopt -s nullglob
-          releves=(data/releves/*.json.gz data/releves/*.json)
+          shopt -s nocaseglob
+          releves=(data/releves/*.json.gz data/releves/*.json data/releves/*.xls data/releves/*.xlsx data/releves/*.pdf)
           if [ ${#releves[@]} -eq 0 ]; then
             echo "Aucun relevé dans data/releves/."
             echo "fichier=" >> "$GITHUB_OUTPUT"
@@ -66,15 +73,19 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q --cached data/releves/*.json.gz data/releves/*.json 2>/dev/null || true
-          rm -f data/releves/*.json.gz data/releves/*.json
+          shopt -s nullglob nocaseglob
+          deposes=(data/releves/*.json.gz data/releves/*.json data/releves/*.xls data/releves/*.xlsx data/releves/*.pdf)
+          if [ ${#deposes[@]} -gt 0 ]; then
+            git rm -q --cached -- "${deposes[@]}" 2>/dev/null || true
+            rm -f -- "${deposes[@]}"
+          fi
           git add data/
           if git diff --cached --quiet; then
             echo "Aucune donnée nouvelle dans le relevé."
             exit 0
           fi
           if [ "$NOMBRE" -gt 1 ]; then
-            git commit -m "Import de $NOMBRE fichiers navigateur (dernier : $(basename "$FICHIER"))"
+            git commit -m "Import de $NOMBRE fichiers déposés (dernier : $(basename "$FICHIER"))"
           else
             git commit -m "Import du relevé navigateur $(basename "$FICHIER")"
           fi

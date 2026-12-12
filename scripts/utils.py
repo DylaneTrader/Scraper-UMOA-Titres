@@ -99,6 +99,8 @@ def log(message: str) -> None:
 CLE_RELEVE_NAVIGATEUR = "umoatitres.org (relevé navigateur)"
 #: Entrée du journal écrite par scripts/importer_capture.py (capture d'une page, sans requête).
 CLE_CAPTURE_PAGE = "umoatitres.org (capture de page)"
+#: Fichiers publiés par le site, téléchargés à la main (scripts/importer_fichiers_site.py).
+CLE_FICHIERS_SITE = "umoatitres.org (fichiers téléchargés)"
 #: Au-delà, un relevé navigateur est jugé trop ancien. Rythme prévu : un relevé chaque vendredi
 #: soir (courbe hebdomadaire, environ trois adjudications par semaine), avec trois jours de marge.
 RELEVE_NAVIGATEUR_VALIDITE_JOURS = 10
@@ -130,7 +132,7 @@ def releve_navigateur_recent(aujourdhui: "dt.datetime | None" = None,
     aujourdhui = aujourdhui or dt.datetime.now(dt.timezone.utc)
     interdit = None
     # Une capture de page (scripts/importer_capture.py) couvre les flux qu'elle a lus.
-    for cle in (CLE_RELEVE_NAVIGATEUR, CLE_CAPTURE_PAGE):
+    for cle in (CLE_RELEVE_NAVIGATEUR, CLE_CAPTURE_PAGE, CLE_FICHIERS_SITE):
         entree = journal.get(cle) or {} if isinstance(journal, dict) else {}
         try:
             date = dt.datetime.fromisoformat(str(entree["releve_le"]).replace("Z", "+00:00"))
