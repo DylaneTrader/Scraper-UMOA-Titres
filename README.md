@@ -83,6 +83,7 @@ séparé depuis le 12/12/2026. Il lit `data/` et `traitements/` de ce dépôt pu
 │       └── benchmark_obligataire.xlsx|csv         # Indice base 100 au 01/01/2020
 └── docs/
     ├── documents_officiels/         # Réglementation et guides (PDF)
+    ├── textes_et_code.md            # Quel texte officiel s'applique à quelle fonction
     ├── listes_acteurs/              # SVT, SGI, établissements de crédit (xlsx)
     └── archives_manuelles/          # Fichiers téléchargés manuellement avant automatisation
 ```

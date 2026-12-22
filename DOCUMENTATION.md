@@ -205,6 +205,10 @@ sorties sous `data/`.
     les xlsx hebdomadaires) ;
   - **17 graphiques** (matplotlib) : une courbe par pays, une comparaison
     inter-pays, une évolution 1/5/10 ans par pays.
+    Fonction `generer_graphiques` ; fichiers
+    `graphiques/dernieres_courbes/courbe_taux_<pays>.png`,
+    `graphiques/comparaison/comparaison_courbes_pays.png` et
+    `graphiques/evolution/evolution_taux_<pays>.png`, régénérés à chaque exécution.
 - Volume : ~35 000 points sur 400+ dates depuis fin 2018.
 
 ### 4.4 Obligations BRVM — [`scrape_brvm_obligations.py`](scripts/scrape_brvm_obligations.py)
@@ -546,7 +550,36 @@ Ce qu'il fait, étape par étape :
 > est **indispensable** pour que le bot puisse pousser, et `concurrency` évite
 > deux exécutions simultanées.
 
+Un second workflow, [`.github/workflows/tests.yml`](.github/workflows/tests.yml),
+lance la suite `pytest` du dossier [`tests/`](tests/) (contrôles du benchmark, du
+simulateur, de l'aide au prix, de l'API UMOA-Titres, du calendrier, de la
+conformité robots.txt...) sur chaque pull request et sur chaque push de code sur
+`main`. Les commits de données (`data/**`) et de documentation (`**.md`) ne le
+déclenchent pas.
+
 ---
+
+## 10. Textes officiels et code
+
+Les PDF de [`docs/documents_officiels/`](docs/documents_officiels/) sont rattachés au
+code dans [`docs/textes_et_code.md`](docs/textes_et_code.md) : pour chaque texte,
+les articles appliqués, la fonction qui les applique et les écarts éventuels. En
+résumé :
+
+| Texte | Code qui l'applique |
+|---|---|
+| Règlement n° 06/2013/CM/UEMOA (art. 5, 6, 13, 15, 18, 20, 24, 26 ; coupons annuels) | `aide_prix.prix_bat`, `simulateur`, `finance`, `umoa_api.lignes_emissions` et `cle_emission`, `preparer_donnees_bi` (taux de couverture, rachats), `primaire.tension`, `calendrier`, `scrape_calendrier_emissions`, `referentiel.apparier_brvm` |
+| Recueil des textes, chapitre IV (`Dispositions-relatives-au-MTP.pdf`) | Par le Règlement 06/2013 et l'Instruction 011-09-2015 qu'il reproduit |
+| Instruction n° 011-09-2015 sur les ventes aux enchères (art. 4, 11, 13, annexe 2) | Taux de couverture et taux de service de `preparer_donnees_bi`, statistiques lues par `umoa_api`, `calendrier`, `aide_prix.prix_bat` |
+| Convention n° 001 MTP/09/2021 du marché secondaire (§ 6 à 10, 2.6) | `aide_prix.prix_bat` (bons, Exact/360) ; `simulateur` et `finance` (OAT, avec écarts de base de calcul signalés) |
+| Manuel des avantages concédés aux SVT (2015) et Charte des SVT (art. 8) | Exclusion des adjudications ciblées dans `filtrer_emissions_retenues` |
+| Guide du journaliste économique sur le MTP (2020) | Régimes d'amortissement du `simulateur`, duration de `finance`, `referentiel.apparier_brvm` |
+| Instruction n° 02-09-2013 (SVT), Instruction n° 012-09-2015 (teneurs de comptes), Convention-cadre d'adhésion (2022) | Aucun : le dépôt ne traite ni les données des SVT, ni les comptes titres, ni l'adhésion |
+
+Écart principal à connaître : la Convention du marché secondaire prévoit Exact/Exact
+pour les OAT, alors que `finance.py` et `simulateur.py` comptent en Exact/365 ; les
+deux ne diffèrent que sur une période de coupon qui contient un 29 février. Aucun
+calcul n'a été modifié.
 
 ## 10 bis. Analyses obligataires (duration, convexité, YTM, spreads)
 

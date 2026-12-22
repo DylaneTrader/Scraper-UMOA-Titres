@@ -181,6 +181,10 @@ def tension(detail: pd.DataFrame) -> pd.DataFrame:
     l'émetteur a dû concéder pour remplir son enveloppe. Il n'est renseigné que
     sur 44 % des lignes, la source ne publiant pas systématiquement le taux
     marginal — le décompte accompagne donc toujours la moyenne.
+
+    Texte de référence : Règlement n° 06/2013/CM/UEMOA, art. 15 (le taux marginal
+    est le taux le plus élevé offert au titre des soumissions retenues ; le
+    procès-verbal donne aussi le taux moyen pondéré).
     """
     colonnes = ["Date de l'opération", "Pays", "Instrument", "ISIN",
                 "Maturité (années)", "Taux marginal (déc.)",

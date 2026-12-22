@@ -175,6 +175,11 @@ def apparier_brvm(titres: pd.DataFrame, seance: pd.DataFrame) -> pd.DataFrame:
     possible : aucun titre malien d'adjudication n'arrive à échéance en 2034.
     Les deux univers se recoupent à la marge — d'où la pertinence de la
     distinction coté / non coté plutôt que d'un univers unique.
+
+    Textes de référence : Règlement n° 06/2013/CM/UEMOA, art. 20 (les obligations
+    du Trésor peuvent, en outre, être échangées à la BRVM) ; Guide du journaliste
+    économique sur le MTP (2020), p. 19 (les titres émis par adjudication ne sont
+    pas inscrits à la cote de la BRVM).
     """
     colonnes = ["Code obligation", "ISIN", "Score appariement"]
     souverains = seance[seance["Segment"] == SEGMENT_SOUVERAIN] if not seance.empty \

@@ -158,6 +158,11 @@ def lignes_emissions(donnees: dict) -> pd.DataFrame:
     Champs : pays, url, tl, ins, pre, ref, dat, ech, mat, dif, mt, ms, mr, isin, tx,
     pm, tm, ppm, tmp, rmp, am, pd, eta (libellés officiels dans DOCUMENTATION.md).
     Les taux restent en pourcentage, comme dans l'historique.
+
+    Textes de référence (docs/textes_et_code.md) : le taux marginal, le prix marginal,
+    les taux et prix moyens pondérés et le rendement moyen sont les statistiques du
+    procès-verbal d'adjudication (Règlement n° 06/2013/CM/UEMOA, art. 15 ; Instruction
+    n° 011-09-2015, art. 11 et annexe 2). Ils sont lus tels que publiés, pas recalculés.
     """
     pays_list = donnees.get("pays_list") or {}
     lignes = []
@@ -348,6 +353,10 @@ def cle_emission(df: pd.DataFrame) -> pd.Series:
 
     Sans ISIN (émissions annulées ou reportées, lignes fantômes), repli sur
     pays + date de l'opération, et sur la fiche quand la date manque aussi.
+
+    La date fait partie de la clé parce qu'une même ligne peut faire l'objet
+    d'émissions successives conservant les mêmes caractéristiques (Règlement
+    n° 06/2013/CM/UEMOA, art. 6 ; art. 13 pour le code ISIN de chaque ligne).
     """
     isin = df["ISIN"].fillna("").astype(str).str.strip().str.upper()
     date = df["Date de l'opération"].fillna("").astype(str).str[:10]

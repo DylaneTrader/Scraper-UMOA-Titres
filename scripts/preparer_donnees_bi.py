@@ -253,11 +253,14 @@ def preparer_emissions_primaire() -> pd.DataFrame:
     soumis = df["Montant soumis (millions FCFA)"]
     retenu = df["Montant retenu (millions FCFA)"]
     # Un rachat / échange est saisi en montant négatif dans la source.
+    # Rachat anticipé : Règlement n° 06/2013/CM/UEMOA, art. 18.
     df["Opération de rachat"] = montant.lt(0).fillna(False)
     for libelle, serie in (("mis en adjudication", montant),
                            ("soumis", soumis), ("retenu", retenu)):
         df[f"Montant {libelle} (Mds FCFA)"] = (serie / 1e3).round(3)
     # Ratio par titre : montants soumis et retenus sont tous deux par titre.
+    # Même formule que le « taux d'absorption » de l'Instruction n° 011-09-2015,
+    # annexe 2 (souscriptions retenues / propositions de souscription).
     df["Taux de service"] = (retenu.abs() / soumis.abs().replace(0, np.nan)).round(4)
 
     df = _agreger_operations(df)
@@ -276,6 +279,11 @@ def _agreger_operations(df: pd.DataFrame) -> pd.DataFrame:
     l'identique sur chaque titre d'une émission simultanée (ES). Le sommer
     ligne à ligne le multiplierait par le nombre de titres, d'où ces agrégats
     et l'indicateur « Premier titre ».
+
+    Le « Taux de couverture » (soumis / annoncé) suit la formule du « taux de
+    souscription » de l'Instruction n° 011-09-2015, annexe 2 (propositions de
+    souscription / montant mis en adjudication) ; le Règlement n° 06/2013/CM/UEMOA,
+    art. 15, le range parmi les ratios de couverture du procès-verbal.
     """
     df = df.copy()
     cle = ["Opération", "Date de l'opération"]
@@ -312,6 +320,12 @@ def filtrer_emissions_retenues(df: pd.DataFrame) -> pd.DataFrame:
     Les agrégats par opération (« Premier titre », montants soumis et retenus, nombre de
     titres) sont recalculés sur les seules lignes gardées ; le montant annoncé reste celui
     publié. Le fichier complet ``emissions_primaire.csv`` n'est pas modifié.
+
+    Textes de référence (docs/textes_et_code.md) : le rachat anticipé relève du
+    Règlement n° 06/2013/CM/UEMOA, art. 18 ; l'adjudication ciblée est une émission
+    réservée aux SVT, « procédure d'adjudication restreinte » (Manuel des avantages
+    concédés aux SVT, décembre 2015, partie « Adjudications ciblées », point 1 ;
+    Charte des SVT, art. 8). Les retirer laisse les seules adjudications ouvertes.
     """
     etapes = (
         ("rendement moyen pondéré vide ou négatif", "Rendement moyen pondéré (%)"),

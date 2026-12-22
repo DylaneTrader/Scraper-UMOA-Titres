@@ -30,7 +30,16 @@ def fr(x, d: int = 2) -> str:
 
 
 def prix_bat(saisie: str, valeur: float, t: float) -> float:
-    """Prix d'un BAT (fraction du nominal) depuis la valeur saisie, `t` en base Exact/360."""
+    """Prix d'un BAT (fraction du nominal) depuis la valeur saisie, `t` en base Exact/360.
+
+    Textes de référence (docs/textes_et_code.md) :
+      * taux de rendement : Convention n° 001 MTP/09/2021 du marché secondaire,
+        § 6 (bons cotés en taux post-compté), § 9 (Exact/360) et 2.6.1
+        (P = 100 / (1 + Tx · Jje / 360)) ;
+      * taux précompté : Règlement n° 06/2013/CM/UEMOA, art. 24 (intérêt payable
+        d'avance, précompté sur le nominal, base 360 jours) et Instruction
+        n° 011-09-2015, art. 13 (règlement net des intérêts précomptés sur 360 jours).
+    """
     if saisie == SAISIE_BAT_RENDEMENT:
         return 1 / (1 + valeur * t)
     if saisie == SAISIE_BAT_PRECOMPTE:

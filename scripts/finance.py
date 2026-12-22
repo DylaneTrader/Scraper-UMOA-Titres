@@ -20,6 +20,16 @@ Références des formules (standard marché) :
   Convexité              C  = (1/P) · Σ t·(t+1)·CFt·(1+y)^(-t-2)
   DV01 (PVBP)            = D* · P · 1e-4        (variation de prix pour -1 pb)
   Sensibilité +100 pb    ≈ -D* · 0,01          (variation relative de prix)
+
+Textes de référence (docs/textes_et_code.md) :
+  - Règlement n° 06/2013/CM/UEMOA, titre IV, article « Intérêts et paiement des
+    coupons » : les obligations du Trésor produisent annuellement une rémunération
+    à taux fixe (d'où m = 1).
+  - Guide du journaliste économique sur le MTP (2020), glossaire p. 15 et 16 :
+    amortissement in fine, amortissement constant, duration.
+  - Convention n° 001 MTP/09/2021 du marché secondaire, § 9, § 10 et 2.6 : bases
+    Exact/360 (bons) et Exact/Exact (OAT). Écart connu : ce module compte en
+    Exact/365 et traite le BAT en zéro-coupon actuariel ; rien n'est modifié ici.
 """
 import math
 

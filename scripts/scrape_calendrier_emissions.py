@@ -15,6 +15,9 @@ de l'ancien flux, depuis 2017) sont conservés ; les événements futurs sont
 remplacés par l'état actuel de la source (une séance reportée ou annulée
 disparaît de l'agenda, elle n'y reste pas en double).
 
+Textes de référence (docs/textes_et_code.md) : Règlement n° 06/2013/CM/UEMOA,
+art. 5 et 6 ; Instruction n° 011-09-2015, art. 4.
+
 Le script écrit aussi les émissions annoncées et planifiées, ligne à ligne,
 au format de ``emissions_primaire.csv`` (repris par la préparation BI).
 

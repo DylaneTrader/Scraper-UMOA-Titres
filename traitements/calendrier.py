@@ -21,6 +21,12 @@ résultats y sont ajoutés après coup). Il ne majore un préavis que pour les
 fiches jamais rééditées depuis leur publication ; toutes les mesures qui s'en
 servent ici se restreignent aux événements où il précède la date d'opération, et
 n'en donnent qu'une borne inférieure.
+
+Textes de référence (docs/textes_et_code.md) : Règlement n° 06/2013/CM/UEMOA,
+art. 5 (calendrier annuel établi par l'Agence UMOA-Titres, mis à jour
+trimestriellement) et art. 6 (avis d'appel d'offres communiqué sept jours au moins
+avant l'adjudication) ; Instruction n° 011-09-2015, art. 4 (publication du
+calendrier, émissions hors calendrier possibles).
 """
 from __future__ import annotations
 

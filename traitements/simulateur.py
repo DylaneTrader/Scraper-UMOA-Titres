@@ -23,6 +23,18 @@ taux. Aucune de ces grandeurs n'est une prévision : ce sont des scénarios, et
 le point d'indifférence (le choc de taux qui annule le gain, le taux de
 réinvestissement qui égalise vendre et conserver) est ce que le module cherche à
 rendre lisible, plutôt qu'une recommandation.
+
+Textes de référence (docs/textes_et_code.md) :
+  * Convention n° 001 MTP/09/2021 du marché secondaire : § 7 (OAT cotées en prix
+    pied de coupon, en % du nominal), § 8 (décompte des jours du coupon couru),
+    § 10 et 2.6.2 à 2.6.4 (base Exact/Exact et formules de prix des OAT). Écarts
+    connus, conservés : base Exact/365, couru divisé par 365 et non par la durée
+    de la période, intérêt simple non appliqué au dernier coupon ;
+  * Règlement n° 06/2013/CM/UEMOA : art. 26 (nominal de 10 000 FCFA) et titre IV,
+    article « Intérêts et paiement des coupons » (coupon annuel). Les reports au
+    jour ouvré suivant (art. 11 et même article) ne sont pas appliqués ;
+  * Guide du journaliste économique sur le MTP (2020), glossaire p. 15 et 16 :
+    amortissement in fine et amortissement constant.
 """
 from __future__ import annotations
 
@@ -35,6 +47,8 @@ import pandas as pd
 from . import chargement, courbes as mod_courbes
 
 #: Nominal unitaire de place (BRVM et UMOA-Titres cotent par 10 000 FCFA).
+#: Règlement n° 06/2013/CM/UEMOA, art. 26 : nominal des obligations du Trésor de
+#: 10 000 FCFA ou d'un multiple de ce montant.
 NOMINAL_UNITAIRE = 10_000.0
 
 #: Base de calcul du temps, commune à tout le module.
@@ -46,6 +60,8 @@ AMORTISSEMENT_CONSTANT = "CA"
 #: amortissement constant, la collision de codes serait silencieuse et fausse.
 AMORTISSEMENT_ANNUITES = "AN"
 
+#: Définitions de l'in fine et de l'amortissement constant : Guide du journaliste
+#: économique sur le MTP (2020), glossaire p. 15 et 16.
 LIBELLES_AMORTISSEMENT = {
     AMORTISSEMENT_IN_FINE: "In fine (remboursement à l'échéance)",
     AMORTISSEMENT_CONSTANT: "Amortissement constant du capital (linéaire)",
@@ -281,6 +297,10 @@ def coupon_couru(titre: Titre, date_reglement: pd.Timestamp,
 
     Nul par construction quand la jouissance est inconnue : mieux vaut un couru
     absent qu'un couru inventé sur une période de référence supposée.
+
+    Texte de référence : Convention n° 001 MTP/09/2021 du marché secondaire, § 8
+    (on inclut le début de la période et on exclut la date de règlement) et 2.6.2
+    (IC = 100 · CPN · Jdc / Jpc). Écart : le code divise par 365, pas par Jpc.
     """
     if titre.zero_coupon or not titre.jouissance_connue:
         return 0.0
@@ -324,6 +344,10 @@ def prix_depuis_taux(titre: Titre, taux: float, date_reglement: pd.Timestamp,
     `depuis` fige l'origine de l'échéancier quand la jouissance est inconnue :
     une même analyse doit valoriser plusieurs dates sur un échéancier unique,
     faute de quoi le titre changerait de nature d'une date à l'autre.
+
+    Texte de référence : Convention n° 001 MTP/09/2021 du marché secondaire, § 7
+    (cotation en prix pied de coupon) et 2.6.2 à 2.6.4 (formules de prix des OAT,
+    base Exact/Exact). Écart conservé : actualisation actuarielle en Exact/365.
     """
     vide = {"Prix total": np.nan, "Prix pied de coupon": np.nan,
             "Coupon couru": np.nan, "Encours résiduel": np.nan}
