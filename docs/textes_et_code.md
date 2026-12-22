@@ -24,7 +24,7 @@ légaux et réglementaires de l'UMOA, chapitre IV), qui reproduit les deux texte
 | Règlement n° 06/2013/CM/UEMOA sur les bons et obligations du Trésor (`reglement_ndeg06-2013-cm-uemoa.pdf`) | Oui | `traitements/aide_prix.py`, `traitements/simulateur.py`, `scripts/finance.py`, `scripts/umoa_api.py`, `scripts/preparer_donnees_bi.py`, `traitements/primaire.py`, `traitements/calendrier.py`, `scripts/scrape_calendrier_emissions.py`, `traitements/referentiel.py` |
 | Recueil des textes, chapitre IV : dispositions relatives au MTP (`Dispositions-relatives-au-MTP.pdf`) | Oui, par les deux textes qu'il reproduit et que le code applique | Mêmes éléments que le Règlement 06/2013 et l'Instruction 011-09-2015 |
 | Instruction n° 011-09-2015 relative aux procédures de vente aux enchères (`instruction_relative_aux_procedures_de_vente_aux_encheres.pdf`) | Oui | `scripts/umoa_api.py`, `scripts/preparer_donnees_bi.py`, `traitements/primaire.py`, `traitements/calendrier.py`, `scripts/scrape_calendrier_emissions.py`, `traitements/aide_prix.py` |
-| Convention n° 001 MTP/09/2021 du marché secondaire, n° 01, janvier 2022 (`Convention-de-marché-secondaire-Numéro-01-MTP-01-2022.pdf`) | Oui, avec des écarts signalés | `traitements/aide_prix.py`, `traitements/simulateur.py`, `scripts/finance.py` |
+| Convention n° 001 MTP/09/2021 du marché secondaire, n° 01, janvier 2022 (`Convention-de-marché-secondaire-Numéro-01-MTP-01-2022.pdf`) | Oui, base Exact/Exact appliquée aux OAT ; écarts restants signalés | `traitements/aide_prix.py`, `traitements/simulateur.py`, `scripts/finance.py` |
 | Manuel des modalités pratiques des avantages concédés aux SVT, décembre 2015 (`manuel_de_procedures_svt_28122015-1.pdf`) | Oui, partie « Adjudications ciblées » | `scripts/preparer_donnees_bi.py` (`filtrer_emissions_retenues`) |
 | Charte régissant les relations entre les émetteurs et les SVT (`charte_des_svt-1.pdf`) | Oui, article 8 | `scripts/preparer_donnees_bi.py` (`filtrer_emissions_retenues`) |
 | Le Guide du journaliste économique sur le MTP de la zone UEMOA, 2020 (`Ebook-Le-Guide-du-journaliste-...-2020.pdf`) | Oui, glossaire et page 19 | `traitements/simulateur.py`, `scripts/finance.py`, `traitements/referentiel.py` |
@@ -69,19 +69,17 @@ jour ouvré.
 |---|---|---|
 | § 6 (2.4) | Les bons sont cotés en taux de rendement post-compté. | `traitements/aide_prix.py` `prix_bat` (saisie « taux de rendement ») |
 | § 7 (2.4) | Les OAT sont cotées en prix pied de coupon, en % du nominal ; elles peuvent aussi l'être en taux de rendement annuel à l'échéance. | `traitements/simulateur.py` `prix_depuis_taux` et `taux_depuis_prix` (prix pied de coupon et prix total) |
-| § 8 (2.5.1) | L'intérêt couru inclut la date de départ de la période du prochain coupon et exclut la date de règlement. | `traitements/simulateur.py` `coupon_couru` (jours = règlement − début de période) |
+| § 8 (2.5.1) et 2.6.2 | L'intérêt couru inclut la date de départ de la période du prochain coupon et exclut la date de règlement ; IC = CPN × Jdc / Jpc. | `traitements/simulateur.py` `coupon_couru` (coupon de la période × jours courus / jours de la période) |
 | § 9 (2.5.2) et 2.6.1 | Bons : base Exact/360 ; P = 100 / (1 + Tx × Jje/360). | `traitements/aide_prix.py` `prix_bat` (prix = 1 / (1 + taux × t), t en Exact/360) |
-| § 10 (2.5.3), 2.6.2 à 2.6.4 | OAT : base Exact/Exact ; formules de prix in fine, amortissable et à un seul coupon restant. | `traitements/simulateur.py` `prix_depuis_taux`, `scripts/finance.py` `metriques` (voir les écarts ci-dessous) |
+| § 10 (2.5.3), 2.6.2 et 2.6.3 | OAT : base Exact/Exact ; actualisation à (1 + Tx/F)^(Jjc/Jpc + k − 1) pour les in fine et les amortissables. | `traitements/simulateur.py` `_temps_exact_exact`, `prix_depuis_taux`, `duree_actuarielle` ; `scripts/finance.py` `annees_exact_exact`, `metriques` ; `scripts/preparer_donnees_bi.py` (analytiques du secondaire) |
 
-Écarts avec la Convention, conservés tels quels dans le code :
+Base des OAT : depuis le 22 décembre 2026, `scripts/finance.py` et `traitements/simulateur.py`
+suivent Exact/Exact (§ 10) : temps des flux en Jjc / Jpc période puis une période entière par
+coupon, coupon couru divisé par Jpc. Une période de coupon qui contient un 29 février compte
+366 jours. Les tests `tests/test_base_exact_exact.py` vérifient le prix contre la formule 2.6.2.
 
-- **Base des OAT** : `scripts/finance.py` et `traitements/simulateur.py` comptent le temps en
-  Exact/365 et actualisent en composition annuelle, convention du « Rendement moyen » publié
-  par UMOA-Titres d'après ces modules. La Convention (§ 10) prévoit Exact/Exact et des
-  exposants en fraction de période (Jjc/Jpc). Les deux coïncident sur une période de 365 jours
-  et divergent légèrement sur une période qui contient un 29 février.
-- **Coupon couru** : la Convention divise par Jpc, le nombre de jours de la période de coupon ;
-  `coupon_couru` divise par 365.
+Écarts restants avec la Convention :
+
 - **Un seul coupon restant** (2.6.4) : la Convention actualise en intérêt simple sur 360 jours ;
   le simulateur garde l'actualisation actuarielle sur 365 jours.
 - **Bons dans le simulateur et dans `finance.py`** : un BAT y est traité comme un zéro-coupon

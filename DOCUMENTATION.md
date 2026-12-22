@@ -571,15 +571,15 @@ résumé :
 | Règlement n° 06/2013/CM/UEMOA (art. 5, 6, 13, 15, 18, 20, 24, 26 ; coupons annuels) | `aide_prix.prix_bat`, `simulateur`, `finance`, `umoa_api.lignes_emissions` et `cle_emission`, `preparer_donnees_bi` (taux de couverture, rachats), `primaire.tension`, `calendrier`, `scrape_calendrier_emissions`, `referentiel.apparier_brvm` |
 | Recueil des textes, chapitre IV (`Dispositions-relatives-au-MTP.pdf`) | Par le Règlement 06/2013 et l'Instruction 011-09-2015 qu'il reproduit |
 | Instruction n° 011-09-2015 sur les ventes aux enchères (art. 4, 11, 13, annexe 2) | Taux de couverture et taux de service de `preparer_donnees_bi`, statistiques lues par `umoa_api`, `calendrier`, `aide_prix.prix_bat` |
-| Convention n° 001 MTP/09/2021 du marché secondaire (§ 6 à 10, 2.6) | `aide_prix.prix_bat` (bons, Exact/360) ; `simulateur` et `finance` (OAT, avec écarts de base de calcul signalés) |
+| Convention n° 001 MTP/09/2021 du marché secondaire (§ 6 à 10, 2.6) | `aide_prix.prix_bat` (bons, Exact/360) ; `simulateur` et `finance` (OAT en Exact/Exact) |
 | Manuel des avantages concédés aux SVT (2015) et Charte des SVT (art. 8) | Exclusion des adjudications ciblées dans `filtrer_emissions_retenues` |
 | Guide du journaliste économique sur le MTP (2020) | Régimes d'amortissement du `simulateur`, duration de `finance`, `referentiel.apparier_brvm` |
 | Instruction n° 02-09-2013 (SVT), Instruction n° 012-09-2015 (teneurs de comptes), Convention-cadre d'adhésion (2022) | Aucun : le dépôt ne traite ni les données des SVT, ni les comptes titres, ni l'adhésion |
 
-Écart principal à connaître : la Convention du marché secondaire prévoit Exact/Exact
-pour les OAT, alors que `finance.py` et `simulateur.py` comptent en Exact/365 ; les
-deux ne diffèrent que sur une période de coupon qui contient un 29 février. Aucun
-calcul n'a été modifié.
+Les OAT sont calculées en Exact/Exact, comme le prévoit la Convention du marché
+secondaire (§ 10). Écarts restants : le dernier coupon n'est pas actualisé en
+intérêt simple sur 360 jours, et les BAT de `finance.py` et du simulateur restent
+des zéro-coupons actuariels en Exact/365.
 
 ## 10 bis. Analyses obligataires (duration, convexité, YTM, spreads)
 
@@ -594,7 +594,11 @@ données par `preparer_donnees_bi.py`, puis visualisés dans le rapport.
   annuelle composée : `Prix = Σ flux / (1 + y)^t`.
 - **Coupons annuels** (m = 1) pour les OAT — convention UMOA du taux de rendement
   actuariel. **BAT** = zéro-coupon (flux unique à l'échéance).
-- **Base temps** : Exact/365 (`t = jours / 365`).
+- **Base temps** : Exact/Exact pour les OAT (Convention du marché secondaire, § 10) :
+  `annees_exact_exact` donne les périodes entières restantes plus la fraction
+  Jjc / Jpc de la période en cours (366 jours si elle contient un 29 février).
+  Exact/365 pour les BAT (`t = jours / 365`). La colonne « Maturité résiduelle
+  (années) » reste en jours / 365.
 - **In Fine (IF)** : remboursement du principal in fine (bullet) → calcul **exact**.
 - **Amortissables (ACD, AnC, AC)** : approximation par amortissement constant,
   **étiquetée** « Approx. (amortissable) » dans la colonne `Méthode` (~9 % des lignes).

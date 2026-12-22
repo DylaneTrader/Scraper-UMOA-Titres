@@ -93,9 +93,18 @@ def preparer_marche_secondaire() -> pd.DataFrame:
     T = (df["Date d'échéance"] - df["Date de transaction"]).dt.days / 365.0
     df["Maturité résiduelle (années)"] = T.round(4)
     df["YTM"] = df["Rendement moyen"]  # rendement actuariel traité = YTM
+    # Temps actuariel : Exact/Exact pour une OAT (Convention du marché secondaire,
+    # § 10), Exact/365 pour un BAT. La colonne affichée ci-dessus reste calendaire.
+    coupon = pd.to_numeric(df["Coupon"], errors="coerce")
+    T_actuariel = [
+        finance.annees_exact_exact(reglement, echeance) if c > 0 else t
+        for t, c, reglement, echeance in zip(T, coupon, df["Date de transaction"],
+                                             df["Date d'échéance"])
+    ]
     met = pd.DataFrame([
         finance.metriques(t, c, y, m)
-        for t, c, y, m in zip(T, df["Coupon"], df["Rendement moyen"], df["Mode amortissement"])
+        for t, c, y, m in zip(T_actuariel, df["Coupon"], df["Rendement moyen"],
+                              df["Mode amortissement"])
     ])
     df["Duration Macaulay"] = met["macaulay"].round(4)
     df["Duration modifiée"] = met["modifiee"].round(4)

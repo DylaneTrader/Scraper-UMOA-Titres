@@ -7,7 +7,7 @@ description: >
   émissions, courbes de taux par pays, cotations obligataires BRVM, benchmark
   obligataire), comment le lire par traitements/ et scripts/finance.py sans
   rien recopier, et les conventions à respecter (taux en décimal, montant
-  annoncé d'une émission simultanée, Exact/365, coupons annuels, pays
+  annoncé d'une émission simultanée, Exact/Exact pour les OAT, coupons annuels, pays
   normalisés, date de référence). À CHARGER EN PREMIER dès qu'une analyse,
   un calcul ou une question porte sur ces données : courbe de taux, rendement,
   duration, spread, adjudication, volume échangé, benchmark, risque de taux.
@@ -62,7 +62,8 @@ contributions), `calendrier`, `benchmark`, `simulateur` (moteur obligataire :
   prendre les colonnes « … opération (Mds FCFA) » sur les lignes où
   « Premier titre de l'opération » est vrai.
 - **Conventions obligataires** (`scripts/finance.py`) : rendement actuariel
-  annuel composé, coupons annuels, base Exact/365, BAT en zéro coupon, in fine
+  annuel composé, coupons annuels, base Exact/Exact pour les OAT (Exact/365
+  pour les BAT, via `finance.annees_exact_exact`), BAT en zéro coupon, in fine
   en remboursement unique, amortissables en amortissement constant
   (approximation signalée par la colonne « Méthode »).
 - **Pays** : libellés normalisés de `chargement.PAYS_UEMOA` ; comparer par

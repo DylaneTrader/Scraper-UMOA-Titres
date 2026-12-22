@@ -13,8 +13,11 @@ module reprend les mêmes conventions mais travaille sur des **dates réelles** 
   * prix pied de coupon et prix coupon couru inclus, exprimés en pourcentage du
     **nominal résiduel** : sur un titre amortissable, le pair n'est plus 100 %
     du nominal d'origine et confondre les deux fausse tout le raisonnement ;
-  * rendement actuariel résolu par bissection, base **Exact/365, composition
-    annuelle** — la convention du « Rendement moyen » publié par UMOA-Titres.
+  * rendement actuariel résolu par bissection, composition annuelle, temps
+    des flux en base **Exact/Exact** pour les titres à coupon (Convention du
+    marché secondaire, § 10) : jours jusqu'au prochain coupon rapportés à la
+    durée réelle de la période (Jjc / Jpc), puis une unité par période. Un BAT
+    reste actualisé en Exact/365.
 
 L'analyse d'horizon est le cœur de la décision. Elle sépare trois effets qui
 s'additionnent exactement (coupons perçus, réinvestissement de ces coupons,
@@ -27,9 +30,10 @@ rendre lisible, plutôt qu'une recommandation.
 Textes de référence (docs/textes_et_code.md) :
   * Convention n° 001 MTP/09/2021 du marché secondaire : § 7 (OAT cotées en prix
     pied de coupon, en % du nominal), § 8 (décompte des jours du coupon couru),
-    § 10 et 2.6.2 à 2.6.4 (base Exact/Exact et formules de prix des OAT). Écarts
-    connus, conservés : base Exact/365, couru divisé par 365 et non par la durée
-    de la période, intérêt simple non appliqué au dernier coupon ;
+    § 10 et 2.6.2 à 2.6.4 (base Exact/Exact et formules de prix des OAT),
+    appliqués aux titres à coupon pour le temps des flux et le coupon couru.
+    Écarts restants : intérêt simple sur 360 jours non appliqué au dernier
+    coupon (2.6.4), BAT actualisé en Exact/365 ;
   * Règlement n° 06/2013/CM/UEMOA : art. 26 (nominal de 10 000 FCFA) et titre IV,
     article « Intérêts et paiement des coupons » (coupon annuel). Les reports au
     jour ouvré suivant (art. 11 et même article) ne sont pas appliqués ;
@@ -51,7 +55,9 @@ from . import chargement, courbes as mod_courbes
 #: 10 000 FCFA ou d'un multiple de ce montant.
 NOMINAL_UNITAIRE = 10_000.0
 
-#: Base de calcul du temps, commune à tout le module.
+#: Base des durées calendaires (horizon, détention, réinvestissement, TRI) et de
+#: l'actualisation des BAT. Les flux des titres à coupon sont, eux, datés en
+#: Exact/Exact (voir `_temps_exact_exact`).
 BASE_JOURS = 365.0
 
 AMORTISSEMENT_IN_FINE = "IF"
@@ -248,6 +254,29 @@ def echeancier(titre: Titre, depuis: pd.Timestamp | None = None) -> pd.DataFrame
     })
 
 
+def _temps_exact_exact(titre: Titre, dates_apres, date_reglement: pd.Timestamp
+                       ) -> np.ndarray:
+    """Temps actuariel des flux d'un titre à coupon, base Exact/Exact, en années.
+
+    Convention n° 001 MTP/09/2021 du marché secondaire, § 10 et 2.6.2 : le
+    premier flux est à Jjc / Jpc période, où Jjc compte les jours du règlement
+    au prochain coupon et Jpc les jours de la période dans laquelle ce coupon
+    est payé ; chaque flux suivant ajoute une période entière. Une période qui
+    contient un 29 février compte donc 366 jours, et non 1,0027 année comme en
+    Exact/365. Le résultat est divisé par la fréquence pour rester en années.
+    """
+    dates_apres = pd.DatetimeIndex(dates_apres)
+    if not len(dates_apres):
+        return np.empty(0, dtype=float)
+    pas = int(round(12 / max(titre.frequence, 1)))
+    prochaine = dates_apres[0]
+    precedente = prochaine - pd.DateOffset(months=pas)
+    jpc = max((prochaine - precedente).days, 1)
+    jjc = (prochaine - pd.Timestamp(date_reglement)).days
+    periodes = jjc / jpc + np.arange(len(dates_apres), dtype=float)
+    return periodes / max(titre.frequence, 1)
+
+
 def _premiere_periode(titre: Titre, dates: list[pd.Timestamp],
                       date_reglement: pd.Timestamp,
                       origine: pd.Timestamp) -> tuple:
@@ -273,10 +302,57 @@ def _flux_apres(titre: Titre, date_reglement: pd.Timestamp,
         vide = np.empty(0, dtype=float)
         return vide, vide, vide, vide, 0.0
     garde = dates > np.datetime64(date_reglement)
-    temps = ((dates[garde] - np.datetime64(date_reglement))
-             / np.timedelta64(1, "D")).astype(float) / BASE_JOURS
+    if titre.zero_coupon:  # BAT : Exact/365, inchangé
+        temps = _annees_calendaires(dates[garde], date_reglement)
+    else:  # titre à coupon : Exact/Exact (Convention du marché secondaire, § 10)
+        temps = _temps_exact_exact(titre, dates[garde], date_reglement)
     return (temps, flux[garde], interets[garde], amortissements[garde],
             float(amortissements[garde].sum()))
+
+
+def _annees_calendaires(dates, date_reglement: pd.Timestamp) -> np.ndarray:
+    """Jours calendaires du règlement à chaque date, divisés par 365."""
+    return ((np.asarray(dates, dtype="datetime64[ns]") - np.datetime64(date_reglement))
+            / np.timedelta64(1, "D")).astype(float) / BASE_JOURS
+
+
+@functools.lru_cache(maxsize=8192)
+def _annees_avant_echeance(titre: Titre, date: pd.Timestamp) -> float:
+    """Temps signé de `date` à l'échéance, dans l'horloge actuarielle du titre.
+
+    Exact/Exact pour un titre à coupon : périodes entières entre les dates de
+    coupon (anniversaires de l'échéance, prolongés au-delà si besoin), plus la
+    fraction de la période en cours rapportée à sa durée réelle. Exact/365 pour
+    un BAT. La différence de deux dates donne une durée additive : les flux
+    tombent sur des multiples exacts de la période, ce qui garde exactes les
+    identités de l'analyse d'horizon (acheter, replacer et revendre au même
+    taux rend ce taux).
+    """
+    date = pd.Timestamp(date).normalize()
+    if titre.zero_coupon:
+        return (titre.echeance - date).days / BASE_JOURS
+    frequence = max(titre.frequence, 1)
+    pas = pd.DateOffset(months=int(round(12 / frequence)))
+    if date < titre.echeance:
+        prochaine, entieres = titre.echeance, 0
+        while prochaine - pas > date and entieres < 1200:
+            prochaine, entieres = prochaine - pas, entieres + 1
+        precedente = prochaine - pas
+        fraction = (prochaine - date).days / max((prochaine - precedente).days, 1)
+        return (entieres + fraction) / frequence
+    precedente, entieres = titre.echeance, 0
+    while precedente + pas <= date and entieres < 1200:
+        precedente, entieres = precedente + pas, entieres + 1
+    suivante = precedente + pas
+    fraction = (date - precedente).days / max((suivante - precedente).days, 1)
+    return -(entieres + fraction) / frequence
+
+
+def duree_actuarielle(titre: Titre, debut: pd.Timestamp, fin: pd.Timestamp) -> float:
+    """Durée entre deux dates, en années, dans la base du titre (Exact/Exact
+    pour un titre à coupon, Exact/365 pour un BAT)."""
+    return (_annees_avant_echeance(titre, pd.Timestamp(debut).normalize())
+            - _annees_avant_echeance(titre, pd.Timestamp(fin).normalize()))
 
 
 def encours_residuel(titre: Titre, date_reglement: pd.Timestamp,
@@ -293,14 +369,15 @@ def encours_residuel(titre: Titre, date_reglement: pd.Timestamp,
 
 def coupon_couru(titre: Titre, date_reglement: pd.Timestamp,
                  depuis: pd.Timestamp | None = None) -> float:
-    """Coupon couru en pourcentage du nominal résiduel, base Exact/365.
+    """Coupon couru en pourcentage du nominal résiduel, base Exact/Exact.
 
     Nul par construction quand la jouissance est inconnue : mieux vaut un couru
     absent qu'un couru inventé sur une période de référence supposée.
 
     Texte de référence : Convention n° 001 MTP/09/2021 du marché secondaire, § 8
     (on inclut le début de la période et on exclut la date de règlement) et 2.6.2
-    (IC = 100 · CPN · Jdc / Jpc). Écart : le code divise par 365, pas par Jpc.
+    (IC = 100 · CPN · Jdc / Jpc) : coupon de la période × jours courus / jours
+    de la période dans laquelle le coupon sera payé (365 ou 366).
     """
     if titre.zero_coupon or not titre.jouissance_connue:
         return 0.0
@@ -311,11 +388,12 @@ def coupon_couru(titre: Titre, date_reglement: pd.Timestamp,
     if debut is None or date_reglement <= debut:
         return 0.0
     jours = (date_reglement - debut).days
-    duree = max((fin - debut).days, 1)
+    pas = int(round(12 / max(titre.frequence, 1)))
+    jpc = max((fin - (fin - pd.DateOffset(months=pas))).days, 1)
     # Le couru est calculé sur l'encours de la période, puis ramené au nominal
     # résiduel : les deux coïncident tant qu'aucun amortissement n'est intervenu
     # à l'intérieur de la période courante.
-    return titre.coupon * min(jours / BASE_JOURS, duree / BASE_JOURS)
+    return titre.coupon / max(titre.frequence, 1) * min(jours / jpc, 1.0)
 
 
 def flux_a_venir(titre: Titre, date_reglement: pd.Timestamp,
@@ -326,7 +404,9 @@ def flux_a_venir(titre: Titre, date_reglement: pd.Timestamp,
     if plan.empty:
         return plan.assign(**{"Années": pd.Series(dtype=float)})
     a_venir = plan[plan["Date"] > date_reglement].copy()
-    a_venir["Années"] = ((a_venir["Date"] - date_reglement).dt.days / BASE_JOURS)
+    a_venir["Années"] = (_annees_calendaires(a_venir["Date"], date_reglement)
+                         if titre.zero_coupon
+                         else _temps_exact_exact(titre, a_venir["Date"], date_reglement))
     return a_venir.reset_index(drop=True)
 
 
@@ -338,8 +418,9 @@ def prix_depuis_taux(titre: Titre, taux: float, date_reglement: pd.Timestamp,
     """Prix pied de coupon et prix total, en pourcentage du nominal résiduel.
 
     Actualisation actuarielle annuelle : P = Σ CF·(1 + y)^(−t), t en années
-    Exact/365. Le prix « total » (dirty) est ce qu'on décaisse réellement ; le
-    prix « pied de coupon » (clean) est ce qui se cote.
+    Exact/Exact pour un titre à coupon, Exact/365 pour un BAT. Le prix « total »
+    (dirty) est ce qu'on décaisse réellement ; le prix « pied de coupon » (clean)
+    est ce qui se cote.
 
     `depuis` fige l'origine de l'échéancier quand la jouissance est inconnue :
     une même analyse doit valoriser plusieurs dates sur un échéancier unique,
@@ -347,7 +428,8 @@ def prix_depuis_taux(titre: Titre, taux: float, date_reglement: pd.Timestamp,
 
     Texte de référence : Convention n° 001 MTP/09/2021 du marché secondaire, § 7
     (cotation en prix pied de coupon) et 2.6.2 à 2.6.4 (formules de prix des OAT,
-    base Exact/Exact). Écart conservé : actualisation actuarielle en Exact/365.
+    base Exact/Exact, appliquée au temps des flux). Écart restant : le dernier
+    coupon n'est pas actualisé en intérêt simple sur 360 jours (2.6.4).
     """
     vide = {"Prix total": np.nan, "Prix pied de coupon": np.nan,
             "Coupon couru": np.nan, "Encours résiduel": np.nan}
@@ -497,7 +579,9 @@ def analyse_horizon(titre: Titre, date_reglement: pd.Timestamp,
     """
     date_reglement = pd.Timestamp(date_reglement).normalize()
     date_horizon = pd.Timestamp(date_horizon).normalize()
-    duree = (date_horizon - date_reglement).days / BASE_JOURS
+    # Durée dans la base du titre (Exact/Exact pour une OAT), la même que celle
+    # des flux : capitalisation, revente et annualisation restent cohérentes.
+    duree = duree_actuarielle(titre, date_reglement, date_horizon)
     vide = {"Durée (années)": duree, "Valeur finale": np.nan,
             "Investissement": np.nan, "Gain": np.nan, "Rendement total": np.nan}
     if duree <= 0:
@@ -768,7 +852,7 @@ def conserver_ou_vendre(titre: Titre, date_valorisation: pd.Timestamp,
     date_valorisation = pd.Timestamp(date_valorisation).normalize()
     horizon = (pd.Timestamp(titre.echeance) if date_horizon is None
                else pd.Timestamp(date_horizon).normalize())
-    duree = (horizon - date_valorisation).days / BASE_JOURS
+    duree = duree_actuarielle(titre, date_valorisation, horizon)
     if duree <= 0:
         return {}
 

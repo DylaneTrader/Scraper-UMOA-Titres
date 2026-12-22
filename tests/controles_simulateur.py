@@ -88,11 +88,11 @@ def test_echeancier() -> None:
 def test_prix_et_rendement() -> None:
     log("Prix, rendement et coupon couru")
     titre = _bullet()
-    # Exact/365 : 5 ans calendaires font 5,003 années actuarielles, d'où l'écart
-    # de quelques points de base au pair. C'est la convention, pas une erreur.
+    # Exact/Exact (Convention du marché secondaire, § 10) : 5 périodes de coupon
+    # valent exactement 5 années actuarielles, même avec un 29 février en 2028.
     prix = sim.prix_depuis_taux(titre, 0.06, EMISSION)["Prix total"]
-    verifier(abs(prix - 1.0) < 5e-4, "coupon = rendement -> prix au pair",
-             f"{prix:.6f}")
+    verifier(abs(prix - 1.0) < 1e-12, "coupon = rendement -> prix au pair",
+             f"{prix:.12f}")
 
     taux = sim.taux_depuis_prix(titre, prix, EMISSION)
     verifier(abs(taux - 0.06) < 1e-8, "aller-retour prix -> taux",
@@ -114,7 +114,7 @@ def test_prix_et_rendement() -> None:
     mi_periode = pd.Timestamp("2026-07-02")
     couru = sim.coupon_couru(titre, mi_periode)
     verifier(abs(couru - 0.06 * 182 / 365) < 1e-12,
-             "coupon couru Exact/365 sur 182 jours")
+             "coupon couru Exact/Exact : 182 jours sur une période de 365")
     valorisation = sim.prix_depuis_taux(titre, 0.06, mi_periode)
     verifier(abs(valorisation["Prix total"] - valorisation["Prix pied de coupon"]
                  - couru) < 1e-12,
@@ -125,7 +125,7 @@ def test_sensibilite() -> None:
     log("Durations et convexité")
     titre = _bullet()
     mesures = sim.metriques(titre, 0.06, EMISSION)
-    verifier(abs(mesures["Duration Macaulay"] - 4.4675) < 1e-3,
+    verifier(abs(mesures["Duration Macaulay"] - 4.4651) < 1e-4,
              "duration de Macaulay d'un 5 ans 6 % au pair ≈ 4,47",
              f"{mesures['Duration Macaulay']:.4f}")
     verifier(abs(mesures["Duration modifiée"]

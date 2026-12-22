@@ -7,7 +7,10 @@ Conventions retenues (documentées et vérifiables) :
   annuelle composée : prix = Σ flux / (1 + y)^t.
 - Coupons ANNUELS (m = 1) pour les OAT — convention UMOA-Titres du taux de
   rendement actuariel.
-- Base de calcul du temps : Exact/365 (t = jours / 365).
+- Base de calcul du temps : Exact/Exact pour les OAT (Convention du marché
+  secondaire, § 10) : `annees_exact_exact` compte les périodes entières jusqu'à
+  l'échéance et la fraction Jjc / Jpc de la période en cours (366 jours si elle
+  contient un 29 février). Exact/365 pour les BAT (t = jours / 365).
 - BAT (coupon = 0) : zéro-coupon (flux unique à l'échéance).
 - Obligations « In Fine » (IF) : remboursement du principal in fine (bullet).
 - Obligations amortissables (ACD, AnC, AC…) : approximation par amortissement
@@ -28,10 +31,46 @@ Textes de référence (docs/textes_et_code.md) :
   - Guide du journaliste économique sur le MTP (2020), glossaire p. 15 et 16 :
     amortissement in fine, amortissement constant, duration.
   - Convention n° 001 MTP/09/2021 du marché secondaire, § 9, § 10 et 2.6 : bases
-    Exact/360 (bons) et Exact/Exact (OAT). Écart connu : ce module compte en
-    Exact/365 et traite le BAT en zéro-coupon actuariel ; rien n'est modifié ici.
+    Exact/360 (bons) et Exact/Exact (OAT). Les OAT suivent Exact/Exact via
+    `annees_exact_exact` ; écart restant : le BAT reste un zéro-coupon actuariel
+    en Exact/365, et non l'intérêt simple Exact/360 de la Convention.
 """
 import math
+
+import pandas as pd
+
+
+def annees_exact_exact(date_reglement, echeance, frequence: int = 1) -> float:
+    """Maturité résiduelle d'une OAT en base Exact/Exact, en années.
+
+    Convention n° 001 MTP/09/2021 du marché secondaire, § 10 et 2.6.2 : le
+    prochain coupon tombe à Jjc / Jpc période (Jjc : jours du règlement au
+    prochain coupon ; Jpc : jours de la période où il est payé, 365 ou 366),
+    puis chaque coupon ajoute une période entière. Les dates de coupon sont les
+    anniversaires de l'échéance. Le résultat sert de `T` à `flux` et `metriques`,
+    dont la partie fractionnaire devient alors exactement Jjc / Jpc.
+    """
+    try:
+        reglement = pd.Timestamp(date_reglement).normalize()
+        echeance = pd.Timestamp(echeance).normalize()
+    except (TypeError, ValueError):
+        return math.nan
+    if pd.isna(reglement) or pd.isna(echeance):
+        return math.nan
+    if echeance <= reglement:
+        return (echeance - reglement).days / 365.0
+    frequence = max(int(frequence or 1), 1)
+    pas = pd.DateOffset(months=int(round(12 / frequence)))
+    prochaine, periodes_entieres = echeance, 0
+    while prochaine - pas > reglement:
+        prochaine = prochaine - pas
+        periodes_entieres += 1
+        if periodes_entieres > 1200:  # garde-fou : échéance aberrante
+            return math.nan
+    precedente = prochaine - pas
+    jpc = max((prochaine - precedente).days, 1)
+    jjc = (prochaine - reglement).days
+    return (periodes_entieres + jjc / jpc) / frequence
 
 
 def _temps_flux(T: float):
