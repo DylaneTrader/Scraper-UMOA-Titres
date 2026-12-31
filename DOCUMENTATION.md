@@ -574,7 +574,7 @@ résumé :
 | Convention n° 001 MTP/09/2021 du marché secondaire (§ 6 à 10, 2.6) | `aide_prix.prix_bat` (bons, Exact/360) ; `simulateur` et `finance` (OAT en Exact/Exact) |
 | Manuel des avantages concédés aux SVT (2015) et Charte des SVT (art. 8) | Exclusion des adjudications ciblées dans `filtrer_emissions_retenues` |
 | Guide du journaliste économique sur le MTP (2020) | Régimes d'amortissement du `simulateur`, duration de `finance`, `referentiel.apparier_brvm` |
-| Instruction n° 02-09-2013 (SVT), Instruction n° 012-09-2015 (teneurs de comptes), Convention-cadre d'adhésion (2022) | Aucun : le dépôt ne traite ni les données des SVT, ni les comptes titres, ni l'adhésion |
+| Instruction n° 02-09-2013 (SVT), Instruction n° 012-09-2015 (teneurs de comptes), Convention-cadre d'adhésion (2022), Convention n° 002 MTP/03/2023 de cotation des titres publics (2023) | Aucun : le dépôt ne traite ni les données des SVT, ni les comptes titres, ni l'adhésion, ni les cotations indicatives des titres benchmark |
 
 Les OAT sont calculées en Exact/Exact, comme le prévoit la Convention du marché
 secondaire (§ 10). Écarts restants : le dernier coupon n'est pas actualisé en

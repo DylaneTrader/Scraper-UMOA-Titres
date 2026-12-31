@@ -31,8 +31,9 @@ légaux et réglementaires de l'UMOA, chapitre IV), qui reproduit les deux texte
 | Instruction n° 02-09-2013 relative aux règles générales applicables aux SVT (`INSTRUCTION N° 02-09-2013 ... SVT.pdf`) | Non | Aucun |
 | Instruction n° 012-09-2015 aux intermédiaires teneurs de comptes (`instruction_aux_intermediaires_teneurs_de_comptes.pdf`) | Non | Aucun |
 | Convention-cadre d'adhésion à la Convention du marché secondaire, janvier 2022 (`Convention-Cadre-Marché-des-Titres-Publics-Janvier-2022.pdf`) | Non | Aucun |
+| Convention n° 002 MTP/03/2023 de cotation des titres publics émis par voie d'adjudication, mars 2023 (`Convention-de-cotation-des-Titres-Publics-N01-Mars-2023.pdf`) | Non | Aucun |
 
-Sept textes sur dix sont rattachés au code ; trois n'ont aucun code qui les applique.
+Sept textes sur onze sont rattachés au code ; quatre n'ont aucun code qui les applique.
 
 ## Détail, texte par texte
 
@@ -122,6 +123,18 @@ les données d'activité des SVT.
   titres.
 - **Convention-cadre d'adhésion (janvier 2022)** : procédure d'adhésion, engagements des
   adhérents, règlement des différends. Texte de gouvernance, sans calcul ni donnée.
+- **Convention n° 002 MTP/03/2023 de cotation des titres publics (mars 2023)** : cotations
+  indicatives hebdomadaires, acheteur et vendeur, des adhérents (établissements de crédit et
+  SGI) sur une sélection de titres benchmark in fine (art. 1 et 2, annexe 2) ; UMOA-Titres
+  élimine les 10 % de cotations les plus hautes et les 10 % les plus basses, publie chaque
+  vendredi les prix et rendements moyens (2.5 et 2.7) et en tire des courbes de taux
+  indicatives, en complément des courbes fondées sur le marché primaire (art. 1 et 2.8). Les
+  méthodes de cotation renvoient à la Convention du marché secondaire (2.3). Le dépôt ne
+  collecte ni ces cotations, ni ces prix et rendements moyens, ni la liste des titres
+  benchmark ; rien ne vérifie non plus de quelles cotations sont tirées les courbes publiées
+  dans `courbes-taux.json`. Les points benchmark de l'annexe 2 (1, 3, 6 et 12 mois ; 3, 5, 7,
+  10 et 15 ans) ne sont pas ceux de l'indice de `scripts/construire_benchmark.py`, qui est un
+  indice de référence pour fonds, sans lien avec cette convention.
 - Dans le recueil, les autres textes reproduits (Instruction n° 004/03/2011 sur le marché
   secondaire des bons de la BCEAO, Règlement n° 07/2013 et Instruction n° 03-09-2013 sur la
   pension livrée, Décision n° 397/12/2010) ne sont pas non plus appliqués par le code.

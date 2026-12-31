@@ -53,6 +53,7 @@ séparé depuis le 12/12/2026. Il lit `data/` et `traitements/` de ce dépôt pu
 ├── data/
 │   ├── umoa_titres/
 │   │   ├── marche_secondaire/       # Transactions (xlsx + csv)
+│   │   │   └── syntheses_hebdomadaires/ # Synthèses hebdomadaires UT-AHMS (PDF), pour contrôle
 │   │   ├── calendrier_emissions/    # Calendrier (xlsx + csv + ics)
 │   │   ├── emissions_primaire/      # Adjudications passées, à venir, planifiées (xlsx + 3 csv)
 │   │   └── courbes_taux/
