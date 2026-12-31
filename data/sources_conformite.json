@@ -99,18 +99,39 @@
   "umoatitres.org (fichiers téléchargés)": {
     "domaine": "umoatitres.org",
     "mode": "fichiers publiés par le site, téléchargés à la main dans un navigateur puis déposés dans data/releves/ (scripts/importer_fichiers_site.py), sans requête automatique",
-    "releve_le": "2026-12-12T19:10:12+00:00",
-    "importe_le": "2026-12-12T19:10:12+00:00",
+    "releve_le": "2026-12-31T14:20:23+00:00",
+    "importe_le": "2026-12-31T14:20:23+00:00",
     "requetes_derniere_execution": 0,
-    "flux_releves": [],
+    "flux_releves": [
+      "courbes"
+    ],
     "fichiers": [
       {
-        "fichier": "UT-LTV-30.11.2026.pdf",
-        "genre": "titres_en_vie",
-        "arrete": "30/11/2026",
-        "titres": 922,
-        "encours_milliards": 24212.75,
-        "nouveaux_du_mois": 2
+        "fichier": "COURBES-DE-TAUX-2026-12-11.xlsx",
+        "genre": "courbes",
+        "points": 122,
+        "pays": 8,
+        "dates": [
+          "11/12/2026"
+        ]
+      },
+      {
+        "fichier": "COURBES-DE-TAUX-2026-12-18.xlsx",
+        "genre": "courbes",
+        "points": 122,
+        "pays": 8,
+        "dates": [
+          "18/12/2026"
+        ]
+      },
+      {
+        "fichier": "COURBES-DE-TAUX-2026-12-25.xlsx",
+        "genre": "courbes",
+        "points": 122,
+        "pays": 8,
+        "dates": [
+          "25/12/2026"
+        ]
       }
     ]
   },
