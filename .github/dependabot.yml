@@ -6,6 +6,9 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    # Les exigences sont des planchers (>=) : ne les relever que si une nouvelle version
+    # l'impose, pour ne pas exiger une version que Python 3.11 (CI et Streamlit Cloud) n'a pas.
+    versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 2
     groups:
       bibliotheques-python:
